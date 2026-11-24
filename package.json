@@ -1,0 +1,9 @@
+{
+  "name": "ploeg-b-planning",
+  "version": "41.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check worker.js"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ploeg-b-planning",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-24",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "VUL_BESTAANDE_DATABASE_NAAM_IN",
+      "database_id": "VUL_BESTAANDE_DATABASE_ID_IN"
+    }
+  ]
+}
