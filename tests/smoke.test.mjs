@@ -61,3 +61,11 @@ test('Oorspronkelijke beheerders-PIN mag op gekoppelde apparaten zonder her-kopp
  assert.ok(source.includes("return issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null)"));
  assert.ok(source.includes("if(!account||account.id!==device.user_id)return loginPage"));
 });
+
+test('Elke extra apparaatcode kan onafhankelijk en slechts eenmaal worden gebruikt',()=>{
+ assert.ok(source.includes('DELETE FROM pb_device_codes WHERE expires_at<=?'));
+ assert.ok(source.includes('INSERT INTO pb_device_codes(lookup,user_id,salt,hash,expires_at)'));
+ assert.ok(source.includes('DELETE FROM pb_device_codes WHERE lookup=? AND expires_at>?'));
+ const section=source.slice(source.indexOf('async function pbDeviceActivationCode'),source.indexOf('async function pbIssuePairedSession'));
+ assert.ok(!section.includes('DELETE FROM pb_device_codes WHERE user_id=?'), 'een nieuwe code wist eerdere geldige codes niet');
+});
