@@ -180,3 +180,17 @@ test('Meldingenpagina heeft een werkende persoonlijke testknop',()=>{
  assert.ok(script.includes("api('/api/push/test'"));
  new vm.Script(script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__','"Medewerker"'));
 });
+
+test('Een verlopen of ontbrekende pushregistratie wordt bij inschakelen vervangen',()=>{
+ const marker="const script=identity.userId?",route=source.indexOf("if(path==='/notifications'");
+ const start=source.indexOf(marker,route)+marker.length;
+ const end=source.indexOf(".replace('__PB_DEVICE_LINKED__'",start);
+ const script=JSON.parse(source.slice(start,end));
+ const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__','"Thijs"');
+ new vm.Script(js,{filename:'push-herstel.js'});
+ assert.ok(js.includes("mustRenew=!server.registered||!sameKey"));
+ assert.ok(js.includes('await sub.unsubscribe()'));
+ assert.ok(js.includes('reg.pushManager.subscribe'));
+ assert.ok(js.includes("api('/api/push/subscribe'"));
+ assert.ok(source.includes("DELETE FROM pb_push_test_throttle WHERE device_id=?"));
+});
