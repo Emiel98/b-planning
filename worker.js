@@ -259,6 +259,28 @@ async function reconcileStaffAccounts(db,people){
   ]);
  }
 }
+function pbActivationPdf(name,code,origin,extra){
+ const esc=v=>String(v).replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?').replace(/[\\()]/g,'\\async function accountsPage(db,message=''){');
+ const line=(x,y,size,value,bold=false)=>'BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+y+' Tm ('+esc(value)+') Tj ET\n';
+ let stream='0.08 0.24 0.25 rg 0 730 595 112 re f\n1 1 1 rg\n';
+ stream+=line(48,790,24,'PLOEG B PLANNING',true)+line(48,760,13,'Persoonlijke toegang | Vertrouwelijk');
+ stream+='0.08 0.24 0.25 rg\n';
+ stream+=line(48,685,24,extra?'Extra apparaat koppelen':'Medewerkersaccount activeren',true)+line(48,646,13,'Medewerker: '+String(name).slice(0,65),true);
+ stream+='0.90 0.95 0.92 rg 48 520 499 98 re f\n0.08 0.24 0.25 rg\n';
+ stream+=line(64,591,12,'Eenmalige '+(extra?'apparaatcode':'activatiecode'),true)+line(64,550,32,code,true);
+ stream+=line(48,480,15,'Zo ga je aan de slag',true)+line(48,450,12,'1. Open op het gewenste apparaat:')+line(62,430,10,origin+(extra?'/device/activate':'/activate'))+line(48,400,12,'2. Vul de bovenstaande 10-cijferige code in.')+line(48,370,12,extra?'3. Vul je bestaande persoonlijke 6-cijferige pincode in.':'3. Kies een eigen unieke pincode van 6 cijfers en herhaal deze.')+line(48,340,12,extra?'4. Kies Dit apparaat koppelen.':'4. Kies Account activeren.');
+ stream+=line(48,275,14,'Belangrijk',true)+line(48,250,12,extra?'Deze code is 7 dagen geldig en koppelt slechts één apparaat.':'Deze code is eenmalig bruikbaar voor accountactivatie.')+line(48,230,12,extra?'Eerder gekoppelde apparaten blijven gewoon werken.':'Na het vernieuwen moeten apparaten opnieuw worden gekoppeld.')+line(48,205,12,'Houd de code en je persoonlijke pincode vertrouwelijk.')+line(48,185,12,'Neem bij problemen contact op met de beheerder van Ploeg B.');
+ stream+='0.75 0.82 0.79 RG 48 85 m 547 85 l S\n';
+ stream+=line(48,63,10,'Ploeg B Planning | Alleen voor de genoemde medewerker');
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
+ let pdf='%PDF-1.4\n',offsets=[0];
+ for(let i=0;i<objects.length;i++){offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';}
+ const xref=pdf.length;
+ pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ const filename='Ploeg-B-'+(extra?'apparaat':'activatie')+'-'+String(name).replace(/[^a-zA-Z0-9_-]+/g,'-')+'.pdf';
+ return '<div><a class="btn" download="'+htmlEsc(filename)+'" href="data:application/pdf;base64,'+btoa(pdf)+'">PDF downloaden</a></div>';
+}
+
 async function accountsPage(db,message=''){
  const people=await staffPeople(db);
  await reconcileStaffAccounts(db,people);
@@ -792,7 +814,7 @@ export default {async fetch(request,env,ctx){
      return accountsPage(env.DB,'Accountaanmaak mislukt (foutcode '+diagnostic+'). Open Cloudflare → Observability → Logs en zoek naar '+diagnostic+'. Er zijn geen activatiegegevens opgeslagen wanneer de INSERT niet is geslaagd.');
     }
     await pbLog(env.DB,identity,'Account aangemaakt',person.name);
-    return accountsPage(env.DB,`Account aangemaakt voor <strong>${htmlEsc(person.name)}</strong>. Eenmalige activatiecode: <code>${code}</code><br><strong>Kopieer deze code nu: later kan deze niet meer worden opgevraagd.</strong>`);
+    return accountsPage(env.DB,`Account aangemaakt voor <strong>${htmlEsc(person.name)}</strong>. Eenmalige activatiecode: <code>${code}</code><br><strong>Kopieer deze code nu: later kan deze niet meer worden opgevraagd.</strong>`+pbActivationPdf(person.name,code,url.origin,false));
    }
    const id=String(f.get('id')||'');const u=await env.DB.prepare('SELECT * FROM user_accounts WHERE id=?').bind(id).first();if(!u)return accountsPage(env.DB,'Account niet gevonden.');
    if(path==='/accounts/reset'){
@@ -800,13 +822,13 @@ export default {async fetch(request,env,ctx){
     await env.DB.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(u.id).run();
     const code=freshCode(),salt=freshSalt();await env.DB.batch([env.DB.prepare('UPDATE user_accounts SET pin_hash=NULL,pin_salt=NULL,pin_lookup=NULL,activation_salt=?,activation_hash=?,activation_lookup=?,failed=0,fail_since=0 WHERE id=?').bind(salt,await hashPin(code,salt),await activationLookup(code,env),id),env.DB.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?)').bind(id)]);
     await pbLog(env.DB,identity,'Activatiecode vernieuwd',u.name);
-    return accountsPage(env.DB,`Nieuwe eenmalige activatiecode voor <strong>${htmlEsc(u.name)}</strong>: <code>${code}</code><br><strong>Deel deze code veilig; hij wordt niet opnieuw weergegeven.</strong>`);
+    return accountsPage(env.DB,`Nieuwe eenmalige activatiecode voor <strong>${htmlEsc(u.name)}</strong>: <code>${code}</code><br><strong>Deel deze code veilig; hij wordt niet opnieuw weergegeven.</strong>`+pbActivationPdf(u.name,code,url.origin,false));
    }
    if(path==='/accounts/device-code'){
     if(!Number(u.active)||!u.pin_hash)return accountsPage(env.DB,'Dit account moet eerst zijn geactiveerd.');
     const code=await pbDeviceActivationCode(env.DB,env,u.id);
     await pbLog(env.DB,identity,'Nieuwe apparaatcode gemaakt',u.name);
-    return accountsPage(env.DB,'Nieuwe eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br><strong>Deze code kan één extra apparaat koppelen.</strong> Geldig voor 7 dagen. Andere ongebruikte apparaatcodes en reeds gekoppelde apparaten blijven geldig. Gebruik op het extra apparaat de code én de eigen 6-cijferige pincode.');
+    return accountsPage(env.DB,'Nieuwe eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br><strong>Deze code kan één extra apparaat koppelen.</strong> Geldig voor 7 dagen. Andere ongebruikte apparaatcodes en reeds gekoppelde apparaten blijven geldig. Gebruik op het extra apparaat de code én de eigen 6-cijferige pincode.'+pbActivationPdf(u.name,code,url.origin,true));
    }
    if(path==='/accounts/toggle'){
     if(!u.active&&u.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===u.person_id&&p.active))return accountsPage(env.DB,'Deze medewerker staat op inactief. Activeer hem eerst bij Medewerkers.');}
