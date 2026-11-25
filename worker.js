@@ -14,14 +14,7 @@ const arrayToB64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/
 const b64ToArray=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function hmacKey(secret){return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
 async function sign(value,secret){return arrayToB64(new Uint8Array(await crypto.subtle.sign('HMAC',await hmacKey(secret),enc.encode(value))));}
-async function checkAuth(request,env){
- const cookies=request.headers.get('Cookie')||'';
- const token=cookies.split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);
- if(!token)return false;
- const [expiry,nonce,mac]=token.split('.');
- if(!expiry||!nonce||!mac||!/^\d+$/.test(expiry)||Number(expiry)<Date.now()||nonce.length<10)return false;
- try{const signatureOK=await crypto.subtle.verify('HMAC',await hmacKey(env.SESSION_SECRET),b64ToArray(mac),enc.encode(expiry+'.'+nonce));if(!signatureOK)return false;const row=await env.DB.prepare('SELECT nonce FROM active_sessions WHERE nonce=?').bind(nonce).first();return Boolean(row);}catch{return false;}
-}
+async function checkAuth(request,env){try{await initDb(env.DB);return Boolean(await tokenSession(request,env));}catch{return false;}}
 async function getRole(request,env){
  const cookies=request.headers.get('Cookie')||'';const token=cookies.split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);
  if(!token)return null;const [expiry,nonce,mac]=token.split('.');if(!expiry||!nonce||!mac||!/^[0-9]+$/.test(expiry)||Number(expiry)<Date.now()||nonce.length<10)return null;
@@ -30,10 +23,14 @@ async function getRole(request,env){
  const role=await env.DB.prepare('SELECT role FROM session_roles WHERE nonce=?').bind(nonce).first();return role?.role==='viewer'?'viewer':'admin';
  }catch{return null;}
 }
-function loginPage(message=''){
- const error=message?`<p class="error" role="alert">${message}</p>`:'';
+function loginPage(message='',boundName=null){
+ const error=message?`<p class="error" role="alert">${htmlEsc(message)}</p>`:'';
+ const bound=boundName?'<p class="device-bound">Dit apparaat hoort bij <strong>'+htmlEsc(boundName)+'</strong>.</p>':'<p class="device-bound">Nog geen medewerkersaccount aan dit apparaat gekoppeld.</p>';
+ const activationLinks=boundName?'':'<p class="hint"><a href="/activate">Eerste keer? Activeer je account</a><br><a href="/device/activate">Bestaand account? Nieuw apparaat koppelen</a></p>';
+ const deviceLogout=boundName?'<form method="post" action="/device/unlink" onsubmit="return confirm(\'Dit apparaat volledig afmelden? Je hebt daarna een nieuwe activatiecode nodig.\')"><button class="device-unlink" type="submit">Dit apparaat volledig afmelden</button></form>':'';
+
  return page(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Inloggen · Ploeg B</title><meta name="theme-color" content="#143d40"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" href="/app-icon-192.png"><style>
- *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f4f7f6;color:#183b3e;font:16px system-ui,Arial;padding:20px}.card{background:white;border:1px solid #dfe8e1;border-radius:20px;padding:34px;width:min(420px,100%);box-shadow:0 20px 60px #183b3e12}h1{margin:0;font-size:29px}p{color:#647a71;line-height:1.55}label{display:block;margin:23px 0 8px;font-weight:600}input{width:100%;padding:15px;border:1px solid #c5d6cf;border-radius:10px;font:inherit;font-size:23px;letter-spacing:.3em;text-align:center}input:focus{outline:2px solid #16756b;outline-offset:2px}.submit{width:100%;padding:15px;background:#16756b;color:white;border:0;border-radius:10px;font:inherit;font-weight:700;margin-top:18px;cursor:pointer}.mark{display:inline-block;background:#eaf4ee;color:#16756b;border-radius:9px;padding:8px 12px;font-weight:700;margin-bottom:20px}.error{color:#a72f2f}.keypad{display:none}.hint{font-size:13px;text-align:center;margin:10px 0 0}button:focus-visible{outline:3px solid #83c5bc;outline-offset:2px}
+ *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f4f7f6;color:#183b3e;font:16px system-ui,Arial;padding:20px}.card{background:white;border:1px solid #dfe8e1;border-radius:20px;padding:34px;width:min(420px,100%);box-shadow:0 20px 60px #183b3e12}h1{margin:0;font-size:29px}p{color:#647a71;line-height:1.55}label{display:block;margin:23px 0 8px;font-weight:600}input{width:100%;padding:15px;border:1px solid #c5d6cf;border-radius:10px;font:inherit;font-size:23px;letter-spacing:.3em;text-align:center}input:focus{outline:2px solid #16756b;outline-offset:2px}.submit{width:100%;padding:15px;background:#16756b;color:white;border:0;border-radius:10px;font:inherit;font-weight:700;margin-top:18px;cursor:pointer}.mark{display:inline-block;background:#eaf4ee;color:#16756b;border-radius:9px;padding:8px 12px;font-weight:700;margin-bottom:20px}.error{color:#a72f2f}.keypad{display:none}.hint{font-size:13px;text-align:center;margin:10px 0 0}button:focus-visible{outline:3px solid #83c5bc;outline-offset:2px}.device-bound{padding:9px 12px;background:#eaf4ee;border-radius:10px;font-size:13px}.device-unlink{width:100%;margin-top:10px;padding:10px;border:1px solid #d7e4de;background:white;color:#9a3838;border-radius:9px;font:inherit;font-size:13px;cursor:pointer}.hint a{display:inline-block;margin-top:7px}
  @media(pointer:coarse) and (max-width:800px){
   html{height:100%;width:100%}
   body{width:100%;min-height:100svh;min-height:100dvh;padding:clamp(8px,2vh,16px) 12px;overflow-x:hidden}
@@ -74,7 +71,7 @@ function loginPage(message=''){
  }
  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
- </style></head><body><main class="card"><div class="mark">PLOEG B · ONLINE</div><h1>Welkom terug.</h1><p>Voer je 6-cijferige toegangscode in om je personeelsplanning te openen.</p>${error}<form id="pinform" method="POST" action="/login"><label for="pin">Toegangscode</label><input id="pin" name="pin" type="password" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" inputmode="numeric" aria-label="6-cijferige toegangscode" required><div class="keypad" id="keypad" aria-label="Cijfertoetsenbord"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" class="clear" data-key="clear" aria-label="Code wissen">Wis</button><button type="button" data-key="0">0</button><button type="button" class="erase" data-key="erase" aria-label="Laatste cijfer wissen">⌫</button></div><p class="hint">Je code wordt niet op dit apparaat opgeslagen.</p><button class="submit" type="submit">Inloggen</button></form><p class="hint"><a href="/activate">Eerste keer? Activeer je account</a></p></main><script>
+ </style></head><body><main class="card"><div class="mark">PLOEG B · ONLINE</div><h1>Welkom terug.</h1><p>Voer je 6-cijferige toegangscode in om je personeelsplanning te openen.</p>${bound}${error}<form id="pinform" method="POST" action="/login"><label for="pin">Toegangscode</label><input id="pin" name="pin" type="password" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" inputmode="numeric" aria-label="6-cijferige toegangscode" required><div class="keypad" id="keypad" aria-label="Cijfertoetsenbord"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" class="clear" data-key="clear" aria-label="Code wissen">Wis</button><button type="button" data-key="0">0</button><button type="button" class="erase" data-key="erase" aria-label="Laatste cijfer wissen">⌫</button></div><p class="hint">Je code wordt niet op dit apparaat opgeslagen.</p><button class="submit" type="submit">Inloggen</button></form>${activationLinks}${deviceLogout}</main><script>
  const pin=document.getElementById('pin');const pad=document.getElementById('keypad');const mobile=matchMedia('(pointer:coarse) and (max-width:800px)');function mode(){pin.inputMode=mobile.matches?'none':'numeric';pin.readOnly=mobile.matches;}mode();if(mobile.addEventListener)mobile.addEventListener('change',mode);pad.addEventListener('click',event=>{const key=event.target.closest('button[data-key]')?.dataset.key;if(!key)return;if(key==='clear')pin.value='';else if(key==='erase')pin.value=pin.value.slice(0,-1);else if(pin.value.length<6)pin.value+=key;});pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,6);});
  </script></body></html>`);
 }
@@ -133,9 +130,74 @@ function csrfOK(request,url){
  try{return new URL(referer).origin===expected;}
  catch{return false;}
 }
+
+/* v45: device activation uses an opaque, hashed HttpOnly cookie.
+   This binds a browser installation, not a physical hardware identifier. */
+function pbCookie(request,name){return (request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)||'';}
+function pbDeviceCookie(v,age=31536000){return 'pb_device='+v+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='+age;}
+async function pbDeviceHash(raw,env){return sign('pb-device-v45:'+raw,env.SESSION_SECRET);}
+async function pbCurrentDevice(request,env){
+ const credential=pbCookie(request,'pb_device');
+ if(!/^[a-f0-9-]{36}\.[A-Za-z0-9_-]{40,60}$/.test(credential))return null;
+ const id=credential.slice(0,36),hash=await pbDeviceHash(credential,env);
+ return await env.DB.prepare('SELECT id,user_id FROM pb_devices WHERE id=? AND token_hash=? AND revoked_at IS NULL').bind(id,hash).first();
+}
+async function pbCreateDevice(db,env,userId){
+ const id=crypto.randomUUID(),secret=arrayToB64(crypto.getRandomValues(new Uint8Array(32)));
+ const credential=id+'.'+secret;
+ await db.prepare('INSERT INTO pb_devices(id,user_id,token_hash,created_at) VALUES(?,?,?,?)').bind(id,userId,await pbDeviceHash(credential,env),Date.now()).run();
+ return {id,userId,credential};
+}
+async function pbRevokeDevice(db,id){
+ const sessions=(await db.prepare('SELECT nonce FROM pb_session_devices WHERE device_id=?').bind(id).all()).results;
+ for(const entry of sessions){
+  await db.batch([
+   db.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(entry.nonce),
+   db.prepare('DELETE FROM session_roles WHERE nonce=?').bind(entry.nonce),
+   db.prepare('DELETE FROM session_users WHERE nonce=?').bind(entry.nonce)
+  ]);
+ }
+ await db.batch([
+  db.prepare('DELETE FROM pb_session_devices WHERE device_id=?').bind(id),
+  db.prepare('DELETE FROM pb_push_subscriptions WHERE device_id=?').bind(id),
+  db.prepare('UPDATE pb_devices SET revoked_at=? WHERE id=?').bind(Date.now(),id)
+ ]);
+}
+async function pbRevokeAllDevices(db,userId){
+ const devices=(await db.prepare('SELECT id FROM pb_devices WHERE user_id=? AND revoked_at IS NULL').bind(userId).all()).results;
+ for(const d of devices)await pbRevokeDevice(db,d.id);
+ await db.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=?').bind(userId).run();
+}
+async function pbDeviceActivationCode(db,env,userId){
+ const code=freshCode(),lookup=await activationLookup(code,env),salt=freshSalt();
+ await db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(userId).run();
+ await db.prepare('INSERT INTO pb_device_codes(lookup,user_id,salt,hash,expires_at) VALUES(?,?,?,?,?)').bind(lookup,userId,salt,await hashPin(code,salt),Date.now()+7*86400000).run();
+ return code;
+}
+async function pbIssuePairedSession(db,env,account,origin,device){
+ const response=await issueSession(db,env,account.role,account.id,origin,device.id);
+ response.headers.append('Set-Cookie',pbDeviceCookie(device.credential));
+ return response;
+}
+function pbUnpairScreen(message=''){
+ return screen('Extra apparaat activeren',(message?'<p class="warn">'+htmlEsc(message)+'</p>':'')+
+ '<p>Vraag de beheerder om een nieuwe eenmalige apparaatcode. Je bestaande 6-cijferige pincode blijft geldig.</p>'+
+ postForm('/device/activate','<label>Nieuwe apparaatcode (10 cijfers)</label><input name="code" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required autocomplete="one-time-code"><label>Eigen 6-cijferige pincode</label><input name="pin" inputmode="numeric" type="password" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>','Dit apparaat koppelen'));
+}
 async function tokenSession(request,env){const token=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);if(!token)return null;const [expiry,nonce,mac]=token.split('.');if(!expiry||!nonce||!mac||Number(expiry)<Date.now())return null;try{if(!await crypto.subtle.verify('HMAC',await hmacKey(env.SESSION_SECRET),b64ToArray(mac),enc.encode(expiry+'.'+nonce)))return null;const row=await env.DB.prepare('SELECT a.nonce,s.role,u.id AS user_id,su.user_id AS linked_user_id,u.name,u.username,u.active FROM active_sessions a LEFT JOIN session_roles s ON s.nonce=a.nonce LEFT JOIN session_users su ON su.nonce=a.nonce LEFT JOIN user_accounts u ON u.id=su.user_id WHERE a.nonce=? AND a.expires>?').bind(nonce,Date.now()).first();if(!row)return null;if(row.linked_user_id&&(!row.user_id||Number(row.active)!==1))return null;
- if(row.linked_user_id){const personRow=await env.DB.prepare('SELECT person_id FROM user_accounts WHERE id=?').bind(row.user_id).first();if(personRow?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===personRow.person_id&&p.active))return null;}}return {role:row.role==='viewer'?'viewer':'admin',userId:row.user_id||null,name:row.name||'Beheerder',nonce};}catch{return null;}}
-async function issueSession(db,env,role,userId,origin){const expiry=String(Date.now()+7*86400000),nonce=crypto.randomUUID(),data=expiry+'.'+nonce,token=data+'.'+await sign(data,env.SESSION_SECRET);await db.batch([db.prepare('INSERT INTO active_sessions(nonce,expires) VALUES(?,?)').bind(nonce,Number(expiry)),db.prepare('INSERT INTO session_roles(nonce,role) VALUES(?,?)').bind(nonce,role),...(userId?[db.prepare('INSERT INTO session_users(nonce,user_id) VALUES(?,?)').bind(nonce,userId)]:[])]);const r=new Response(null,{status:303,headers:{Location:origin+'/'}});r.headers.set('Set-Cookie','pb_session='+token+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800');r.headers.set('Cache-Control','no-store');return r;}
+ if(row.linked_user_id){const personRow=await env.DB.prepare('SELECT person_id FROM user_accounts WHERE id=?').bind(row.user_id).first();if(personRow?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===personRow.person_id&&p.active))return null;}}if(row.user_id){
+   const paired=await env.DB.prepare('SELECT device_id FROM pb_session_devices WHERE nonce=?').bind(nonce).first();
+   const device=await pbCurrentDevice(request,env);
+   if(paired){if(!device||device.user_id!==row.user_id||device.id!==paired.device_id)return null;}
+   else {
+    if(device)return null;
+    const active=(await env.DB.prepare('SELECT COUNT(*) AS n FROM pb_devices WHERE user_id=? AND revoked_at IS NULL').bind(row.user_id).first());
+    if(Number(active?.n)>0)return null;
+   }
+   return {role:row.role==='viewer'?'viewer':'admin',userId:row.user_id,name:row.name||'Medewerker',nonce,deviceId:device?.id||null,needsDevice:!paired};
+  }
+  return {role:'admin',userId:null,name:'Beheerder',nonce,deviceId:null};}catch{return null;}}
+async function issueSession(db,env,role,userId,origin,deviceId=null){const expiry=String(Date.now()+7*86400000),nonce=crypto.randomUUID(),data=expiry+'.'+nonce,token=data+'.'+await sign(data,env.SESSION_SECRET);await db.batch([db.prepare('INSERT INTO active_sessions(nonce,expires) VALUES(?,?)').bind(nonce,Number(expiry)),db.prepare('INSERT INTO session_roles(nonce,role) VALUES(?,?)').bind(nonce,role),...(userId?[db.prepare('INSERT INTO session_users(nonce,user_id) VALUES(?,?)').bind(nonce,userId)]:[]),...(deviceId?[db.prepare('INSERT INTO pb_session_devices(nonce,device_id) VALUES(?,?)').bind(nonce,deviceId)]:[])]);const r=new Response(null,{status:303,headers:{Location:origin+'/'}});r.headers.set('Set-Cookie','pb_session='+token+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800');r.headers.set('Cache-Control','no-store');return r;}
 async function accountPage(db,session){if(!session.userId)return screen('Mijn account','<p>Je gebruikt momenteel het oorspronkelijke beheerdersaccount. De beheercode wijzig je bij Cloudflare onder <strong>LOGIN_PIN</strong>. Voor medewerkers kun je aparte accounts aanmaken.</p>');return screen('Mijn toegangscode wijzigen',`<p>Ingelogd als <strong>${htmlEsc(session.name)}</strong>. Kies een nieuwe persoonlijke code van 6 cijfers.</p>`+postForm('/account/change',`<label>Huidige pincode</label><input name="oldpin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><label>Nieuwe pincode</label><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><label>Herhaal nieuwe pincode</label><input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password">`,'Pincode wijzigen'));}
 async function staffPeople(db){
  const row=await db.prepare("SELECT value FROM planner_data WHERE key='people'").first();
@@ -158,6 +220,8 @@ async function reconcileStaffAccounts(db,people){
  await associateLegacyAccounts(db,people);
  const inactive=people.filter(p=>!p.active&&p.id).map(p=>p.id);
  for(const personId of inactive){
+  const accounts=(await db.prepare('SELECT id FROM user_accounts WHERE person_id=?').bind(personId).all()).results;
+  for(const acct of accounts)await pbRevokeAllDevices(db,acct.id);
   await db.batch([
    db.prepare('UPDATE user_accounts SET active=0 WHERE person_id=?').bind(personId),
    db.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT su.nonce FROM session_users su JOIN user_accounts u ON u.id=su.user_id WHERE u.person_id=?)').bind(personId)
@@ -172,6 +236,7 @@ async function accountsPage(db,message=''){
      CASE WHEN u.pin_hash IS NOT NULL AND u.pin_salt IS NOT NULL AND u.pin_lookup IS NOT NULL THEN 1 ELSE 0 END AS pin_ready,
      CASE WHEN u.activation_hash IS NOT NULL AND u.activation_lookup IS NOT NULL THEN 1 ELSE 0 END AS has_activation,
      (SELECT COUNT(*) FROM session_users su JOIN active_sessions a ON a.nonce=su.nonce WHERE su.user_id=u.id AND a.expires>?) AS active_sessions,
+     (SELECT COUNT(*) FROM pb_devices d WHERE d.user_id=u.id AND d.revoked_at IS NULL) AS devices,
      u.last_login_at
    FROM user_accounts u ORDER BY u.name`).bind(Date.now()).all();
  const linked=new Set(results.map(u=>u.person_id).filter(Boolean));
@@ -185,7 +250,7 @@ async function accountsPage(db,message=''){
   const accountState=active?'Actief':'Geblokkeerd';
   const lastLogin=u.last_login_at?new Date(Number(u.last_login_at)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet geregistreerd';
   const inconsistency=(!ready&&sessions>0)?'<p class="warn">Let op: er is nog een oude sessie gekoppeld terwijl geen volledige persoonlijke pincode is ingesteld. Geef een nieuwe activatiecode uit.</p>':'';
-  return `<div class="person"><strong>${htmlEsc(u.name)}</strong><p>${u.role==='admin'?'Beheerder':'Medewerker'} · ${accountState} · ${status}</p><p style="font-size:13px;color:#617873">Ingelogde sessies: ${sessions} · Laatste aanmelding: ${htmlEsc(lastLogin)}</p>${inconsistency}<div class="row">`+postForm('/accounts/reset',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuwe activatiecode')+postForm('/accounts/toggle',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,active?'Blokkeren':'Activeren')+`</div></div>`;
+  return `<div class="person"><strong>${htmlEsc(u.name)}</strong><p>${u.role==='admin'?'Beheerder':'Medewerker'} · ${accountState} · ${status}</p><p style="font-size:13px;color:#617873">Ingelogde sessies: ${sessions} · Laatste aanmelding: ${htmlEsc(lastLogin)} · Gekoppelde apparaten: ${Number(u.devices)||0}</p>${inconsistency}<div class="row">`+postForm('/accounts/reset',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuwe activatiecode')+(ready&&active?postForm('/accounts/device-code',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuw apparaat activeren'):'')+postForm('/accounts/toggle',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,active?'Blokkeren':'Activeren')+`</div></div>`;
  }).join('');
  const create=eligible.length?postForm('/accounts/create',`<label for="employee">Actieve medewerker</label><select name="person_id" id="employee" required>${choices}</select><label>Rechten</label><select name="role"><option value="viewer">Medewerker (alleen bekijken)</option><option value="admin">Beheerder (plannen en wijzigen)</option></select>`,'Account aanmaken'):'<p>Alle actieve medewerkers hebben al een account. Voeg eventueel een medewerker toe via Medewerkers.</p>';
  return screen('Medewerkersaccounts',`${message?'<div class="notice">'+message+'</div>':''}<p>Kies een actieve medewerker. Bij uitschakelen onder Medewerkers wordt diens account direct geblokkeerd en worden open sessies ingetrokken.</p>${create}<h2>Bestaande accounts</h2>${rows||'<p>Nog geen accounts aangemaakt.</p>'}`);
@@ -271,13 +336,18 @@ async function initDb(db){
   db.prepare('CREATE TABLE IF NOT EXISTS pb_messages (id INTEGER PRIMARY KEY AUTOINCREMENT,user_id TEXT,ts INTEGER,message TEXT,read_at INTEGER)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_backups (id TEXT PRIMARY KEY,ts INTEGER,origin TEXT,external INTEGER DEFAULT 0)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_backup_values (id TEXT,key TEXT,value TEXT,version INTEGER,PRIMARY KEY(id,key))'),
-  db.prepare('CREATE TABLE IF NOT EXISTS pb_push_subscriptions (endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at INTEGER NOT NULL,last_success_at INTEGER)')
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_push_subscriptions (endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at INTEGER NOT NULL,last_success_at INTEGER)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_devices (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_device_codes (lookup TEXT PRIMARY KEY,user_id TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,expires_at INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_session_devices (nonce TEXT PRIMARY KEY,device_id TEXT NOT NULL)')
  ]);
  const columns=(await db.prepare('PRAGMA table_info(user_accounts)').all()).results.map(x=>x.name);
  if(!columns.includes('pin_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN pin_lookup TEXT').run();
  if(!columns.includes('activation_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN activation_lookup TEXT').run();
  if(!columns.includes('person_id'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN person_id TEXT').run();
  if(!columns.includes('last_login_at'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN last_login_at INTEGER').run();
+ const pushCols=(await db.prepare('PRAGMA table_info(pb_push_subscriptions)').all()).results.map(x=>x.name);
+ if(!pushCols.includes('device_id'))await db.prepare('ALTER TABLE pb_push_subscriptions ADD COLUMN device_id TEXT').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_person_id ON user_accounts(person_id) WHERE person_id IS NOT NULL').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_pin_lookup ON user_accounts(pin_lookup)').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_activation_lookup ON user_accounts(activation_lookup)').run();
@@ -364,7 +434,14 @@ export default {async fetch(request,env,ctx){
   if(request.method==='GET'){const asset=pwaAsset(path);if(asset)return asset;}
   if(!env.DB||!/^\d{6}$/.test(String(env.LOGIN_PIN||''))||(env.VIEWER_PIN&&String(env.VIEWER_PIN)===String(env.LOGIN_PIN))||!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return page('<h2>Cloudflare-configuratie ontbreekt.</h2><p>Koppel D1 als DB en stel LOGIN_PIN (6 cijfers) en SESSION_SECRET in onder Secrets.</p>',503);
   if(!['GET','POST','PUT','DELETE'].includes(request.method))return respond({error:'Methode niet toegestaan.'},405);
-  if(path==='/login'&&request.method==='GET')return await checkAuth(request,env)?Response.redirect(url.origin+'/',302):loginPage(url.searchParams.has('locked')?'App vergrendeld. Voer je 6-cijferige code in.':'');
+  if(path==='/login'&&request.method==='GET'){
+   await initDb(env.DB);
+   if(await checkAuth(request,env))return Response.redirect(url.origin+'/',302);
+   const device=await pbCurrentDevice(request,env);
+   const bound=device?await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first():null;
+   const message=url.searchParams.has('unlinked')?'Dit apparaat is afgemeld. Een nieuwe activatiecode is nodig.':url.searchParams.has('locked')?'App vergrendeld. Voer je eigen 6-cijferige code in.':'';
+   return loginPage(message,bound?.active?bound.name:null);
+  }
   if(path==='/login'&&request.method==='POST'){
    await initDb(env.DB);
    const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
@@ -376,6 +453,12 @@ export default {async fetch(request,env,ctx){
    const legacyAdmin=pin===String(env.LOGIN_PIN);
    const lookup=await pinLookup(pin,env);
    const account=legacyAdmin?null:await env.DB.prepare('SELECT * FROM user_accounts WHERE pin_lookup=? AND active=1').bind(lookup).first();
+   const device=await pbCurrentDevice(request,env);
+   if(device){
+    const bound=await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first();
+    if(!bound||!Number(bound.active))return loginPage('Dit account is niet meer actief. Vraag de beheerder om nieuwe toegang.');
+    if(!account||account.id!==device.user_id)return loginPage('Dit apparaat is gekoppeld aan '+bound.name+'. Alleen de eigen pincode is toegestaan.',bound.name);
+   }else if(!legacyAdmin)return loginPage('Dit apparaat is nog niet gekoppeld. Gebruik een eenmalige activatiecode.');
    if(account?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===account.person_id&&p.active))return loginPage('Deze medewerker heeft geen actieve toegang.');}
    let ok=legacyAdmin;
    if(account)ok=await verifyPin(pin,account.pin_salt,account.pin_hash);
@@ -386,11 +469,15 @@ export default {async fetch(request,env,ctx){
    }
    await env.DB.prepare('DELETE FROM auth_attempts WHERE ip=?').bind(ip).run();
    if(account)await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),account.id).run();
-   return issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin);
+   return issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null);
   }
-  if(path==='/activate'&&request.method==='GET')return activationPage();
+  if(path==='/activate'&&request.method==='GET'){
+   await initDb(env.DB);
+   return await pbCurrentDevice(request,env)?Response.redirect(url.origin+'/login',302):activationPage();
+  }
   if(path==='/activate'&&request.method==='POST'){
    if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);await initDb(env.DB);
+   if(await pbCurrentDevice(request,env))return activationPage('Dit apparaat is al aan een account gekoppeld. Meld het apparaat eerst volledig af.');
    const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80),now=Date.now();
    const attempt=await env.DB.prepare('SELECT count,since FROM auth_activation_attempts WHERE ip=?').bind(ip).first();
    if(attempt&&now-attempt.since<900000&&attempt.count>=8)return activationPage('Te veel pogingen. Probeer het over 15 minuten opnieuw.');
@@ -412,7 +499,54 @@ export default {async fetch(request,env,ctx){
    if(!done.meta.changes)return activationPage('Deze activatiecode is al gebruikt.');
    await env.DB.prepare('DELETE FROM auth_activation_attempts WHERE ip=?').bind(ip).run();
    await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),u.id).run();
-   return issueSession(env.DB,env,u.role,u.id,url.origin);
+   const dev=await pbCreateDevice(env.DB,env,u.id);
+   return pbIssuePairedSession(env.DB,env,u,url.origin,dev);
+  }
+
+  if(path==='/device/activate'&&request.method==='GET'){
+   await initDb(env.DB);
+   return await pbCurrentDevice(request,env)?Response.redirect(url.origin+'/login',302):pbUnpairScreen();
+  }
+  if(path==='/device/activate'&&request.method==='POST'){
+   if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
+   await initDb(env.DB);
+   if(await pbCurrentDevice(request,env))return pbUnpairScreen('Dit apparaat is al geregistreerd. Meld het eerst af.');
+   const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80),now=Date.now();
+   const attempt=await env.DB.prepare('SELECT count,since FROM auth_activation_attempts WHERE ip=?').bind(ip).first();
+   if(attempt&&now-attempt.since<900000&&attempt.count>=8)return pbUnpairScreen('Te veel pogingen. Probeer het later opnieuw.');
+   const form=await request.formData(),code=String(form.get('code')||''),pin=String(form.get('pin')||'');
+   if(!/^[0-9]{10}$/.test(code)||!/^[0-9]{6}$/.test(pin))return pbUnpairScreen('Voer de apparaatcode en je eigen pincode in.');
+   const lookup=await activationLookup(code,env);
+   const row=await env.DB.prepare('SELECT d.lookup,d.user_id,d.salt,d.hash,d.expires_at,u.name,u.role,u.active,u.pin_salt,u.pin_hash,u.person_id FROM pb_device_codes d JOIN user_accounts u ON u.id=d.user_id WHERE d.lookup=?').bind(lookup).first();
+   const valid=Boolean(row&&Number(row.active)===1&&Number(row.expires_at)>now&&row.pin_hash&&row.pin_salt&&await verifyPin(code,row.salt,row.hash)&&await verifyPin(pin,row.pin_salt,row.pin_hash));
+   if(!valid){
+    const count=attempt&&now-attempt.since<900000?attempt.count+1:1;
+    await env.DB.prepare('INSERT INTO auth_activation_attempts(ip,count,since) VALUES(?,?,?) ON CONFLICT(ip) DO UPDATE SET count=excluded.count,since=excluded.since').bind(ip,count,count===1?now:attempt.since).run();
+    return pbUnpairScreen('De apparaatcode of pincode is onjuist of verlopen.');
+   }
+   if(row.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===row.person_id&&p.active))return pbUnpairScreen('Medewerker is niet actief.');}
+   const consumed=await env.DB.prepare('DELETE FROM pb_device_codes WHERE lookup=? AND expires_at>?').bind(lookup,now).run();
+   if(!consumed.meta.changes)return pbUnpairScreen('Apparaatcode al gebruikt.');
+   const device=await pbCreateDevice(env.DB,env,row.user_id);
+   await env.DB.prepare('DELETE FROM auth_activation_attempts WHERE ip=?').bind(ip).run();
+   await pbLog(env.DB,{name:row.name},'Apparaat gekoppeld',row.name);
+   return pbIssuePairedSession(env.DB,env,row,url.origin,device);
+  }
+  if(path==='/device/unlink'&&request.method==='POST'){
+   if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
+   await initDb(env.DB);
+   const device=await pbCurrentDevice(request,env);
+   if(device)await pbRevokeDevice(env.DB,device.id);
+   const raw=pbCookie(request,'pb_session'),nonce=raw.split('.')[1];
+   if(nonce&&/^[a-zA-Z0-9-]{10,80}$/.test(nonce)){
+    await env.DB.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(nonce).run();
+    await env.DB.prepare('DELETE FROM session_roles WHERE nonce=?').bind(nonce).run();
+    await env.DB.prepare('DELETE FROM session_users WHERE nonce=?').bind(nonce).run();
+   }
+   const response=Response.redirect(url.origin+'/login?unlinked=1',303);
+   response.headers.append('Set-Cookie',pbDeviceCookie('',0));
+   response.headers.append('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+   return response;
   }
   if(path==='/logout'){
    const cookies=request.headers.get('Cookie')||'';const token=cookies.split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);
@@ -421,6 +555,14 @@ export default {async fetch(request,env,ctx){
    response.headers.set('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return response;
   }
   await initDb(env.DB);const identity=await tokenSession(request,env);const role=identity?.role;
+  if(identity?.needsDevice){
+   if(path==='/'&&request.method==='GET'){
+    const dev=await pbCreateDevice(env.DB,env,identity.userId);
+    await env.DB.prepare('INSERT INTO pb_session_devices(nonce,device_id) VALUES(?,?)').bind(identity.nonce,dev.id).run();
+    const response=page(PAGE);response.headers.append('Set-Cookie',pbDeviceCookie(dev.credential));return response;
+   }
+   return Response.redirect(url.origin+'/',303);
+  }
   if(!role)return path.startsWith('/api/')?respond({error:'Niet ingelogd.'},401):Response.redirect(url.origin+'/login',302);
   if(path==='/account'&&request.method==='GET')return accountPage(env.DB,identity);
   if(path==='/account/change'&&request.method==='POST'){
@@ -465,12 +607,21 @@ export default {async fetch(request,env,ctx){
    }
    const id=String(f.get('id')||'');const u=await env.DB.prepare('SELECT * FROM user_accounts WHERE id=?').bind(id).first();if(!u)return accountsPage(env.DB,'Account niet gevonden.');
    if(path==='/accounts/reset'){
+    await pbRevokeAllDevices(env.DB,u.id);
+    await env.DB.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(u.id).run();
     const code=freshCode(),salt=freshSalt();await env.DB.batch([env.DB.prepare('UPDATE user_accounts SET pin_hash=NULL,pin_salt=NULL,pin_lookup=NULL,activation_salt=?,activation_hash=?,activation_lookup=?,failed=0,fail_since=0 WHERE id=?').bind(salt,await hashPin(code,salt),await activationLookup(code,env),id),env.DB.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?)').bind(id)]);
     await pbLog(env.DB,identity,'Activatiecode vernieuwd',u.name);
     return accountsPage(env.DB,`Nieuwe eenmalige activatiecode voor <strong>${htmlEsc(u.name)}</strong>: <code>${code}</code><br><strong>Deel deze code veilig; hij wordt niet opnieuw weergegeven.</strong>`);
    }
+   if(path==='/accounts/device-code'){
+    if(!Number(u.active)||!u.pin_hash)return accountsPage(env.DB,'Dit account moet eerst zijn geactiveerd.');
+    const code=await pbDeviceActivationCode(env.DB,env,u.id);
+    await pbLog(env.DB,identity,'Nieuwe apparaatcode gemaakt',u.name);
+    return accountsPage(env.DB,'Eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br>Geldig voor 7 dagen en één gebruik. De bestaande pincode en gekoppelde apparaten blijven werken.');
+   }
    if(path==='/accounts/toggle'){
     if(!u.active&&u.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===u.person_id&&p.active))return accountsPage(env.DB,'Deze medewerker staat op inactief. Activeer hem eerst bij Medewerkers.');}
+    if(u.active)await pbRevokeAllDevices(env.DB,u.id);
     await env.DB.batch([env.DB.prepare('UPDATE user_accounts SET active=? WHERE id=?').bind(u.active?0:1,id),env.DB.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?)').bind(id)]);
     await pbLog(env.DB,identity,u.active?'Account geblokkeerd':'Account geactiveerd',u.name);
     return accountsPage(env.DB,`${htmlEsc(u.name)} is ${u.active?'geblokkeerd':'geactiveerd'}.`);
@@ -565,7 +716,7 @@ export default {async fetch(request,env,ctx){
    return respond({enabled:Boolean(env.VAPID_PUBLIC_KEY&&env.VAPID_PRIVATE_KEY),publicKey:env.VAPID_PUBLIC_KEY||null,personalAccount:Boolean(identity.userId)});
   }
   if(path==='/api/push/subscribe'&&request.method==='POST'){
-   if(!identity.userId||!csrfOK(request,url))return respond({error:'Geen persoonlijke toegang.'},403);
+   if(!identity.userId||!identity.deviceId||!csrfOK(request,url))return respond({error:'Geen gekoppeld persoonlijk apparaat.'},403);
    if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return respond({error:'Pushmeldingen zijn nog niet geconfigureerd.'},503);
    const x=await parseBody(request);
    if(!x||typeof x.endpoint!=='string'||x.endpoint.length>2000||typeof x.keys?.p256dh!=='string'||typeof x.keys?.auth!=='string'||x.keys.p256dh.length>256||x.keys.auth.length>256)return respond({error:'Ongeldige apparaatregistratie.'},400);
@@ -574,14 +725,14 @@ export default {async fetch(request,env,ctx){
    if(target.protocol!=='https:'||target.username||target.password||!known.some(host=>target.hostname===host||target.hostname.endsWith('.'+host)))return respond({error:'Onbekende pushprovider.'},400);
    const count=await env.DB.prepare('SELECT COUNT(*) AS amount FROM pb_push_subscriptions WHERE user_id=?').bind(identity.userId).first();
    if(Number(count?.amount)>=15&&!await env.DB.prepare('SELECT 1 FROM pb_push_subscriptions WHERE endpoint=? AND user_id=?').bind(x.endpoint,identity.userId).first())return respond({error:'Maximaal 15 apparaten per account.'},400);
-   await env.DB.prepare('INSERT INTO pb_push_subscriptions(endpoint,user_id,p256dh,auth,created_at) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth,created_at=excluded.created_at').bind(x.endpoint,identity.userId,x.keys.p256dh,x.keys.auth,Date.now()).run();
+   await env.DB.prepare('INSERT INTO pb_push_subscriptions(endpoint,user_id,p256dh,auth,created_at,device_id) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth,created_at=excluded.created_at,device_id=excluded.device_id').bind(x.endpoint,identity.userId,x.keys.p256dh,x.keys.auth,Date.now(),identity.deviceId).run();
    return respond({ok:true});
   }
   if(path==='/api/push/unsubscribe'&&request.method==='POST'){
    if(!identity.userId||!csrfOK(request,url))return respond({error:'Geen persoonlijke toegang.'},403);
    const data=await parseBody(request);
    if(typeof data?.endpoint!=='string'||data.endpoint.length>2000)return respond({error:'Ongeldige registratie.'},400);
-   await env.DB.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=?').bind(data.endpoint,identity.userId).run();
+   await env.DB.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=? AND device_id=?').bind(data.endpoint,identity.userId,identity.deviceId).run();
    return respond({ok:true});
   }
 if(path==='/notifications'&&request.method==='GET'){
