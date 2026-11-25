@@ -594,19 +594,19 @@ if(path==='/notifications'&&request.method==='GET'){
    const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
    async function status(){if(!supported()){info.textContent='Deze browser ondersteunt geen webpush. Op iPhone moet de app eerst aan het beginscherm worden toegevoegd.';return;}
     const c=await fetch('/api/push/config',{credentials:'same-origin'}).then(r=>r.json());if(!c.enabled){info.textContent='De beheerder moet eerst de VAPID-sleutels in Cloudflare instellen.';return;}
-    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    await navigator.serviceWorker.register('/sw.js',{scope:'/'});const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     info.textContent=sub?'Pushmeldingen staan aan op dit apparaat.':'Pushmeldingen staan uit op dit apparaat.';
    }
    $('pb-push-on').addEventListener('click',async()=>{try{
     if(!supported())throw Error('Push wordt niet ondersteund door deze browser.');
     const c=await fetch('/api/push/config',{credentials:'same-origin'}).then(r=>r.json());if(!c.enabled)throw Error('De VAPID-sleutels ontbreken in Cloudflare.');
     const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('Geen toestemming voor meldingen. Controleer de instellingen van je browser.');
-    const reg=await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.register('/sw.js',{scope:'/'});const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(c.publicKey)});
     await call('/api/push/subscribe',sub.toJSON());await status();
    }catch(e){info.textContent=e.message;}});
-   $('pb-push-off').addEventListener('click',async()=>{try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+   $('pb-push-off').addEventListener('click',async()=>{try{await navigator.serviceWorker.register('/sw.js',{scope:'/'});const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
     if(sub){await call('/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}
     await status();}catch(e){info.textContent=e.message;}});
    status().catch(e=>info.textContent=e.message);
