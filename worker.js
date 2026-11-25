@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { sendPushNotification } from '@mmmike/web-push/send';
 // Ploeg B Planning v33 - Inlogscherm mobiel passend op scherm
 // 6-cijferige PIN, medewerkersaccounts, vakantieplanner, opleiding en Cloudflare D1.
@@ -268,8 +269,17 @@ function pbActivationPdf(name,code,origin,extra){
  stream+=line(48,685,24,extra?'Extra apparaat koppelen':'Medewerkersaccount activeren',true)+line(48,646,13,'Medewerker: '+String(name).slice(0,65),true);
  stream+='0.90 0.95 0.92 rg 48 520 499 98 re f\n0.08 0.24 0.25 rg\n';
  stream+=line(64,591,12,'Eenmalige '+(extra?'apparaatcode':'activatiecode'),true)+line(64,550,32,code,true);
- stream+=line(48,480,15,'Zo ga je aan de slag',true)+line(48,450,12,'1. Open op het gewenste apparaat:')+line(62,430,10,origin+(extra?'/device/activate':'/activate'))+line(48,400,12,'2. Vul de bovenstaande 10-cijferige code in.')+line(48,370,12,extra?'3. Vul je bestaande persoonlijke 6-cijferige pincode in.':'3. Kies een eigen unieke pincode van 6 cijfers en herhaal deze.')+line(48,340,12,extra?'4. Kies Dit apparaat koppelen.':'4. Kies Account activeren.');
- stream+=line(48,275,14,'Belangrijk',true)+line(48,250,12,extra?'Deze code is 7 dagen geldig en koppelt slechts één apparaat.':'Deze code is eenmalig bruikbaar voor accountactivatie.')+line(48,230,12,extra?'Eerder gekoppelde apparaten blijven gewoon werken.':'Na het vernieuwen moeten apparaten opnieuw worden gekoppeld.')+line(48,205,12,'Houd de code en je persoonlijke pincode vertrouwelijk.')+line(48,185,12,'Neem bij problemen contact op met de beheerder van Ploeg B.');
+ const qr=QRCode.create(origin+(extra?'/device/activate':'/activate'),{errorCorrectionLevel:'M'}).modules;
+ const moduleSize=150/(qr.size+8), left=48, bottom=320;
+ stream+='1 1 1 rg '+left+' '+bottom+' 150 150 re f\n0 0 0 rg\n';
+ for(let y=0;y<qr.size;y++){for(let x=0;x<qr.size;x++){if(qr.get(y,x))stream+=(left+(x+4)*moduleSize).toFixed(4)+' '+(bottom+(qr.size+3-y)*moduleSize).toFixed(4)+' '+moduleSize.toFixed(4)+' '+moduleSize.toFixed(4)+' re f\n';}}
+ stream+='0.08 0.24 0.25 rg\n';
+ stream+=line(48,490,15,'Zo ga je aan de slag',true);
+ stream+=line(215,450,12,'1. Scan de QR-code met je camera.')+line(215,422,12,'2. Vul de 10-cijferige code in.')+line(215,394,12,extra?'3. Vul je bestaande 6-cijferige PIN in.':'3. Kies een eigen 6-cijferige PIN.');
+ if(!extra)stream+=line(229,376,12,'Herhaal je nieuwe pincode.');
+ stream+=line(215,348,12,extra?'4. Kies Dit apparaat koppelen.':'4. Kies Account activeren.');
+ stream+=line(48,300,10,'Geen camera? Open de volgende link in je browser:')+line(48,285,9,origin+(extra?'/device/activate':'/activate'));
+ stream+=line(48,250,14,'Belangrijk',true)+line(48,225,12,extra?'Deze code is 7 dagen geldig en koppelt slechts één apparaat.':'Deze code is eenmalig bruikbaar voor accountactivatie.')+line(48,205,12,extra?'Eerder gekoppelde apparaten blijven gewoon werken.':'Na het vernieuwen moeten apparaten opnieuw worden gekoppeld.')+line(48,180,12,'Houd de code en je persoonlijke pincode vertrouwelijk.')+line(48,160,12,'Neem bij problemen contact op met de beheerder van Ploeg B.');
  stream+='0.75 0.82 0.79 RG 48 85 m 547 85 l S\n';
  stream+=line(48,63,10,'Ploeg B Planning | Alleen voor de genoemde medewerker');
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
