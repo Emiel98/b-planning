@@ -22,5 +22,8 @@
       "binding": "BACKUPS",
       "bucket_name": "ploeg-b-backups"
     }
-  ]
+  ],
+  "browser": {
+    "binding": "BROWSER"
+  }
 }
