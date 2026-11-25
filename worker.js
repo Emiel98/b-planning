@@ -466,7 +466,7 @@ export default {async fetch(request,env,ctx){
    if(!ok){
     const count=previous&&now-previous.since<900000?previous.count+1:1;
     await env.DB.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,?,?) ON CONFLICT(ip) DO UPDATE SET count=excluded.count,since=excluded.since').bind(ip,count,count===1?now:previous.since).run();
-    return loginPage('Toegangscode onjuist.');
+    return loginPage('Toegangscode onjuist.',device?(await env.DB.prepare('SELECT name FROM user_accounts WHERE id=?').bind(device.user_id).first())?.name:null);
    }
    await env.DB.prepare('DELETE FROM auth_attempts WHERE ip=?').bind(ip).run();
    if(account)await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),account.id).run();
