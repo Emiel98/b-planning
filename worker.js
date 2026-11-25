@@ -645,6 +645,8 @@ function pwaAsset(path){
 export default {async fetch(request,env,ctx){
  try{
   const url=new URL(request.url);const path=url.pathname;
+  // Public Android app verification; contains only the public signing certificate.
+  if(request.method==='GET'&&path==='/.well-known/assetlinks.json')return new Response("[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"nl.ploegb.planning\",\"sha256_cert_fingerprints\":[\"E7:C7:A7:A2:C9:32:F5:87:DC:5D:45:75:25:18:B9:50:2E:6B:71:45:62:28:AB:E1:B5:72:5D:29:E9:CB:E9:15\"]}}]",{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=3600'}});
   if(request.method==='GET'){const asset=pwaAsset(path);if(asset)return asset;}
   if(!env.DB||!/^\d{6}$/.test(String(env.LOGIN_PIN||''))||(env.VIEWER_PIN&&String(env.VIEWER_PIN)===String(env.LOGIN_PIN))||!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return page('<h2>Cloudflare-configuratie ontbreekt.</h2><p>Koppel D1 als DB en stel LOGIN_PIN (6 cijfers) en SESSION_SECRET in onder Secrets.</p>',503);
   if(!['GET','POST','PUT','DELETE'].includes(request.method))return respond({error:'Methode niet toegestaan.'},405);

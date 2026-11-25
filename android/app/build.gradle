@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+def signing = new Properties()
+signing.load(rootProject.file('signing.properties').newInputStream())
+android {
+ namespace 'nl.ploegb.planning'
+ compileSdk 35
+ defaultConfig { applicationId 'nl.ploegb.planning'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+ signingConfigs { release { storeFile rootProject.file('ploeg-b.jks'); storePassword signing['password']; keyAlias 'ploeg-b'; keyPassword signing['password'] } }
+ buildTypes { release { signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
