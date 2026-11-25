@@ -44,3 +44,30 @@ Deze repository bevat geen wachtwoorden of API-tokens en voert geen GitHub Actio
 5. Controleer in Cloudflare dat de **Cron Trigger** zichtbaar is en na de volgende uitvoer een herstelpunt verschijnt.
 
 **Let op**: de Cloudflare GitHub-koppeling publiceert commits van `main` volgens jouw bestaande deployinstellingen. Een GitHub-commit alleen bevestigt nog geen geslaagde Cloudflare-deployment.
+
+
+## Web Push (versie 43)
+
+Op Android (Chrome/Edge) en ondersteunde desktopbrowsers kunnen medewerkers na toestemming een melding ontvangen wanneer hun eigen planning wordt aangepast. Op iPhone/iPad is hiervoor een ondersteunde iOS-versie én een aan het beginscherm toegevoegde webapp nodig. De melding bevat **geen medische gegevens of ziekteredenen**; de inhoud is alleen "Je planning voor [datum] is bijgewerkt".
+
+### Beheerdersinstelling, eenmalig
+1. De GitHub-Cloudflare deployment moet npm-dependencies installeren (gebruik de bestaande workflow met `npx wrangler deploy`; de repo bevat `@mmmike/web-push` 1.5.0).
+2. Clone `b-planning` naar je eigen computer, voer `npm install` uit en daarna `npm run generate:vapid`.
+3. Voeg de gegenereerde **VAPID_PUBLIC_KEY** en **VAPID_PRIVATE_KEY** als afzonderlijke Secrets toe in Cloudflare → Workers & Pages → ploeg-b-planning → Settings → Variables and Secrets. Deel nooit de private key en commit hem niet.
+4. Optioneel: voeg `VAPID_SUBJECT` toe met een `https:` URL die jij beheert of een `mailto:` adres voor servicecontact. Zonder dit wordt het bestaande Workers-adres gebruikt.
+5. Controleer dat Cloudflare de nieuwste GitHub-commit succesvol heeft uitgerold. De D1-binding `DB`, R2-binding `BACKUPS` en bestaande accounts blijven ongewijzigd.
+
+### Voor medewerkers
+1. Log in met de eigen 6-cijferige code en open `/notifications`.
+2. Klik op **Pushmeldingen inschakelen** en sta meldingen toe in de browser.
+3. De app registreert dit apparaat aan je persoonlijke account. Herhaal dit op andere apparaten indien gewenst.
+4. Met **Uitschakelen** trek je de registratie van dit apparaat in. Andere apparaten blijven ingeschakeld.
+
+### Beveiliging en beperkingen
+- Geen pushmeldingen voordat de twee VAPID-secrets zijn ingesteld, een apparaat is geregistreerd en de gebruiker toestemming heeft gegeven.
+- D1 bewaart versleutelingsgerelateerde *publieke apparaatkeys* en de push-endpoint per persoonlijk account. Het gaat om persoonsgegevens; behandel D1 en back-ups vertrouwelijk.
+- Er zijn maximaal 15 apparaten per account. Een geblokkeerd of inactief account krijgt geen nieuwe push via de reguliere planningsupdates.
+- De bezorging is afhankelijk van de browser, het besturingssysteem en de pushprovider. Een geslaagde serververzending garandeert niet dat het bericht zichtbaar is.
+- De route `/notifications` blijft ook zonder push werkzaam als in-app meldingenoverzicht. De legacy `LOGIN_PIN` heeft geen eigen pushregistraties.
+- Web Push-sending gebruikt de Web Crypto API via `@mmmike/web-push` (RFC 8291 / 8292). Nooit serviceworker-data of personeelsgegevens offline cachen.
+- **Test na deployment**: activeer op een telefoon push, laat met een ander beheeraccount een toekomstige dienst van die persoon wijzigen, en controleer de melding na sluiten van de PWA. Controleer de Worker-logs bij problemen.
