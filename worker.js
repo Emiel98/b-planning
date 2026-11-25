@@ -324,14 +324,14 @@ async function pbYearData(db,identity,year){
  const user=await db.prepare('SELECT person_id FROM user_accounts WHERE id=? AND active=1').bind(identity.userId).first();
  const people=await staffPeople(db),person=people.find(p=>p.id===user?.person_id&&p.active);if(!person)return null;
  const sessions=(await db.prepare('SELECT value FROM planner_data WHERE key>=? AND key<?').bind('session/'+year+'-','session/'+(year+1)+'-').all()).results;
- const totals={gewerkt:0,opleiding:0,verlof:0,vrijeDagen:0,diensten:0};
+ const totals={gewerkt:0,opleiding:0,verlof:0,ziek:0,vrijeDagen:0,diensten:0};
  let d=year+'-01-01';while(d<=year+'-12-31'){if(scheduledServer(d)===3)totals.vrijeDagen++;const next=new Date(d+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);d=next.toISOString().slice(0,10);}
  for(const record of sessions){
   const x=JSON.parse(record.value),rows=x.rows.filter(r=>r.name===person.name);
   if(!rows.length)continue;
   const work=rows.find(r=>Number(r.attendance)>0);
   if(work){totals.gewerkt+=Number(work.attendance);totals.diensten++;}
-  for(const r of rows){if(r.absenceType==='opleiding')totals.opleiding=Math.max(0,totals.opleiding)+Number(r.absenceHours||0);if(r.absenceType==='verlof')totals.verlof+=Number(r.absenceHours||0);if(r.task==='Verlof')totals.verlof+=Number(r.hours||0);}
+  for(const r of rows){if(r.absenceType==='opleiding')totals.opleiding=Math.max(0,totals.opleiding)+Number(r.absenceHours||0);if(r.absenceType==='verlof')totals.verlof+=Number(r.absenceHours||0);if(r.absenceType==='ziek')totals.ziek+=Number(r.absenceHours||0);if(r.task==='Verlof')totals.verlof+=Number(r.hours||0);}
  }
  return totals;
 }
@@ -747,6 +747,13 @@ export default {async fetch(request,env,ctx){
    await env.DB.prepare('INSERT INTO pb_push_subscriptions(endpoint,user_id,p256dh,auth,created_at,device_id) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,p256dh=excluded.p256dh,auth=excluded.auth,created_at=excluded.created_at,device_id=excluded.device_id').bind(x.endpoint,identity.userId,x.keys.p256dh,x.keys.auth,Date.now(),identity.deviceId).run();
    return respond({ok:true});
   }
+  if(path==='/api/push/status'&&request.method==='POST'){
+   if(!identity.userId||!identity.deviceId||!csrfOK(request,url))return respond({error:'Geen gekoppeld persoonlijk apparaat.'},403);
+   const body=await parseBody(request),endpoint=typeof body?.endpoint==='string'?body.endpoint:'';
+   if(!endpoint||endpoint.length>2000)return respond({registered:false,deviceLinked:true,account:identity.name});
+   const row=await env.DB.prepare('SELECT 1 FROM pb_push_subscriptions WHERE endpoint=? AND user_id=? AND device_id=?').bind(endpoint,identity.userId,identity.deviceId).first();
+   return respond({registered:Boolean(row),deviceLinked:true,account:identity.name});
+  }
   if(path==='/api/push/unsubscribe'&&request.method==='POST'){
    if(!identity.userId||!csrfOK(request,url))return respond({error:'Geen persoonlijke toegang.'},403);
    const data=await parseBody(request);
@@ -789,7 +796,7 @@ if(path==='/notifications'&&request.method==='GET'){
    const data=await pbYearData(env.DB,identity,year);
    if(!data)return screen('Mijn jaaroverzicht','<p>Gebruik een persoonlijk medewerkersaccount om jouw jaaroverzicht te zien.</p><a href="/">Terug</a>');
    const form='<form method="GET"><label>Jaar <input type="number" min="2020" max="2100" name="year" value="'+year+'"></label><button>Bekijken</button></form>';
-   return screen('Mijn jaaroverzicht',form+pbRows(['Onderdeel','Totaal'],[['Gewerkte uren',data.gewerkt+' uur'],['Opleiding',data.opleiding+' uur'],['Verlof',data.verlof+' uur'],['Roostervrije dagen',data.vrijeDagen],['Gewerkte diensten',data.diensten]])+'<p><a href="/">Terug naar Ploeg B</a></p>');
+   return screen('Mijn jaaroverzicht',form+pbRows(['Onderdeel','Totaal'],[['Gewerkte uren',data.gewerkt+' uur'],['Opleiding',data.opleiding+' uur'],['Ziek',data.ziek+' uur'],['Verlof',data.verlof+' uur'],['Roostervrije dagen',data.vrijeDagen],['Gewerkte diensten',data.diensten]])+'<p><a href="/">Terug naar Ploeg B</a></p>');
   }
 if(path==='/api/bootstrap'&&request.method==='GET'){
    await initDb(env.DB);const data=await getBootstrap(env.DB);const user={name:identity?.name||'Beheerder',role:role||'admin'};if(role==='viewer'){const o=data.state;const sessions=Object.fromEntries(Object.entries(o.sessions).map(([k,s])=>{const staff=new Map();for(const r of s.rows){if(!r.name)continue;let e=staff.get(r.name);if(!e){e={name:r.name,attendance:'',task:'',hours:'',absenceType:'geen',absenceHours:''};staff.set(r.name,e);}if(typeof r.attendance==='number'&&Number.isFinite(r.attendance)&&typeof e.attendance!=='number')e.attendance=r.attendance;if(r.absenceType==='verlof'){e.absenceType='verlof';if(typeof r.absenceHours==='number'&&Number.isFinite(r.absenceHours))e.absenceHours=r.absenceHours;}if(r.task==='Verlof'){if(e.absenceType==='geen')e.absenceType='verlof';e.absenceHours=(typeof e.absenceHours==='number'?e.absenceHours:0)+(typeof r.hours==='number'?r.hours:0);}}return [k,{date:s.date,shift:s.shift,note:'',rows:[...staff.values()].filter(e=>typeof e.attendance==='number'&&e.attendance>0||e.absenceType==='verlof')}];}));return respond({user,role:'viewer',versions:{},state:{people:[],tasks:[],qualifications:[],minimum:[],settings:o.settings,sessions,demand:{},checklists:{}}});}return respond({...data,user,role:'admin'});
