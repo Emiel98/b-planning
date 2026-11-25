@@ -218,9 +218,9 @@ test('Handmatige meldingen zijn admin-only, gecontroleerd en worden niet dubbel 
  assert.ok(route.includes('!csrfOK(request,url)'),'CSRF controle');
  assert.ok(route.includes("if(recipients.length>100)"),'maximale omvang');
  assert.ok(route.includes('ON CONFLICT(id) DO NOTHING'),'dubbele verzendactie idempotent');
- assert.ok(route.includes('INSERT INTO pb_messages(user_id,ts,title,message)'),'in-app opslag');
- assert.ok(route.includes('ctx.waitUntil(Promise.all('),'pushverzending na opslaan');
- assert.ok(route.includes('pbPushToUser(env.DB,env,a.id,body,null,title)'),'aangepaste titel op push');
+ assert.ok(route.includes('INSERT OR IGNORE INTO pb_messages(user_id,ts,title,message,custom_send_id)'),'in-app opslag');
+ assert.ok(route.includes('ctx.waitUntil(dispatch)'),'pushverzending na opslaan');
+ assert.ok(route.includes('pbDispatchManualPush(env.DB,env,recipients,requestId,title,body)'),'gerichte verzending met aangepaste titel');
  assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_custom_sends'));
  assert.ok(source.includes('ALTER TABLE pb_messages ADD COLUMN title TEXT'));
 });
@@ -249,3 +249,4 @@ test('Windows-achtergrondmeldingen zijn uitgelegd zonder nieuwe browserbeperking
  assert.ok(source.includes("self.addEventListener('push'"));
  assert.ok(source.includes('self.registration.showNotification'));
 });
+
