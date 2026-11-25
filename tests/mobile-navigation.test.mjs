@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+const h=JSON.parse(s.slice(s.indexOf('const PAGE = ')+13,s.indexOf(';\nconst SEED = ')));
+const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){'));
+test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
+ const c=vm.createContext({icon:()=>''});vm.runInContext(code,c);
+ const admin=vm.runInContext("pbMobileNavigation('admin','controle')",c);
+ const viewer=vm.runInContext("pbMobileNavigation('viewer','rooster')",c);
+ assert.match(admin,/data-go="controle" class="active" aria-current="page"/);
+ assert.match(viewer,/data-go="rooster" class="active" aria-current="page"/);
+ assert.doesNotMatch(viewer,/data-go="controle"|data-go="dienst"/);
+ assert.match(viewer,/data-mobile-action="year"/);
+ for(const html of [admin,viewer]){assert.match(html,/data-mobile-action="notifications"/);assert.match(html,/data-mobile-action="menu"/);}
+});
+test('Mobiele externe routes beschermen invoer en blokkeren onjuiste rollen',()=>{
+ let toggled=0;const c=vm.createContext({icon:()=>'',USER_ROLE:'admin',dirty:true,confirm:()=>false,window:{location:{href:''}},pbToggleSidebar:()=>toggled++});
+ vm.runInContext(code,c);vm.runInContext("pbMobileAction('notifications');pbMobileAction('menu')",c);
+ assert.equal(c.window.location.href,'');assert.equal(toggled,1);
+ c.dirty=false;vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'');
+ vm.runInContext("pbMobileAction('notifications')",c);assert.equal(c.window.location.href,'/notifications');
+ c.USER_ROLE='viewer';vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'/my-year');
+});
