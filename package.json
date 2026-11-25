@@ -1,1 +1,1 @@
-{"name":"ploeg-b-planning","version":"49.3.0","private":true,"type":"module","scripts":{"check":"node --check worker.js && node --test tests/*.test.mjs","test":"node --test tests/*.test.mjs","generate:vapid":"node scripts/generate-vapid.mjs"},"dependencies":{"@mmmike/web-push":"1.5.0"}}
+{"name":"ploeg-b-planning","version":"49.4.0","private":true,"type":"module","scripts":{"check":"node --check worker.js && node --test tests/*.test.mjs","test":"node --test tests/*.test.mjs","generate:vapid":"node scripts/generate-vapid.mjs"},"dependencies":{"@mmmike/web-push":"1.5.0"}}
