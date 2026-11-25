@@ -273,7 +273,7 @@ function pbEscape(s){return htmlEsc(String(s??''));}
 async function pbLog(db,user,verb,target){
  await db.prepare('INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)').bind(Date.now(),String(user?.name||'Automatisch').slice(0,100),verb,target).run();
 }
-async function pbPushToUser(db,env,userId,body,deviceId=null){
+async function pbPushToUser(db,env,userId,body,deviceId=null,title='Ploeg B · Nieuwe melding'){
  const result={registered:0,sent:0,expired:0,failed:0};
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return result;
  const sql='SELECT s.endpoint,s.p256dh,s.auth FROM pb_push_subscriptions s JOIN pb_devices d ON d.id=s.device_id AND d.revoked_at IS NULL WHERE s.user_id=? AND d.user_id=?'+(deviceId?' AND s.device_id=?':'')+' LIMIT 15';
@@ -283,7 +283,7 @@ async function pbPushToUser(db,env,userId,body,deviceId=null){
  for(const sub of items){
   try{
    const delivered=await sendPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},
-    {title:'Ploeg B · Nieuwe melding',body,url:'/notifications'},
+    {title,body,url:'/notifications'},
     {publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY,subject:env.VAPID_SUBJECT||'https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev'});
    if(delivered===false){
     result.expired++;
@@ -311,6 +311,46 @@ async function pbMessagesFor(db,names,date,env,ctx){
  for(const u of recipients)await db.prepare('INSERT INTO pb_messages(user_id,ts,message) VALUES(?,?,?)').bind(u.id,Date.now(),'De planning voor '+date+' is bijgewerkt.').run();
  if(wanted.size&&!recipients.length)console.warn('[Ploeg B] Planningswijziging zonder gekoppeld actief medewerkersaccount.');
  if(env&&ctx?.waitUntil&&recipients.length)ctx.waitUntil(Promise.all(recipients.map(u=>pbPushToUser(db,env,u.id,'Je planning voor '+date+' is bijgewerkt.'))));
+}
+
+function pbManualRecipients(accounts,people,target){
+ const activePeople=new Set(people.filter(p=>p?.active&&p.id).map(p=>p.id));
+ const eligible=accounts.filter(a=>Number(a.active)===1&&a.person_id&&activePeople.has(a.person_id));
+ return target==='all'?eligible:eligible.filter(a=>a.id===target);
+}
+async function pbManualNotificationPage(db,notice=''){
+ const people=await staffPeople(db);
+ const accounts=(await db.prepare('SELECT id,name,person_id,active FROM user_accounts ORDER BY name').all()).results;
+ const eligible=pbManualRecipients(accounts,people,'all');
+ const options=eligible.map(a=>'<option value="'+htmlEsc(a.id)+'">'+htmlEsc(a.name)+'</option>').join('');
+ const recent=(await db.prepare('SELECT ts,actor,title,audience,recipient_count FROM pb_custom_sends ORDER BY ts DESC LIMIT 10').all()).results;
+ const history=recent.length?recent.map(x=>'<div class="pb-notify-history"><strong>'+htmlEsc(x.title)+'</strong><small>'+htmlEsc(x.actor)+' · '+htmlEsc(new Date(x.ts).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}))+' · '+x.recipient_count+' ontvanger(s)</small></div>').join(''):'<p class="muted">Er zijn nog geen handmatige meldingen verstuurd.</p>';
+ const style='<style>'+
+ '.pb-compose{background:#f7faf8;border:1px solid #e0ebe5;border-radius:16px;padding:clamp(16px,4vw,24px);margin:18px 0}'+
+ '.pb-compose h2{margin:0 0 9px}.pb-compose p{font-size:14px;margin:5px 0 14px}'+
+ '.pb-compose input,.pb-compose select,.pb-compose textarea{width:100%;padding:12px;border:1px solid #cbdcd3;border-radius:10px;font:inherit;background:#fff;color:#183b3e}'+
+ '.pb-compose textarea{min-height:125px;resize:vertical;line-height:1.5}'+
+ '.pb-compose button{width:100%;margin:16px 0 0;min-height:48px}'+
+ '.pb-compose .pb-limit{font-size:12px;text-align:right;color:#637a73;margin:5px 0 0}'+
+ '.pb-compose .pb-note{font-size:12px;margin:13px 0 0;color:#657b72}'+
+ '.pb-notify-history{padding:13px 0;border-top:1px solid #e1ebe5;display:grid;gap:5px}'+
+ '.pb-notify-history small{color:#6a7f77}'+
+ '.pb-send-result{background:#e5f2e8;border:1px solid #c7e1d0;padding:13px 15px;border-radius:11px;color:#215841;line-height:1.5}'+
+ '@media(max-width:500px){.pb-compose{padding:15px}}'+
+ '</style>';
+ const form='<section class="pb-compose"><h2>Nieuwe melding</h2><p>Schrijf zelf een bericht voor één medewerker of alle actieve medewerkers.</p>'+
+ '<form method="post" action="/notifications/send" id="pb-manual-message">'+
+ '<input type="hidden" name="request_id" value="'+crypto.randomUUID()+'">'+
+ '<label for="pb-recipient">Ontvanger</label>'+
+ '<select name="recipient" id="pb-recipient" required><option value="all">Alle actieve medewerkers ('+eligible.length+')</option>'+options+'</select>'+
+ '<label for="pb-title">Titel</label><input id="pb-title" name="title" maxlength="80" minlength="3" required placeholder="Bijvoorbeeld: Belangrijke mededeling" autocomplete="off">'+
+ '<label for="pb-message">Bericht</label><textarea id="pb-message" name="message" maxlength="500" minlength="3" required placeholder="Typ hier je bericht..."></textarea>'+
+ '<p class="pb-limit"><span id="pb-message-count">0</span> / 500 tekens</p>'+
+ '<button type="submit" '+(eligible.length?'':'disabled')+'>Melding versturen</button>'+
+ '<p class="pb-note">Dit bericht wordt opgeslagen in Mijn meldingen. Op gekoppelde apparaten met push aan wordt ook een pushmelding aangeboden. Verstuur geen medische of andere gevoelige personeelsgegevens via push.</p>'+
+ '</form></section>';
+ const js='<script>(()=>{const f=document.getElementById("pb-manual-message"),t=document.getElementById("pb-message"),c=document.getElementById("pb-message-count"),r=document.getElementById("pb-recipient");t.addEventListener("input",()=>c.textContent=t.value.length);f.addEventListener("submit",e=>{if(!f.reportValidity()){e.preventDefault();return;}const who=r.value==="all"?"alle medewerkers":"de gekozen medewerker";if(!confirm("Deze melding versturen naar "+who+"?")){e.preventDefault();return;}f.querySelector("button[type=submit]").disabled=true;});})();</script>';
+ return screen('Melding versturen',style+(notice?'<div class="pb-send-result">'+htmlEsc(notice)+'</div>':'')+form+'<h2>Recent verstuurd</h2>'+history+js);
 }
 async function pbSnapshot(db,env,origin='Automatisch'){
  const id=crypto.randomUUID(),items=(await db.prepare('SELECT key,value,version FROM planner_data ORDER BY key').all()).results;
@@ -369,13 +409,16 @@ async function initDb(db){
   db.prepare('CREATE TABLE IF NOT EXISTS pb_devices (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_device_codes (lookup TEXT PRIMARY KEY,user_id TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,expires_at INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_session_devices (nonce TEXT PRIMARY KEY,device_id TEXT NOT NULL)'),
-  db.prepare('CREATE TABLE IF NOT EXISTS pb_push_test_throttle (device_id TEXT PRIMARY KEY,last_at INTEGER NOT NULL)')
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_push_test_throttle (device_id TEXT PRIMARY KEY,last_at INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_custom_sends (id TEXT PRIMARY KEY,ts INTEGER NOT NULL,actor TEXT NOT NULL,title TEXT NOT NULL,audience TEXT NOT NULL,recipient_count INTEGER NOT NULL)')
  ]);
  const columns=(await db.prepare('PRAGMA table_info(user_accounts)').all()).results.map(x=>x.name);
  if(!columns.includes('pin_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN pin_lookup TEXT').run();
  if(!columns.includes('activation_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN activation_lookup TEXT').run();
  if(!columns.includes('person_id'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN person_id TEXT').run();
  if(!columns.includes('last_login_at'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN last_login_at INTEGER').run();
+ const messageCols=(await db.prepare('PRAGMA table_info(pb_messages)').all()).results.map(x=>x.name);
+ if(!messageCols.includes('title'))await db.prepare('ALTER TABLE pb_messages ADD COLUMN title TEXT').run();
  const pushCols=(await db.prepare('PRAGMA table_info(pb_push_subscriptions)').all()).results.map(x=>x.name);
  if(!pushCols.includes('device_id'))await db.prepare('ALTER TABLE pb_push_subscriptions ADD COLUMN device_id TEXT').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_person_id ON user_accounts(person_id) WHERE person_id IS NOT NULL').run();
@@ -817,12 +860,39 @@ export default {async fetch(request,env,ctx){
    await env.DB.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=? AND device_id=?').bind(data.endpoint,identity.userId,identity.deviceId).run();
    return respond({ok:true});
   }
+  if(path==='/notifications/manage'&&request.method==='GET'){
+   if(role!=='admin')return respond({error:'Alleen beheerders kunnen meldingen versturen.'},403);
+   const sentId=url.searchParams.get('sent')||'';
+   const sent=/^[0-9a-f-]{36}$/.test(sentId)?await env.DB.prepare('SELECT recipient_count FROM pb_custom_sends WHERE id=?').bind(sentId).first():null;
+   return pbManualNotificationPage(env.DB,sent?'Melding opgeslagen voor '+sent.recipient_count+' medewerker(s). Pushmeldingen worden aangeboden aan geregistreerde apparaten.':'');
+  }
+  if(path==='/notifications/send'&&request.method==='POST'){
+   if(role!=='admin')return respond({error:'Alleen beheerders kunnen meldingen versturen.'},403);
+   if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
+   const form=await request.formData();
+   const requestId=String(form.get('request_id')||''),recipient=String(form.get('recipient')||'');
+   const title=String(form.get('title')||'').trim(),body=String(form.get('message')||'').trim();
+   if(!/^[0-9a-f-]{36}$/.test(requestId)||!recipient||title.length<3||title.length>80||body.length<3||body.length>500||/[\u0000-\u001f]/.test(title))return pbManualNotificationPage(env.DB,'De melding is niet verzonden. Controleer de titel en tekst.');
+   const people=await staffPeople(env.DB);
+   const accounts=(await env.DB.prepare('SELECT id,name,person_id,active FROM user_accounts').all()).results;
+   const recipients=pbManualRecipients(accounts,people,recipient);
+   if(!recipients.length)return pbManualNotificationPage(env.DB,'Geen actieve medewerker met dit account gevonden.');
+   if(recipients.length>100)return pbManualNotificationPage(env.DB,'Te veel ontvangers voor één verzending.');
+   const existing=await env.DB.prepare('SELECT recipient_count FROM pb_custom_sends WHERE id=?').bind(requestId).first();
+   if(existing)return Response.redirect(url.origin+'/notifications/manage?sent='+requestId,303);
+   const recorded=await env.DB.prepare('INSERT INTO pb_custom_sends(id,ts,actor,title,audience,recipient_count) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(requestId,Date.now(),identity.name,title,recipient==='all'?'Alle medewerkers':'Eén medewerker',recipients.length).run();
+   if(!recorded.meta.changes)return Response.redirect(url.origin+'/notifications/manage?sent='+requestId,303);
+   await env.DB.batch(recipients.map(a=>env.DB.prepare('INSERT INTO pb_messages(user_id,ts,title,message) VALUES(?,?,?,?)').bind(a.id,Date.now(),title,body)));
+   await pbLog(env.DB,identity,'Handmatige melding verstuurd',recipient==='all'?'Alle medewerkers ('+recipients.length+')':'Eén medewerker');
+   if(ctx?.waitUntil)ctx.waitUntil(Promise.all(recipients.map(a=>pbPushToUser(env.DB,env,a.id,body,null,title))));
+   return Response.redirect(url.origin+'/notifications/manage?sent='+requestId,303);
+  }
 if(path==='/notifications'&&request.method==='GET'){
- const items=identity.userId?(await env.DB.prepare('SELECT ts,message,read_at FROM pb_messages WHERE user_id=? ORDER BY id DESC LIMIT 60').bind(identity.userId).all()).results:[];
+ const items=identity.userId?(await env.DB.prepare('SELECT ts,title,message,read_at FROM pb_messages WHERE user_id=? ORDER BY id DESC LIMIT 60').bind(identity.userId).all()).results:[];
  const controls=identity.userId?"<style>\n.push-panel{background:#f5f9f6;border:1px solid #e0ebe4;border-radius:16px;padding:clamp(16px,4vw,24px);margin-top:18px}\n.push-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}\n.push-heading h2,.push-history h2{font-size:clamp(20px,4vw,24px);margin:0 0 6px}\n.push-lead{font-size:14px;margin:0 0 14px}\n.push-pill,.push-indicator{display:inline-block;font-weight:700;font-size:12px;padding:7px 10px;border-radius:999px;background:#e8eeeb;color:#4c665c;white-space:normal;text-align:right}\n.push-pill[data-state=\"ok\"],.push-indicator[data-state=\"ok\"]{background:#dcefe2;color:#236344}\n.push-pill[data-state=\"bad\"],.push-indicator[data-state=\"bad\"]{background:#fae7e4;color:#933c35}\n.push-pill[data-state=\"pending\"],.push-indicator[data-state=\"pending\"]{background:#fff1d9;color:#795c1c}\n.push-status-list{background:#fff;border:1px solid #e2eae6;border-radius:13px;overflow:hidden;margin:14px 0}\n.push-status-row{display:flex;gap:10px;padding:14px 12px;align-items:center;justify-content:space-between;min-width:0}\n.push-status-row+.push-status-row{border-top:1px solid #e8eeeb}\n.push-status-row>div{min-width:0}.push-status-row strong{display:block;font-size:14px}\n.push-status-row small{display:block;color:#647b70;font-size:12px;margin-top:4px;line-height:1.4}\n.push-status-row .push-indicator{flex-shrink:0;max-width:48%}\n.push-help{padding:12px 13px;background:#e9f2eb;color:#35574c;border-radius:10px;font-size:13px;line-height:1.55}\n.push-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}\n.push-actions button{margin:0;min-width:0;padding:12px 10px;font-size:13px}\n.push-actions button.primary{grid-column:1/-1}\n.push-actions button[hidden]{display:none!important}\n.push-actions button:disabled{opacity:.6;cursor:progress}\n.push-footnote{font-size:12px;line-height:1.5;margin:14px 0 0}\n.push-history{margin-top:26px}.push-message{border-bottom:1px solid #e3ede7;padding:12px 3px;display:grid;gap:5px}\n.push-message small{font-size:12px;color:#647b70}.push-empty{padding:17px;background:#f6f8f7;border-radius:12px;color:#62796f;font-size:14px}\n@media(max-width:440px){.push-panel{padding:14px}.push-status-row{align-items:flex-start}.push-status-row .push-indicator{font-size:11px}.push-actions{grid-template-columns:1fr}.push-actions button.primary{grid-column:auto}}\n</style>\n<section class=\"push-panel\">\n<div class=\"push-heading\"><div><h2>Pushmeldingen</h2><p class=\"push-lead\">Bekijk of meldingen op dit apparaat kunnen binnenkomen.</p></div><span id=\"pb-push-overall\" class=\"push-pill\" aria-live=\"polite\">Controleren…</span></div>\n<div class=\"push-status-list\">\n<div class=\"push-status-row\"><div><strong>Browsertoestemming</strong><small>Mag de telefoon meldingen tonen?</small></div><span id=\"pb-push-permission\" class=\"push-indicator\">Controleren…</span></div>\n<div class=\"push-status-row\"><div><strong>Pushregistratie</strong><small>Is dit apparaat ook bij Ploeg B aangemeld?</small></div><span id=\"pb-push-registration\" class=\"push-indicator\">Controleren…</span></div>\n<div class=\"push-status-row\"><div><strong>Gekoppeld account</strong><small>Voor wie zijn de meldingen bedoeld?</small></div><span id=\"pb-push-account\" class=\"push-indicator\">Controleren…</span></div>\n</div>\n<div id=\"pb-push-status\" class=\"push-help\" aria-live=\"polite\">Instellingen ophalen…</div>\n<div class=\"push-actions\">\n<button id=\"pb-push-on\" class=\"primary\" type=\"button\" hidden>Pushmeldingen inschakelen</button>\n<button id=\"pb-push-off\" class=\"secondary\" type=\"button\" hidden>Uitschakelen</button>\n<button id=\"pb-push-test\" class=\"secondary\" type=\"button\" hidden>Testmelding sturen</button>\n<button id=\"pb-push-refresh\" class=\"secondary\" type=\"button\">Status vernieuwen</button>\n</div>\n<p class=\"push-footnote\">Een pushbericht bevat geen ziektegegevens. De browser vraagt alleen om toestemming als je die nog niet hebt gegeven.</p>\n</section>":'<p class="notice">Log met je persoonlijke account in om pushmeldingen te gebruiken.</p>';
  const script=identity.userId?"<script>\n(()=>{\n const el=id=>document.getElementById(id);\n const on=el('pb-push-on'),off=el('pb-push-off'),test=el('pb-push-test'),refresh=el('pb-push-refresh'),info=el('pb-push-status');\n const supported=()=>('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);\n const mark=(id,txt,state='')=>{const n=el(id);n.textContent=txt;n.dataset.state=state;};\n const actions=(active,available)=>{on.hidden=active||!available;off.hidden=!active;test.hidden=!active;};\n const api=async(url,data)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data)});const x=await r.json();if(!r.ok)throw Error(x.error||'Registratie mislukt.');return x;};\n const config=async()=>{const r=await fetch('/api/push/config',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Pushconfiguratie niet bereikbaar.');return r.json();};\n const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));\n const linked=__PB_DEVICE_LINKED__,accountName=__PB_ACCOUNT_NAME__;\n async function status(){\n  mark('pb-push-account',linked?accountName:'Niet gekoppeld',linked?'ok':'bad');\n  if(!supported()){\n   mark('pb-push-permission','Niet ondersteund','bad');mark('pb-push-registration','Niet mogelijk','bad');mark('pb-push-overall','Niet beschikbaar','bad');\n   info.textContent='Deze browser ondersteunt geen webpush. Op iPhone en iPad moet je de website eerst aan het beginscherm toevoegen.';\n   actions(false,false);return;\n  }\n  const permission=Notification.permission;\n  mark('pb-push-permission',permission==='granted'?'Toegestaan':permission==='denied'?'Geblokkeerd':'Nog niet gevraagd',permission==='granted'?'ok':permission==='denied'?'bad':'pending');\n  if(permission==='denied'){\n   mark('pb-push-registration','Geblokkeerd','bad');mark('pb-push-overall','Geblokkeerd','bad');\n   info.textContent='Meldingen zijn geweigerd. Sta meldingen toe in de instellingen van je browser of webapp, en druk daarna op Status vernieuwen.';\n   actions(false,false);return;\n  }\n  if(!linked){\n   mark('pb-push-registration','Niet gekoppeld','bad');mark('pb-push-overall','Niet actief','bad');\n   info.textContent='Dit apparaat heeft nog geen gekoppeld medewerkersaccount. Activeer eerst dit apparaat met een activatiecode.';\n   actions(false,false);return;\n  }\n  const c=await config();\n  if(!c.enabled){\n   mark('pb-push-registration','Niet beschikbaar','bad');mark('pb-push-overall','Niet actief','bad');\n   info.textContent='De beheerder moet de pushsleutels in Cloudflare controleren.';\n   actions(false,false);return;\n  }\n  const reg=await navigator.serviceWorker.getRegistration('/');\n  const sub=reg?await reg.pushManager.getSubscription():null;\n  const server=sub?await api('/api/push/status',{endpoint:sub.endpoint}):{registered:false};\n  const active=permission==='granted'&&Boolean(sub)&&server.registered;\n  mark('pb-push-registration',active?'Actief':sub?'Nog niet bevestigd':'Niet ingeschakeld',active?'ok':'pending');\n  mark('pb-push-overall',active?'Actief':'Niet actief',active?'ok':'pending');\n  info.textContent=active?'Je hebt toestemming gegeven en dit apparaat is geregistreerd voor pushmeldingen.':\n   permission==='default'?'Je hebt nog geen toestemming gegeven. Druk hieronder op Toestemming geven en inschakelen.':\n   sub&&!server.registered?'De browser heeft een pushabonnement, maar dit staat nog niet geregistreerd bij je account. Schakel push opnieuw in.':\n   'Browsertoestemming is gegeven, maar pushmeldingen zijn nog niet ingeschakeld.';\n  on.textContent=permission==='default'?'Toestemming geven en inschakelen':'Pushmeldingen inschakelen';\n  actions(active,true);\n }\n const busy=v=>{on.disabled=off.disabled=test.disabled=refresh.disabled=v;};\n on.addEventListener('click',async()=>{\n  busy(true);\n  try{\n   if(!supported())throw Error('Pushmeldingen worden niet ondersteund.');\n   const c=await config();if(!c.enabled)throw Error('De pushsleutels zijn nog niet ingesteld.');\n   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();\n   if(permission!=='granted')throw Error('Geen toestemming voor meldingen. Controleer de browserinstellingen.');\n   await navigator.serviceWorker.register('/sw.js',{scope:'/'});\n   const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();\n   // Oude abonnementen die niet meer bij dit account/apparaat geregistreerd zijn\n   // moeten opnieuw bij de pushprovider worden aangevraagd (404/410 herstel).\n   let mustRenew=false;\n   if(sub){\n    const server=await api('/api/push/status',{endpoint:sub.endpoint});\n    const oldKey=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;\n    const expected=decode(c.publicKey);\n    const sameKey=!oldKey||oldKey.length===expected.length&&oldKey.every((v,i)=>v===expected[i]);\n    mustRenew=!server.registered||!sameKey;\n   }\n   if(sub&&mustRenew){\n    const removed=await sub.unsubscribe();\n    if(!removed)throw Error('Het oude pushabonnement kon niet worden verwijderd. Wis de meldingsinstellingen voor deze site en probeer opnieuw.');\n    sub=null;\n   }\n   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(c.publicKey)});\n   await api('/api/push/subscribe',sub.toJSON());\n   await status();\n  }catch(err){info.textContent=err.message;mark('pb-push-overall','Controle nodig','bad');}finally{busy(false);}\n });\n off.addEventListener('click',async()=>{\n  busy(true);\n  try{\n   const reg=await navigator.serviceWorker.getRegistration('/');\n   const sub=reg?await reg.pushManager.getSubscription():null;\n   if(sub){await api('/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}\n   await status();\n  }catch(err){info.textContent=err.message;}finally{busy(false);}\n });\n test.addEventListener('click',async()=>{\n  busy(true);\n  try{\n   if(!supported()||Notification.permission!=='granted')throw Error('Geef eerst toestemming voor meldingen.');\n   const reg=await navigator.serviceWorker.getRegistration('/');\n   const sub=reg?await reg.pushManager.getSubscription():null;\n   if(!sub)throw Error('Schakel pushmeldingen eerst in.');\n   const result=await api('/api/push/test',{endpoint:sub.endpoint});\n   info.textContent=result.message||'Testmelding verzonden. Controleer je telefoon.';\n   await status();\n   info.textContent=result.message||'Testmelding door de pushdienst geaccepteerd. Controleer de meldingen op je telefoon.';\n  }catch(err){info.textContent='Testmelding mislukt: '+err.message;}\n  finally{busy(false);}\n });\n const reportError=err=>{info.textContent='Kon de pushstatus niet controleren: '+err.message;mark('pb-push-registration','Onbekend','bad');mark('pb-push-overall','Controle nodig','bad');on.hidden=true;off.hidden=true;test.hidden=true;};\n refresh.addEventListener('click',()=>status().catch(reportError));\n window.addEventListener('pageshow',()=>status().catch(reportError));\n})();\n</script>".replace('__PB_DEVICE_LINKED__',identity.deviceId?'true':'false').replace('__PB_ACCOUNT_NAME__',JSON.stringify(identity.name||'Medewerker').replace(/</g,'\\u003c')):'';
- const history='<section class="push-history"><h2>Recente berichten</h2>'+(items.length?items.map(x=>'<div class="push-message"><strong>'+pbEscape(x.message)+'</strong><small>'+pbEscape(pbDate(x.ts))+'</small></div>').join(''):'<div class="push-empty">Er zijn nog geen berichten voor jouw account.</div>')+'</section>';
- return screen('Mijn meldingen',controls+history+script);
+ const history='<section class="push-history"><h2>Recente berichten</h2>'+(items.length?items.map(x=>'<div class="push-message">'+(x.title?'<strong>'+pbEscape(x.title)+'</strong><span style="white-space:pre-wrap">'+pbEscape(x.message)+'</span>':'<strong>'+pbEscape(x.message)+'</strong>')+'<small>'+pbEscape(pbDate(x.ts))+'</small></div>').join(''):'<div class="push-empty">Er zijn nog geen berichten voor jouw account.</div>')+'</section>';
+ return screen('Mijn meldingen',(role==='admin'?'<p><a class="btn" href="/notifications/manage">Zelf melding versturen</a></p>':'')+controls+history+script);
 }
   if(path==='/my-year'&&request.method==='GET'){
    const year=Number(url.searchParams.get('year')||new Date().getFullYear());
