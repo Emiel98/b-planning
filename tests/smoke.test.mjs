@@ -235,3 +235,17 @@ test('Handmatige berichten worden veilig als titel en tekst getoond',()=>{
  assert.ok(source.slice(start,end).includes("confirm("));
  assert.ok(source.slice(start,end).includes('maxlength="500"'));
 });
+
+
+test('Windows-achtergrondmeldingen zijn uitgelegd zonder nieuwe browserbeperkingen',()=>{
+ const p=source.indexOf("if(path==='/notifications'&&request.method==='GET')");
+ const start=source.indexOf('const controls=identity.userId?',p)+'const controls=identity.userId?'.length;
+ const end=source.indexOf(":'<p class=\"notice\">",start);
+ const html=JSON.parse(source.slice(start,end));
+ assert.ok(html.includes('Pushmeldingen op je Windows-pc'));
+ assert.ok(html.includes('edge://settings/system'));
+ assert.ok(html.includes('Testmelding sturen'));
+ assert.ok(html.includes('eigen apparaatcode'));
+ assert.ok(source.includes("self.addEventListener('push'"));
+ assert.ok(source.includes('self.registration.showNotification'));
+});
