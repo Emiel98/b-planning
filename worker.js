@@ -1,3 +1,4 @@
+import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import QRCode from 'qrcode';
 import { sendPushNotification } from '@mmmike/web-push/send';
 // Ploeg B Planning v33 - Inlogscherm mobiel passend op scherm
@@ -24,7 +25,7 @@ async function getRole(request,env){
  const role=await env.DB.prepare('SELECT role FROM session_roles WHERE nonce=?').bind(nonce).first();return role?.role==='viewer'?'viewer':'admin';
  }catch{return null;}
 }
-function loginPage(message='',boundName=null){
+function loginPage(message='',boundName=null,passkey=false){
  const error=message?`<p class="error" role="alert">${htmlEsc(message)}</p>`:'';
  const bound=boundName?'<p class="device-bound">Dit apparaat hoort bij <strong>'+htmlEsc(boundName)+'</strong>. Alleen de eigen pincode of de beheerderscode kan hier inloggen.</p>':'<p class="device-bound">Nog geen medewerkersaccount aan dit apparaat gekoppeld.</p>';
  const activationLinks=boundName?'':'<p class="hint"><a href="/activate">Eerste keer? Activeer je account</a><br><a href="/device/activate">Bestaand account? Nieuw apparaat koppelen</a></p>';
@@ -72,7 +73,7 @@ function loginPage(message='',boundName=null){
  }
  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
- </style></head><body><main class="card"><div class="mark">PLOEG B · ONLINE</div><h1>Welkom terug.</h1><p>Voer je 6-cijferige toegangscode in om je personeelsplanning te openen.</p>${bound}${error}<form id="pinform" method="POST" action="/login"><label for="pin">Toegangscode</label><input id="pin" name="pin" type="password" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" inputmode="numeric" aria-label="6-cijferige toegangscode" required><div class="keypad" id="keypad" aria-label="Cijfertoetsenbord"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" class="clear" data-key="clear" aria-label="Code wissen">Wis</button><button type="button" data-key="0">0</button><button type="button" class="erase" data-key="erase" aria-label="Laatste cijfer wissen">⌫</button></div><p class="hint">Je code wordt niet op dit apparaat opgeslagen.</p><button class="submit" type="submit">Inloggen</button></form>${activationLinks}${deviceLogout}</main><script>
+ </style></head><body><main class="card"><div class="mark">PLOEG B · ONLINE</div><h1>Welkom terug.</h1><p>Voer je 6-cijferige toegangscode in om je personeelsplanning te openen.</p>${bound}${error}<form id="pinform" method="POST" action="/login"><label for="pin">Toegangscode</label><input id="pin" name="pin" type="password" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" inputmode="numeric" aria-label="6-cijferige toegangscode" required><div class="keypad" id="keypad" aria-label="Cijfertoetsenbord"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" class="clear" data-key="clear" aria-label="Code wissen">Wis</button><button type="button" data-key="0">0</button><button type="button" class="erase" data-key="erase" aria-label="Laatste cijfer wissen">⌫</button></div><p class="hint">Je code wordt niet op dit apparaat opgeslagen.</p><button class="submit" type="submit">Inloggen</button></form>${passkey?pbPasskeyPanel(false)+pbPasskeyScript:''}${activationLinks}${deviceLogout}</main><script>
  const pin=document.getElementById('pin');const pad=document.getElementById('keypad');const mobile=matchMedia('(pointer:coarse) and (max-width:800px)');function mode(){pin.inputMode=mobile.matches?'none':'numeric';pin.readOnly=mobile.matches;}mode();if(mobile.addEventListener)mobile.addEventListener('change',mode);pad.addEventListener('click',event=>{const key=event.target.closest('button[data-key]')?.dataset.key;if(!key)return;if(key==='clear')pin.value='';else if(key==='erase')pin.value=pin.value.slice(0,-1);else if(pin.value.length<6)pin.value+=key;});pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,6);});
  </script></body></html>`);
 }
@@ -175,6 +176,8 @@ async function pbRevokeDevice(db,id){
   db.prepare('DELETE FROM session_users WHERE nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id=?)').bind(id),
   db.prepare('DELETE FROM pb_session_devices WHERE device_id=?').bind(id),
   db.prepare('DELETE FROM pb_push_subscriptions WHERE device_id=?').bind(id),
+  db.prepare('DELETE FROM pb_passkeys WHERE device_id=?').bind(id),
+  db.prepare('DELETE FROM pb_passkey_challenges WHERE device_id=?').bind(id),
   db.prepare('DELETE FROM pb_push_test_throttle WHERE device_id=?').bind(id),
   db.prepare('UPDATE pb_devices SET revoked_at=? WHERE id=?').bind(Date.now(),id)
  ]);
@@ -226,7 +229,40 @@ async function tokenSession(request,env){const token=(request.headers.get('Cooki
   }
   return {role:'admin',userId:null,name:'Beheerder',nonce,deviceId:null};}catch{return null;}}
 async function issueSession(db,env,role,userId,origin,deviceId=null){const expiry=String(Date.now()+7*86400000),nonce=crypto.randomUUID(),data=expiry+'.'+nonce,token=data+'.'+await sign(data,env.SESSION_SECRET);await db.batch([db.prepare('INSERT INTO active_sessions(nonce,expires) VALUES(?,?)').bind(nonce,Number(expiry)),db.prepare('INSERT INTO session_roles(nonce,role) VALUES(?,?)').bind(nonce,role),...(userId?[db.prepare('INSERT INTO session_users(nonce,user_id) VALUES(?,?)').bind(nonce,userId)]:[]),...(deviceId?[db.prepare('INSERT INTO pb_session_devices(nonce,device_id) VALUES(?,?)').bind(nonce,deviceId)]:[])]);const r=new Response(null,{status:303,headers:{Location:origin+'/'}});r.headers.set('Set-Cookie','pb_session='+token+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800');r.headers.set('Cache-Control','no-store');return r;}
-async function accountPage(db,session){if(!session.userId)return screen('Mijn account','<p>Je gebruikt momenteel het oorspronkelijke beheerdersaccount. De beheercode wijzig je bij Cloudflare onder <strong>LOGIN_PIN</strong>. Voor medewerkers kun je aparte accounts aanmaken.</p>');return screen('Mijn toegangscode wijzigen',`<p>Ingelogd als <strong>${htmlEsc(session.name)}</strong>. Kies een nieuwe persoonlijke code van 6 cijfers.</p>`+postForm('/account/change',`<label>Huidige pincode</label><input name="oldpin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><label>Nieuwe pincode</label><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><label>Herhaal nieuwe pincode</label><input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password">`,'Pincode wijzigen'));}
+
+const pbPasskeyScript="<script>(()=>{const b=document.getElementById('pb-passkey'),out=document.getElementById('pb-passkey-status');if(!b)return;const dec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const enc=v=>{let s='';for(const n of new Uint8Array(v))s+=String.fromCharCode(n);return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');};async function post(path,body){const r=await fetch('/passkey/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json();if(!r.ok)throw Error(j.error||'Actie mislukt');return j;}if(!window.PublicKeyCredential){b.disabled=true;out.textContent='Deze browser ondersteunt geen passkeys. Gebruik je pincode.';return;}b.onclick=async()=>{b.disabled=true;try{const reg=b.dataset.mode==='register',pin=reg?document.getElementById('pb-passkey-pin').value:undefined;const o=await post(reg?'register-options':'login-options',{pin});const k=o.options;k.challenge=dec(k.challenge);if(reg)k.user.id=dec(k.user.id);for(const field of ['allowCredentials','excludeCredentials'])if(k[field])k[field]=k[field].map(x=>({...x,id:dec(x.id)}));const c=await navigator.credentials[reg?'create':'get']({publicKey:k});if(!c)throw Error('Geen bevestiging ontvangen.');const r=c.response, response={clientDataJSON:enc(r.clientDataJSON)};if(reg){response.attestationObject=enc(r.attestationObject);response.transports=r.getTransports?.()||[];}else{response.authenticatorData=enc(r.authenticatorData);response.signature=enc(r.signature);if(r.userHandle)response.userHandle=enc(r.userHandle);}await post(reg?'register-verify':'login-verify',{ticket:o.ticket,credential:{id:c.id,rawId:enc(c.rawId),type:c.type,response,clientExtensionResults:c.getClientExtensionResults()}});location.assign(reg?'/account':'/');}catch(e){out.textContent=e.name==='NotAllowedError'?'Niet bevestigd. Probeer opnieuw of gebruik je pincode.':e.message;}finally{b.disabled=false;}};const remove=document.getElementById('pb-passkey-remove');if(remove)remove.onclick=async()=>{if(!confirm('Passkey op dit apparaat verwijderen?'))return;try{await post('remove',{pin:document.getElementById('pb-passkey-pin').value});location.reload();}catch(e){out.textContent=e.message;}};})();</script>";
+function pbPasskeyPanel(reg,exists=false){return reg?'<section><h2>Biometrisch inloggen</h2><p>Gebruik Face ID, vingerafdruk of de schermbeveiliging van dit apparaat. Je persoonlijke pincode blijft geldig.</p><label>Huidige persoonlijke pincode<input id="pb-passkey-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><button type="button" id="pb-passkey" data-mode="register">'+(exists?'Passkey vervangen':'Passkey instellen')+'</button>'+(exists?'<button type="button" id="pb-passkey-remove">Passkey verwijderen</button>':'')+'<p id="pb-passkey-status" role="status"></p></section>':'<button type="button" class="submit" id="pb-passkey" data-mode="login">Inloggen met Face ID / vingerafdruk</button><p id="pb-passkey-status" role="status"></p>';}
+async function pbPasskeyRoute(request,env,url){
+ const db=env.DB,action=url.pathname.slice(9);if(request.method!=='POST'||!csrfOK(request,url))return respond({error:'Ongeldig verzoek.'},403);await initDb(db);
+ const device=await pbCurrentDevice(request,env);if(!device)return respond({error:'Activeer eerst dit apparaat.'},403);
+ const u=await db.prepare('SELECT * FROM user_accounts WHERE id=? AND active=1').bind(device.user_id).first();if(!u||!u.pin_hash||u.person_id&&!(await staffPeople(db)).some(p=>p.id===u.person_id&&pbStaffOn(p)))return respond({error:'Account niet actief.'},403);
+ const body=await parseBody(request),reg=action.startsWith('register')||action==='remove',session=reg?await tokenSession(request,env):null;
+ if(reg&&(!session||session.userId!==u.id||session.deviceId!==device.id))return respond({error:'Log eerst in met je eigen account.'},403);
+ const now=Date.now(),rpID=url.hostname,origin=url.origin;
+ const current=await db.prepare('SELECT * FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,u.id).first();
+ if(action==='register-options'||action==='remove'){
+ const rate=await db.prepare('SELECT count,since FROM auth_attempts WHERE ip=?').bind('passkey:'+device.id).first();if(rate&&now-rate.since<900000&&rate.count>=8)return respond({error:'Te veel pogingen. Probeer later opnieuw.'},429);
+ if(!/^[0-9]{6}$/.test(String(body.pin||''))||!await verifyPin(body.pin,u.pin_salt,u.pin_hash)){await db.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,?,?) ON CONFLICT(ip) DO UPDATE SET count=excluded.count,since=excluded.since').bind('passkey:'+device.id,rate&&now-rate.since<900000?rate.count+1:1,rate&&now-rate.since<900000?rate.since:now).run();return respond({error:'Pincode onjuist.'},403);}
+ await db.prepare('DELETE FROM auth_attempts WHERE ip=?').bind('passkey:'+device.id).run();
+ if(action==='remove'){await db.batch([db.prepare('DELETE FROM pb_passkeys WHERE device_id=?').bind(device.id),db.prepare('DELETE FROM pb_passkey_challenges WHERE device_id=?').bind(device.id)]);return respond({ok:true});}
+ }
+ if(action==='register-options'||action==='login-options'){
+ if(!reg&&!current)return respond({error:'Geen passkey ingesteld. Gebruik je pincode.'},400);
+ const options=reg?await generateRegistrationOptions({rpName:'Ploeg B Planning',rpID,userID:enc.encode(u.id),userName:u.username||u.id,userDisplayName:u.name,attestationType:'none',authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},supportedAlgorithmIDs:[-7,-257]}):await generateAuthenticationOptions({rpID,userVerification:'required',allowCredentials:[{id:current.credential_id,transports:['internal']}]});
+ const ticket=crypto.randomUUID();await db.batch([db.prepare('DELETE FROM pb_passkey_challenges WHERE expires<=? OR device_id=?').bind(now,device.id),db.prepare('INSERT INTO pb_passkey_challenges(ticket,device_id,user_id,kind,challenge,expires,nonce) VALUES(?,?,?,?,?,?,?)').bind(ticket,device.id,u.id,reg?'register':'login',options.challenge,now+120000,session?.nonce||'')]);return respond({ticket,options});
+ }
+ if(action!=='register-verify'&&action!=='login-verify')return respond({error:'Onbekende actie.'},404);
+ const challenge=await db.prepare('SELECT * FROM pb_passkey_challenges WHERE ticket=? AND device_id=? AND user_id=? AND kind=? AND expires>? AND nonce=?').bind(String(body.ticket||''),device.id,u.id,reg?'register':'login',now,session?.nonce||'').first();if(!challenge)return respond({error:'Verzoek verlopen. Probeer opnieuw.'},400);
+ const consumed=await db.prepare('DELETE FROM pb_passkey_challenges WHERE ticket=?').bind(challenge.ticket).run();if(!consumed.meta.changes)return respond({error:'Verzoek al gebruikt.'},400);
+ try{
+ if(reg){const v=await verifyRegistrationResponse({response:body.credential,expectedChallenge:challenge.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true});if(!v.verified||!v.registrationInfo)throw Error('Verificatie mislukt');const c=v.registrationInfo.credential;await db.prepare('INSERT INTO pb_passkeys(device_id,user_id,credential_id,public_key,counter) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM pb_devices WHERE id=? AND user_id=? AND revoked_at IS NULL) ON CONFLICT(device_id) DO UPDATE SET credential_id=excluded.credential_id,public_key=excluded.public_key,counter=excluded.counter').bind(device.id,u.id,c.id,arrayToB64(c.publicKey),c.counter,device.id,u.id).run();return respond({ok:true});}
+ if(!current)throw Error('Geen passkey');const v=await verifyAuthenticationResponse({response:body.credential,expectedChallenge:challenge.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,credential:{id:current.credential_id,publicKey:b64ToArray(current.public_key),counter:current.counter}});if(!v.verified)throw Error('Verificatie mislukt');
+ const updated=await db.prepare('UPDATE pb_passkeys SET counter=? WHERE device_id=? AND credential_id=? AND counter=?').bind(v.authenticationInfo.newCounter,device.id,current.credential_id,current.counter).run();if(!updated.meta.changes||!await pbCurrentDevice(request,env))throw Error('Passkey gewijzigd');
+ await db.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(now,u.id).run();const issued=await issueSession(db,env,u.role,u.id,origin,device.id);const res=respond({ok:true});res.headers.append('Set-Cookie',issued.headers.get('Set-Cookie'));return res;
+ }catch(e){console.warn('Passkey verification failed',e?.name);return respond({error:'Passkey niet bevestigd. Probeer opnieuw of gebruik je pincode.'},400);}
+}
+
+async function accountPage(db,session){if(!session.userId)return screen('Mijn account','<p>Je gebruikt momenteel het oorspronkelijke beheerdersaccount. De beheercode wijzig je bij Cloudflare onder <strong>LOGIN_PIN</strong>. Voor medewerkers kun je aparte accounts aanmaken.</p>');const passkey=session.deviceId?await db.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(session.deviceId,session.userId).first():null;return screen('Mijn account',`<p>Ingelogd als <strong>${htmlEsc(session.name)}</strong>. Kies een nieuwe persoonlijke code van 6 cijfers.</p>`+postForm('/account/change',`<label>Huidige pincode</label><input name="oldpin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><label>Nieuwe pincode</label><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password"><label>Herhaal nieuwe pincode</label><input name="confirm" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password">`,'Pincode wijzigen')+(session.deviceId?pbPasskeyPanel(true,!!passkey)+pbPasskeyScript:''));}
 function pbEmploymentToday(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
 function pbStaffOn(p,date=pbEmploymentToday()){return !!p&&(!p.startDate||date>=p.startDate)&&(p.endDate?date<p.endDate:p.active!==false);}
 function pbValidEmploymentDate(v){return v===undefined||v===''||(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v);}
@@ -499,6 +535,8 @@ async function pbYearData(db,identity,year){
 }
 async function initDb(db){
  await db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_passkeys(device_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,credential_id TEXT NOT NULL UNIQUE,public_key TEXT NOT NULL,counter INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_passkey_challenges(ticket TEXT PRIMARY KEY,device_id TEXT NOT NULL,user_id TEXT NOT NULL,kind TEXT NOT NULL,challenge TEXT NOT NULL,expires INTEGER NOT NULL,nonce TEXT NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS planner_data (key TEXT PRIMARY KEY, value TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1)'),
   db.prepare('CREATE TABLE IF NOT EXISTS auth_attempts (ip TEXT PRIMARY KEY, count INTEGER NOT NULL, since INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS active_sessions (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)'),
@@ -687,13 +725,14 @@ export default {async fetch(request,env,ctx){
   if(request.method==='GET'){const asset=pwaAsset(path);if(asset)return asset;}
   if(!env.DB||!/^\d{6}$/.test(String(env.LOGIN_PIN||''))||(env.VIEWER_PIN&&String(env.VIEWER_PIN)===String(env.LOGIN_PIN))||!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return page('<h2>Cloudflare-configuratie ontbreekt.</h2><p>Koppel D1 als DB en stel LOGIN_PIN (6 cijfers) en SESSION_SECRET in onder Secrets.</p>',503);
   if(!['GET','POST','PUT','DELETE'].includes(request.method))return respond({error:'Methode niet toegestaan.'},405);
+  if(path.startsWith('/passkey/'))return pbPasskeyRoute(request,env,url);
   if(path==='/login'&&request.method==='GET'){
    await initDb(env.DB);
    if(await checkAuth(request,env))return Response.redirect(url.origin+'/',302);
    const device=await pbCurrentDevice(request,env);
    const bound=device?await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first():null;
    const message=url.searchParams.has('unlinked')?'Dit apparaat is afgemeld. Een nieuwe activatiecode is nodig.':url.searchParams.has('locked')?'App vergrendeld. Voer je eigen 6-cijferige code in.':'';
-   return loginPage(message,bound?.active?bound.name:null);
+   const passkey=device&&bound?.active?await env.DB.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,device.user_id).first():null;return loginPage(message,bound?.active?bound.name:null,!!passkey);
   }
   if(path==='/login'&&request.method==='POST'){
    await initDb(env.DB);
@@ -891,6 +930,8 @@ export default {async fetch(request,env,ctx){
      db.prepare('DELETE FROM session_users WHERE user_id=?').bind(id),
      db.prepare('DELETE FROM pb_push_test_throttle WHERE device_id IN (SELECT id FROM pb_devices WHERE user_id=?)').bind(id),
      db.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=? OR device_id IN (SELECT id FROM pb_devices WHERE user_id=?)').bind(id,id),
+     db.prepare('DELETE FROM pb_passkeys WHERE user_id=?').bind(id),
+     db.prepare('DELETE FROM pb_passkey_challenges WHERE user_id=?').bind(id),
      db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(id),
      db.prepare('DELETE FROM pb_devices WHERE user_id=?').bind(id),
      db.prepare('DELETE FROM pb_messages WHERE user_id=?').bind(id),

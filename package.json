@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@mmmike/web-push": "1.5.0",
-    "qrcode": "1.5.4"
+    "qrcode": "1.5.4",
+    "@simplewebauthn/server": "13.2.2"
   }
 }
