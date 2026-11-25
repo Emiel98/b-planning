@@ -42,3 +42,16 @@ test('Web Push gebruikt persoonlijke accountrechten en een bestaande servicework
  const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),'utf8'));
  assert.equal(packageJson.dependencies['@mmmike/web-push'], '1.5.0');
 });
+
+test('Een apparaat blijft aan exact een persoonlijk account gekoppeld',()=>{
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_devices'));
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_session_devices'));
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_device_codes'));
+ assert.ok(source.includes('account.id!==device.user_id'), 'PIN van ander account wordt geweigerd');
+ assert.ok(source.includes('if(!device||device.user_id!==row.user_id||device.id!==paired.device_id)return null'), 'sessie gebonden aan apparaat');
+ assert.ok(source.includes("path==='/device/unlink'"), 'volledig afmelden vanaf PIN-scherm');
+ assert.ok(source.includes("path==='/device/activate'"), 'nieuw apparaat vereist eigen code');
+ assert.ok(source.includes("path==='/accounts/device-code'"), 'beheerder kan extra apparaatcode maken');
+ assert.ok(source.includes("if(path==='/logout')"), 'bestaande vergrendeling blijft bestaan');
+ assert.ok(source.includes("DELETE FROM pb_push_subscriptions WHERE device_id=?"), 'push op afgemeld apparaat wordt ingetrokken');
+});
