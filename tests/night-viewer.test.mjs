@@ -14,5 +14,5 @@ test('Medewerkersscherm volgt lopende nachtdienst, handmatige datum blijft bewer
 });
 test('Instellingen voor medewerkers toont uitsluitend persoonlijke meldingen',()=>{
  const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}};const ctx=vm.createContext({app,document:{querySelector:k=>nodes[k]},USER_ROLE:'viewer',icon:()=>'',pagehead:()=>'',footer:()=>''});vm.runInContext(segment('function pbNotificationSettingsCard(', 'function renderSettings('),ctx);vm.runInContext('pbViewerSettings()',ctx);
- assert(app.innerHTML.includes('/notifications'));assert(!app.innerHTML.includes('/accounts'));assert(!app.innerHTML.includes('/backups'));assert(!app.innerHTML.includes('/notifications/manage'));assert(nodes['#nav'].innerHTML.includes('Instellingen'));assert(!nodes['#nav'].innerHTML.includes('/notifications'));
+ assert(app.innerHTML.includes('/notifications'));assert(!app.innerHTML.includes('/accounts'));assert(!app.innerHTML.includes('/backups'));assert(!app.innerHTML.includes('/notifications/manage'));assert(!nodes['#nav'].innerHTML.includes('Instellingen'));assert(!nodes['#nav'].innerHTML.includes('/notifications'));
 });

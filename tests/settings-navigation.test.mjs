@@ -13,3 +13,10 @@ test('Profielmenu toont Instellingen en directe Meldingen voor beide rollen',()=
  for(const role of ['viewer','admin']){const elements={};const ctx=vm.createContext({document:{getElementById:id=>elements[id]??=(id==='accountSettings'?{hidden:true}:{}),querySelector:()=>({})}});vm.runInContext(fn+';pbApplyIdentity({name:"Thijs",role:"'+role+'"})',ctx);assert.equal(elements.accountSettings.hidden,false);}
  const beginClick=h.indexOf("if(!event.target.closest('#accountSettings'))return;");const endClick=h.indexOf('\n});',beginClick);let route;const ctx=vm.createContext({event:{target:{closest:()=>true}},document:{getElementById:()=>({setAttribute(){}})},navigate:v=>route=v});vm.runInContext('(()=>{'+h.slice(beginClick,endClick)+'})()',ctx);assert.equal(route,'instellingen');
 });
+
+test('Instellingen staat niet in linkermenu maar blijft via profiel bereikbaar',()=>{
+ const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>''});
+ assert(!nav('viewer').includes('Instellingen'));
+ assert(h.includes("nav.filter(([key])=>key!=='instellingen').map"));
+ assert(h.includes('id="accountSettings"'));
+});
