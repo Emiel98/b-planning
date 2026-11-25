@@ -101,7 +101,7 @@ test('Meldingenstatus onderscheidt browsertoestemming en serverregistratie',asyn
   };
   const context={
    document:{getElementById:el},
-   window:{PushManager:class{},addEventListener(){}},
+   window:{PushManager:class{},Notification:class{},addEventListener(){}},
    navigator:{serviceWorker:{getRegistration:async()=>subscribed?{pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/test'})}}:null}},
    Notification:{permission},
    fetch:async url=>({ok:true,json:async()=>String(url).includes('/api/push/config')?{enabled:true,publicKey:'test'}:{registered:serverRegistered}}),
