@@ -194,3 +194,44 @@ test('Een verlopen of ontbrekende pushregistratie wordt bij inschakelen vervange
  assert.ok(js.includes("api('/api/push/subscribe'"));
  assert.ok(source.includes("DELETE FROM pb_push_test_throttle WHERE device_id=?"));
 });
+
+
+test('Beheerders kunnen een handmatige melding aan één of alle actieve accounts richten',()=>{
+ const a=source.indexOf('function pbManualRecipients(accounts,people,target)');
+ const b=source.indexOf('async function pbManualNotificationPage(',a);
+ assert.ok(a>=0&&b>a);
+ const select=vm.runInNewContext(source.slice(a,b)+'\npbManualRecipients;');
+ const people=[{id:'p1',active:true},{id:'p2',active:true},{id:'p3',active:false}];
+ const accounts=[{id:'u1',person_id:'p1',active:1},{id:'u2',person_id:'p2',active:1},{id:'u3',person_id:'p3',active:1},{id:'u4',person_id:'p1',active:0}];
+ assert.deepEqual(Array.from(select(accounts,people,'all')).map(x=>x.id),['u1','u2']);
+ assert.deepEqual(Array.from(select(accounts,people,'u1')).map(x=>x.id),['u1']);
+ assert.deepEqual(Array.from(select(accounts,people,'u3')).map(x=>x.id),[]);
+ assert.deepEqual(Array.from(select(accounts,people,'invalid')).map(x=>x.id),[]);
+});
+test('Handmatige meldingen zijn admin-only, gecontroleerd en worden niet dubbel verstuurd',()=>{
+ assert.ok(source.includes("path==='/notifications/manage'&&request.method==='GET'"));
+ assert.ok(source.includes("path==='/notifications/send'&&request.method==='POST'"));
+ const start=source.indexOf("if(path==='/notifications/send'&&request.method==='POST')");
+ const end=source.indexOf("if(path==='/notifications'&&request.method==='GET')",start);
+ const route=source.slice(start,end);
+ assert.ok(route.includes("if(role!=='admin')"),'alleen beheerder');
+ assert.ok(route.includes('!csrfOK(request,url)'),'CSRF controle');
+ assert.ok(route.includes("if(recipients.length>100)"),'maximale omvang');
+ assert.ok(route.includes('ON CONFLICT(id) DO NOTHING'),'dubbele verzendactie idempotent');
+ assert.ok(route.includes('INSERT INTO pb_messages(user_id,ts,title,message)'),'in-app opslag');
+ assert.ok(route.includes('ctx.waitUntil(Promise.all('),'pushverzending na opslaan');
+ assert.ok(route.includes('pbPushToUser(env.DB,env,a.id,body,null,title)'),'aangepaste titel op push');
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_custom_sends'));
+ assert.ok(source.includes('ALTER TABLE pb_messages ADD COLUMN title TEXT'));
+});
+test('Handmatige berichten worden veilig als titel en tekst getoond',()=>{
+ assert.ok(source.includes("x.title?'<strong>'+pbEscape(x.title)"));
+ assert.ok(source.includes('pbEscape(x.message)'));
+ assert.ok(source.includes('htmlEsc(a.name)'));
+ assert.ok(source.includes('htmlEsc(x.title)'));
+ const start=source.indexOf('async function pbManualNotificationPage(');
+ const end=source.indexOf('async function pbSnapshot(',start);
+ assert.ok(start>=0&&end>start);
+ assert.ok(source.slice(start,end).includes("confirm("));
+ assert.ok(source.slice(start,end).includes('maxlength="500"'));
+});
