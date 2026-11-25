@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+const start = source.indexOf('const PAGE = ') + 'const PAGE = '.length;
+const stop = source.indexOf(';\nconst SEED = ', start);
+const html = JSON.parse(source.slice(start, stop));
+const embedded = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+
+test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
+ assert.ok(embedded, 'Webapp-script aanwezig');
+ new vm.Script(source.replace('export default {', 'const worker = {'), { filename: 'worker.js' });
+ new vm.Script(embedded, { filename: 'webapp.js' });
+});
+test('Bestaande D1-binding en dagelijkse cron blijven intact', () => {
+ assert.equal(config.d1_databases[0].binding, 'DB');
+ assert.equal(config.d1_databases[0].database_id, 'e1eca765-a74e-4e3e-927e-587880cae2a7');
+ assert.deepEqual(config.triggers.crons, ['0 2 * * *']);
+});
+test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
+ for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));
+ assert.ok(source.includes("role!=='admin'"));
+ assert.ok(source.includes('identity.userId'));
+ assert.ok(source.includes('person_id'));
+});
+test('Nieuwe databasetabellen, roosterjaren en vakantie-intrekking aanwezig', () => {
+ for (const table of ['pb_change_log', 'pb_messages', 'pb_backups', 'pb_backup_values']) assert.ok(source.includes('CREATE TABLE IF NOT EXISTS '+table));
+ assert.ok(source.includes("['GET','POST','PUT','DELETE']"));
+ assert.ok(embedded.includes('Array.from({length:9}'));
+});
