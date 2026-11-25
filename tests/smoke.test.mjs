@@ -127,7 +127,7 @@ test('Jaaroverzicht registreert ziekteuren',()=> {
 
 
 test('Medewerkersportaal houdt drie aanwezige medewerkers zichtbaar, ook bij meerdere procesregels',()=>{
- const a=source.indexOf('function pbViewerSessions(sessions)');
+ const a=source.indexOf('function pbViewerSessions(sessions,');
  const b=source.indexOf('async function getBootstrap(db)',a);
  assert.ok(a>=0&&b>a,'veilige alleen-lezen transformatie bestaat');
  const transform=vm.runInNewContext(source.slice(a,b)+'\npbViewerSessions;');
@@ -144,7 +144,7 @@ test('Medewerkersportaal houdt drie aanwezige medewerkers zichtbaar, ook bij mee
  assert.equal(transformed.find(r=>r.name==='Emiel').attendance,8,'later gevonden uren overschrijven eerdere nul');
  assert.equal(transformed.find(r=>r.name==='Jan').attendance,8,'numerieke tekst wordt correct geteld');
  assert.equal(transformed.find(r=>r.name==='Tessa').absenceType,'verlof');
- assert.ok(source.includes('const sessions=pbViewerSessions(o.sessions)'));
+ assert.ok(source.includes('const sessions=pbViewerSessions(o.sessions,ownName,o.settings)'));
  assert.ok(embedded.includes("Ingepland · uren ontbreken"),'ook nog niet ingevulde medewerkers zijn zichtbaar');
 });
 
