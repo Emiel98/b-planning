@@ -170,10 +170,21 @@ async function pbRevokeAllDevices(db,userId){
  await db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(userId).run();
 }
 async function pbDeviceActivationCode(db,env,userId){
- const code=freshCode(),lookup=await activationLookup(code,env),salt=freshSalt();
- await db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(userId).run();
- await db.prepare('INSERT INTO pb_device_codes(lookup,user_id,salt,hash,expires_at) VALUES(?,?,?,?,?)').bind(lookup,userId,salt,await hashPin(code,salt),Date.now()+7*86400000).run();
- return code;
+ // Een nieuwe eenmalige code is exclusief voor één extra apparaat.
+ // Andere nog geldige, niet gebruikte apparaatcodes blijven bestaan.
+ await db.prepare('DELETE FROM pb_device_codes WHERE expires_at<=?').bind(Date.now()).run();
+ const pending=await db.prepare('SELECT COUNT(*) AS count FROM pb_device_codes WHERE user_id=? AND expires_at>?').bind(userId,Date.now()).first();
+ if(Number(pending?.count)>=20)throw Error('Er staan al 20 ongebruikte apparaatcodes open. Wacht tot een code is gebruikt of verlopen.');
+ for(let attempt=0;attempt<5;attempt++){
+  const code=freshCode(),lookup=await activationLookup(code,env),salt=freshSalt();
+  try{
+   await db.prepare('INSERT INTO pb_device_codes(lookup,user_id,salt,hash,expires_at) VALUES(?,?,?,?,?)').bind(lookup,userId,salt,await hashPin(code,salt),Date.now()+7*86400000).run();
+   return code;
+  }catch(error){
+   if(!String(error?.message||'').includes('UNIQUE'))throw error;
+  }
+ }
+ throw Error('Apparaatcode aanmaken mislukt. Probeer opnieuw.');
 }
 async function pbIssuePairedSession(db,env,account,origin,device){
  const response=await issueSession(db,env,account.role,account.id,origin,device.id);
@@ -182,7 +193,7 @@ async function pbIssuePairedSession(db,env,account,origin,device){
 }
 function pbUnpairScreen(message=''){
  return screen('Extra apparaat activeren',(message?'<p class="warn">'+htmlEsc(message)+'</p>':'')+
- '<p>Vraag de beheerder om een nieuwe eenmalige apparaatcode. Je bestaande 6-cijferige pincode blijft geldig.</p>'+
+ '<p>Elke nieuwe telefoon, tablet of computer heeft een eigen eenmalige apparaatcode nodig. Je bestaande 6-cijferige pincode blijft gelijk en eerder gekoppelde apparaten blijven werken.</p>'+
  postForm('/device/activate','<label>Nieuwe apparaatcode (10 cijfers)</label><input name="code" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required autocomplete="one-time-code"><label>Eigen 6-cijferige pincode</label><input name="pin" inputmode="numeric" type="password" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>','Dit apparaat koppelen'));
 }
 async function tokenSession(request,env){const token=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);if(!token)return null;const [expiry,nonce,mac]=token.split('.');if(!expiry||!nonce||!mac||Number(expiry)<Date.now())return null;try{if(!await crypto.subtle.verify('HMAC',await hmacKey(env.SESSION_SECRET),b64ToArray(mac),enc.encode(expiry+'.'+nonce)))return null;const row=await env.DB.prepare('SELECT a.nonce,s.role,u.id AS user_id,su.user_id AS linked_user_id,u.name,u.username,u.active FROM active_sessions a LEFT JOIN session_roles s ON s.nonce=a.nonce LEFT JOIN session_users su ON su.nonce=a.nonce LEFT JOIN user_accounts u ON u.id=su.user_id WHERE a.nonce=? AND a.expires>?').bind(nonce,Date.now()).first();if(!row)return null;if(row.linked_user_id&&(!row.user_id||Number(row.active)!==1))return null;
@@ -625,7 +636,7 @@ export default {async fetch(request,env,ctx){
     if(!Number(u.active)||!u.pin_hash)return accountsPage(env.DB,'Dit account moet eerst zijn geactiveerd.');
     const code=await pbDeviceActivationCode(env.DB,env,u.id);
     await pbLog(env.DB,identity,'Nieuwe apparaatcode gemaakt',u.name);
-    return accountsPage(env.DB,'Eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br>Geldig voor 7 dagen en één gebruik. De bestaande pincode en gekoppelde apparaten blijven werken.');
+    return accountsPage(env.DB,'Nieuwe eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br><strong>Deze code kan één extra apparaat koppelen.</strong> Geldig voor 7 dagen. Andere ongebruikte apparaatcodes en reeds gekoppelde apparaten blijven geldig. Gebruik op het extra apparaat de code én de eigen 6-cijferige pincode.');
    }
    if(path==='/accounts/toggle'){
     if(!u.active&&u.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===u.person_id&&p.active))return accountsPage(env.DB,'Deze medewerker staat op inactief. Activeer hem eerst bij Medewerkers.');}
