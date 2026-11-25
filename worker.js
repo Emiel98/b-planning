@@ -316,7 +316,7 @@ async function accountsPage(db,message=''){
   const accountState=active?'Actief':'Geblokkeerd';
   const lastLogin=u.last_login_at?new Date(Number(u.last_login_at)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet geregistreerd';
   const inconsistency=(!ready&&sessions>0)?'<p class="warn">Let op: er is nog een oude sessie gekoppeld terwijl geen volledige persoonlijke pincode is ingesteld. Geef een nieuwe activatiecode uit.</p>':'';
-  return `<div class="person"><strong>${htmlEsc(u.name)}</strong><p>${u.role==='admin'?'Beheerder':'Medewerker'} · ${accountState} · ${status}</p><p style="font-size:13px;color:#617873">Ingelogde sessies: ${sessions} · Laatste aanmelding: ${htmlEsc(lastLogin)} · Gekoppelde apparaten: ${Number(u.devices)||0}</p>${inconsistency}<div class="row">`+postForm('/accounts/reset',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuwe activatiecode')+(ready&&active?postForm('/accounts/device-code',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuw apparaat activeren'):'')+postForm('/accounts/toggle',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,active?'Blokkeren':'Activeren')+`</div></div>`;
+  return `<div class="person"><strong>${htmlEsc(u.name)}</strong><p>${u.role==='admin'?'Beheerder':'Medewerker'} · ${accountState} · ${status}</p><p style="font-size:13px;color:#617873">Ingelogde sessies: ${sessions} · Laatste aanmelding: ${htmlEsc(lastLogin)} · Gekoppelde apparaten: ${Number(u.devices)||0}</p>${inconsistency}<div class="row">`+postForm('/accounts/reset',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuwe activatiecode')+(ready&&active?postForm('/accounts/device-code',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,'Nieuw apparaat activeren'):'')+postForm('/accounts/toggle',`<input type="hidden" name="id" value="${htmlEsc(u.id)}">`,active?'Blokkeren':'Activeren')+`<form method="post" action="/accounts/delete" onsubmit="return confirm('Dit account definitief verwijderen? Alle gekoppelde apparaten, toegangscodes, sessies en persoonlijke meldingen worden verwijderd. De medewerker en planning blijven behouden.')"><input type="hidden" name="id" value="${htmlEsc(u.id)}"><input type="hidden" name="confirm_delete" value="yes"><button type="submit" style="background:#a93236;color:white">Account verwijderen</button></form></div></div>`;
  }).join('');
  const create=eligible.length?postForm('/accounts/create',`<label for="employee">Actieve medewerker</label><select name="person_id" id="employee" required>${choices}</select><label>Rechten</label><select name="role"><option value="viewer">Medewerker (alleen bekijken)</option><option value="admin">Beheerder (plannen en wijzigen)</option></select>`,'Account aanmaken'):'<p>Alle actieve medewerkers hebben al een account. Voeg eventueel een medewerker toe via Medewerkers.</p>';
  return screen('Medewerkersaccounts',`${message?'<div class="notice">'+message+'</div>':''}<p>Kies een actieve medewerker. Bij uitschakelen onder Medewerkers wordt diens account direct geblokkeerd en worden open sessies ingetrokken.</p>${create}<h2>Bestaande accounts</h2>${rows||'<p>Nog geen accounts aangemaakt.</p>'}`);
@@ -880,6 +880,26 @@ export default {async fetch(request,env,ctx){
     const code=await pbDeviceActivationCode(env.DB,env,u.id);
     await pbLog(env.DB,identity,'Nieuwe apparaatcode gemaakt',u.name);
     return accountsPage(env.DB,'Nieuwe eenmalige apparaatcode voor <strong>'+htmlEsc(u.name)+'</strong>: <code>'+code+'</code><br><strong>Deze code kan één extra apparaat koppelen.</strong> Geldig voor 7 dagen. Andere ongebruikte apparaatcodes en reeds gekoppelde apparaten blijven geldig. Gebruik op het extra apparaat de code én de eigen 6-cijferige pincode.'+pbActivationPdf(u.name,code,url.origin,true));
+   }
+   if(path==='/accounts/delete'){
+    if(f.get('confirm_delete')!=='yes')return accountsPage(env.DB,'Bevestig eerst het verwijderen van het account.');
+    if(identity.userId===id)return accountsPage(env.DB,'Je kunt je eigen ingelogde account niet verwijderen. Gebruik hiervoor het oorspronkelijke beheerdersaccount.');
+    const db=env.DB;
+    // Verwijder uitsluitend accountgegevens; planner_data en historische diensten blijven intact.
+    await db.batch([
+     db.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?) OR nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id IN (SELECT id FROM pb_devices WHERE user_id=?))').bind(id,id),
+     db.prepare('DELETE FROM session_roles WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?) OR nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id IN (SELECT id FROM pb_devices WHERE user_id=?))').bind(id,id),
+     db.prepare('DELETE FROM pb_session_devices WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?) OR device_id IN (SELECT id FROM pb_devices WHERE user_id=?)').bind(id,id),
+     db.prepare('DELETE FROM session_users WHERE user_id=?').bind(id),
+     db.prepare('DELETE FROM pb_push_test_throttle WHERE device_id IN (SELECT id FROM pb_devices WHERE user_id=?)').bind(id),
+     db.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=? OR device_id IN (SELECT id FROM pb_devices WHERE user_id=?)').bind(id,id),
+     db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(id),
+     db.prepare('DELETE FROM pb_devices WHERE user_id=?').bind(id),
+     db.prepare('DELETE FROM pb_messages WHERE user_id=?').bind(id),
+     db.prepare('DELETE FROM user_accounts WHERE id=?').bind(id)
+    ]);
+    await pbLog(db,identity,'Account definitief verwijderd',u.name);
+    return accountsPage(db,'Account van <strong>'+htmlEsc(u.name)+'</strong> is definitief verwijderd. De medewerker en historische planning zijn behouden.');
    }
    if(path==='/accounts/toggle'){
     if(!u.active&&u.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===u.person_id&&pbStaffOn(p)))return accountsPage(env.DB,'Deze medewerker staat op inactief. Activeer hem eerst bij Medewerkers.');}
