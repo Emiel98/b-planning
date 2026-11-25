@@ -12,7 +12,7 @@ const embedded = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
 test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
  assert.ok(embedded, 'Webapp-script aanwezig');
- new vm.Script(source.replace('export default {', 'const worker = {'), { filename: 'worker.js' });
+ new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {'), { filename: 'worker.js' });
  new vm.Script(embedded, { filename: 'webapp.js' });
 });
 test('Bestaande D1-binding en dagelijkse cron blijven intact', () => {
@@ -30,4 +30,15 @@ test('Nieuwe databasetabellen, roosterjaren en vakantie-intrekking aanwezig', ()
  for (const table of ['pb_change_log', 'pb_messages', 'pb_backups', 'pb_backup_values']) assert.ok(source.includes('CREATE TABLE IF NOT EXISTS '+table));
  assert.ok(source.includes("['GET','POST','PUT','DELETE']"));
  assert.ok(embedded.includes('Array.from({length:9}'));
+});
+
+test('Web Push gebruikt persoonlijke accountrechten en een bestaande serviceworker', () => {
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_push_subscriptions'));
+ assert.ok(source.includes("path==='/api/push/subscribe'"));
+ assert.ok(source.includes("path==='/api/push/unsubscribe'"));
+ assert.ok(source.includes("if(!identity.userId||!csrfOK(request,url))"));
+ assert.ok(source.includes("user_id=?"));
+ assert.ok(source.includes("self.addEventListener('push'"));
+ const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),'utf8'));
+ assert.equal(packageJson.dependencies['@mmmike/web-push'], '1.5.0');
 });
