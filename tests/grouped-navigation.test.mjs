@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+const html=JSON.parse(source.slice(source.indexOf('const PAGE = ')+13,source.indexOf(';\nconst SEED = ')));
+function setup(){
+ const panels={}, calls=[];
+ const ctx=vm.createContext({icon:()=>'',USER_ROLE:'admin',document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
+ const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
+ const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){'));
+ const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
+ const click=html.slice(html.indexOf("const go=e.target.closest('[data-go]')"),html.indexOf('const vd='));
+ vm.runInContext(nav+grouped+navigate+';globalThis.click=()=>{'+click+'};',ctx);
+ return {ctx,panels,calls,run:code=>vm.runInContext(code,ctx)};
+}
+test('Admin groepen openen, onthouden en markeren actieve pagina',()=>{
+ const {ctx,run,panels,calls}=setup();
+ assert.match(run("pbAdminNavigation('controle')"),/data-nav-group="planning" aria-expanded="true"/);
+ const btn={dataset:{navGroup:'medewerkers'},setAttribute(k,v){this[k]=v;}};
+ ctx.e={target:{closest:s=>s==='[data-nav-group]'?btn:null}};
+ run('click()');assert.equal(btn['aria-expanded'],'true');assert.equal(panels['pb-nav-medewerkers'].hidden,false);assert.deepEqual(calls,[]);
+ assert.match(run("pbAdminNavigation('uren')"),/data-nav-group="medewerkers" aria-expanded="true"/);
+ assert.match(run("pbAdminNavigation('uren')"),/data-go="uren" class="active" aria-current="page"/);
+ assert.doesNotMatch(run("pbAdminNavigation('uren')"),/data-go="instellingen"/);
+});
+test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt live dienst',()=>{
+ const {ctx,run,calls}=setup();
+ for(const key of ['rooster','controle','vakantie']){
+ assert.ok(run('pbShiftQuickLinks()').includes('data-go="'+key+'"'));
+ ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:key}}:null}};
+ ctx.dirty=true;run('click()');assert.equal(calls.length,0);
+ ctx.dirty=false;run('click()');assert.equal(ctx.view,key);
+ calls.length=0;
+ }
+ ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:'dienst'}}:null}};
+ run('click()');assert.equal(ctx.override,false);assert.equal(ctx.selectedShift,null);assert.deepEqual(calls,['close','render']);
+});

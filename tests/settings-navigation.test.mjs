@@ -17,6 +17,7 @@ test('Profielmenu toont Instellingen en directe Meldingen voor beide rollen',()=
 test('Instellingen staat niet in linkermenu maar blijft via profiel bereikbaar',()=>{
  const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>''});
  assert(!nav('viewer').includes('Instellingen'));
+ assert(h.includes("pbAdminNavigation(view)"));
  assert(h.includes("nav.filter(([key])=>key!=='instellingen').map"));
  assert(h.includes('id="accountSettings"'));
 });
