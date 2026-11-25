@@ -121,3 +121,12 @@ Bij het opslaan van een dienst wordt het account van elke betrokken medewerker o
 Op **Mijn meldingen** verschijnt **Testmelding sturen** alleen als browsertoestemming én de D1-registratie voor dit apparaat actief zijn. De test controleert de daadwerkelijke verzending op de Worker, beperkt tot het huidige gekoppelde apparaat en maximaal één keer per 30 seconden. De melding wordt niet als planningswijziging opgeslagen. Mogelijke antwoorden: geaccepteerd door pushprovider, oud abonnement verlopen, geen registratie, of verzendfout. Bij een verzendfout toont Cloudflare **Observability → Logs** de foutregel `[Ploeg B] Pushverzending mislukt`. Een succesvol antwoord van de provider garandeert nog niet dat Android de notificatie daadwerkelijk laat zien.
 
 Bij het zoeken naar een niet-gekoppelde medewerker logt de Worker een waarschuwing zonder namen of andere persoonlijke inhoud. Een volledige medewerkernaam/accountkoppeling blijft noodzakelijk: een letter of roepnaam wordt niet automatisch aan een andere naam gekoppeld.
+
+
+## Versie 49: eigen meldingen van de beheerder
+
+Beheerders openen **Mijn meldingen → Zelf melding versturen** (route `/notifications/manage`) en kunnen een **titel** (3–80 tekens), **tekst** (3–500 tekens) en **ontvanger** (één actief medewerkersaccount of alle actieve medewerkers) kiezen. Een bevestiging voorkomt onbedoelde verzending. De server verifieert opnieuw of de gebruiker beheerrechten heeft, controleert de herkomst van de POST en valideert alle velden en ontvangers. Een eenmalige formulier-ID voorkomt herhaling door dubbel klikken of opnieuw versturen. Maximaal 100 ontvangers per verzoek.
+
+De melding wordt per ontvanger opgeslagen in de bestaande `pb_messages`-inbox. Er is een optionele `title`-kolom toegevoegd, zodat oude planningsmeldingen intact blijven. Daarna biedt de Worker dezelfde melding met een eigen titel via Web Push aan op de actief gekoppelde apparaten met een geldige pushregistratie. Zonder pushtoestemming blijft het bericht zichtbaar onder **Recente berichten**. Een opgeslagen bericht is **niet** hetzelfde als een bevestigde pushaflevering op het toestel.
+
+Recent verstuurde handmatige meldingen zijn voor beheerders terug te zien met titel, verzender, tijd en aantal ontvangers. D1 maakt hiervoor automatisch `pb_custom_sends` aan. De bestaande D1-database en de huidige gebruikers, dienstregistraties en pushkoppelingen blijven behouden. De inhoud wordt als tekst veilig ge-escaped. Gebruik de pushfunctie niet voor gevoelige personeels- of medische informatie.
