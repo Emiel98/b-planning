@@ -273,26 +273,43 @@ function pbEscape(s){return htmlEsc(String(s??''));}
 async function pbLog(db,user,verb,target){
  await db.prepare('INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)').bind(Date.now(),String(user?.name||'Automatisch').slice(0,100),verb,target).run();
 }
-async function pbPushToUser(db,env,userId,body){
- if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return;
- const items=(await db.prepare('SELECT s.endpoint,s.p256dh,s.auth FROM pb_push_subscriptions s JOIN pb_devices d ON d.id=s.device_id AND d.revoked_at IS NULL WHERE s.user_id=? AND d.user_id=? LIMIT 15').bind(userId,userId).all()).results;
+async function pbPushToUser(db,env,userId,body,deviceId=null){
+ const result={registered:0,sent:0,expired:0,failed:0};
+ if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return result;
+ const sql='SELECT s.endpoint,s.p256dh,s.auth FROM pb_push_subscriptions s JOIN pb_devices d ON d.id=s.device_id AND d.revoked_at IS NULL WHERE s.user_id=? AND d.user_id=?'+(deviceId?' AND s.device_id=?':'')+' LIMIT 15';
+ const query=db.prepare(sql);
+ const items=(await (deviceId?query.bind(userId,userId,deviceId):query.bind(userId,userId)).all()).results;
+ result.registered=items.length;
  for(const sub of items){
   try{
-   const valid=await sendPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},
+   const delivered=await sendPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},
     {title:'Ploeg B · Nieuwe melding',body,url:'/notifications'},
     {publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY,subject:env.VAPID_SUBJECT||'https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev'});
-   if(valid===false){await db.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,userId).run();}
-   else await db.prepare('UPDATE pb_push_subscriptions SET last_success_at=? WHERE endpoint=?').bind(Date.now(),sub.endpoint).run();
-  }catch(error){console.error('Pushverzending mislukt:',error?.message||String(error));}
+   if(delivered===false){
+    result.expired++;
+    await db.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,userId).run();
+   }else{
+    result.sent++;
+    await db.prepare('UPDATE pb_push_subscriptions SET last_success_at=? WHERE endpoint=? AND user_id=?').bind(Date.now(),sub.endpoint,userId).run();
+   }
+  }catch(error){
+   result.failed++;
+   console.error('[Ploeg B] Pushverzending mislukt voor account:',userId,'type:',error?.name||'onbekend','reden:',error?.message||String(error));
+  }
  }
+ return result;
+}
+function pbNormalizeStaffName(value){
+ return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('nl-NL');
 }
 async function pbMessagesFor(db,names,date,env,ctx){
  if(!names.length)return;
  const people=await staffPeople(db);
  const accounts=(await db.prepare('SELECT id,person_id FROM user_accounts WHERE active=1 AND person_id IS NOT NULL').all()).results;
- const wanted=new Set(names);
- const recipients=accounts.filter(u=>people.some(p=>p.id===u.person_id&&p.active&&wanted.has(p.name)));
+ const wanted=new Set(names.map(pbNormalizeStaffName).filter(Boolean));
+ const recipients=accounts.filter(u=>people.some(p=>p.id===u.person_id&&p.active&&wanted.has(pbNormalizeStaffName(p.name))));
  for(const u of recipients)await db.prepare('INSERT INTO pb_messages(user_id,ts,message) VALUES(?,?,?)').bind(u.id,Date.now(),'De planning voor '+date+' is bijgewerkt.').run();
+ if(wanted.size&&!recipients.length)console.warn('[Ploeg B] Planningswijziging zonder gekoppeld actief medewerkersaccount.');
  if(env&&ctx?.waitUntil&&recipients.length)ctx.waitUntil(Promise.all(recipients.map(u=>pbPushToUser(db,env,u.id,'Je planning voor '+date+' is bijgewerkt.'))));
 }
 async function pbSnapshot(db,env,origin='Automatisch'){
@@ -351,7 +368,8 @@ async function initDb(db){
   db.prepare('CREATE TABLE IF NOT EXISTS pb_push_subscriptions (endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at INTEGER NOT NULL,last_success_at INTEGER)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_devices (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_device_codes (lookup TEXT PRIMARY KEY,user_id TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,expires_at INTEGER NOT NULL)'),
-  db.prepare('CREATE TABLE IF NOT EXISTS pb_session_devices (nonce TEXT PRIMARY KEY,device_id TEXT NOT NULL)')
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_session_devices (nonce TEXT PRIMARY KEY,device_id TEXT NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_push_test_throttle (device_id TEXT PRIMARY KEY,last_at INTEGER NOT NULL)')
  ]);
  const columns=(await db.prepare('PRAGMA table_info(user_accounts)').all()).results.map(x=>x.name);
  if(!columns.includes('pin_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN pin_lookup TEXT').run();
@@ -771,6 +789,24 @@ export default {async fetch(request,env,ctx){
    if(!endpoint||endpoint.length>2000)return respond({registered:false,deviceLinked:true,account:identity.name});
    const row=await env.DB.prepare('SELECT 1 FROM pb_push_subscriptions WHERE endpoint=? AND user_id=? AND device_id=?').bind(endpoint,identity.userId,identity.deviceId).first();
    return respond({registered:Boolean(row),deviceLinked:true,account:identity.name});
+  }
+  if(path==='/api/push/test'&&request.method==='POST'){
+   if(!identity.userId||!identity.deviceId||!csrfOK(request,url))return respond({error:'Log in met je persoonlijke account op een gekoppeld apparaat.'},403);
+   if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return respond({error:'De pushsleutels ontbreken.'},503);
+   const data=await parseBody(request);
+   const endpoint=typeof data?.endpoint==='string'?data.endpoint:'';
+   if(!endpoint||endpoint.length>2000)return respond({error:'Geen geldig pushabonnement op dit apparaat.'},400);
+   const existing=await env.DB.prepare('SELECT 1 FROM pb_push_subscriptions WHERE endpoint=? AND user_id=? AND device_id=?').bind(endpoint,identity.userId,identity.deviceId).first();
+   if(!existing)return respond({error:'Dit apparaat is nog niet geregistreerd. Schakel pushmeldingen eerst in.'},400);
+   // Eén test per 30 seconden per apparaat: voorkom onnodige pushbelasting.
+   const now=Date.now();
+   const attempt=await env.DB.prepare('INSERT INTO pb_push_test_throttle(device_id,last_at) VALUES(?,?) ON CONFLICT(device_id) DO UPDATE SET last_at=excluded.last_at WHERE last_at<=?').bind(identity.deviceId,now,now-30000).run();
+   if(!attempt.meta.changes)return respond({error:'Je kunt iedere 30 seconden een testmelding sturen.'},429);
+   const result=await pbPushToUser(env.DB,env,identity.userId,'Dit is een testmelding. Pushmeldingen op jouw apparaat werken.',identity.deviceId);
+   if(result.sent>0)return respond({ok:true,sent:result.sent,message:'Testmelding door de pushdienst geaccepteerd. Controleer de meldingen op je telefoon.'});
+   if(result.expired)return respond({ok:false,error:'Het oude pushabonnement is verlopen. Schakel push opnieuw in.'},410);
+   if(result.failed)return respond({ok:false,error:'Verzenden mislukt. Laat de beheerder in Cloudflare Observability de pushfout bekijken.'},502);
+   return respond({ok:false,error:'Geen actieve pushregistratie voor dit apparaat.'},400);
   }
   if(path==='/api/push/unsubscribe'&&request.method==='POST'){
    if(!identity.userId||!csrfOK(request,url))return respond({error:'Geen persoonlijke toegang.'},403);
