@@ -124,3 +124,26 @@ test('Jaaroverzicht registreert ziekteuren',()=> {
  assert.ok(source.includes("if(r.absenceType==='ziek')totals.ziek+="));
  assert.ok(source.includes("['Ziek',data.ziek+' uur']"));
 });
+
+
+test('Medewerkersportaal houdt drie aanwezige medewerkers zichtbaar, ook bij meerdere procesregels',()=>{
+ const a=source.indexOf('function pbViewerSessions(sessions)');
+ const b=source.indexOf('async function getBootstrap(db)',a);
+ assert.ok(a>=0&&b>a,'veilige alleen-lezen transformatie bestaat');
+ const transform=vm.runInNewContext(source.slice(a,b)+'\npbViewerSessions;');
+ const sessions={'2026-11-25_2':{date:'2026-11-25',shift:2,rows:[
+   {name:'Emiel',attendance:0,task:'Proces A',hours:2},
+   {name:'Emiel',attendance:8,task:'Proces B',hours:6},
+   {name:'Jan',attendance:'8',task:'',hours:''},
+   {name:'Piet',attendance:8,task:'',hours:''},
+   {name:'Tessa',attendance:'',task:'Verlof',hours:8},
+ ]}};
+ const transformed=transform(sessions)['2026-11-25_2'].rows;
+ assert.equal(transformed.length,4,'geen van de vier namen valt weg');
+ assert.equal(transformed.filter(r=>Number(r.attendance)>0).length,3,'drie aanwezigen');
+ assert.equal(transformed.find(r=>r.name==='Emiel').attendance,8,'later gevonden uren overschrijven eerdere nul');
+ assert.equal(transformed.find(r=>r.name==='Jan').attendance,8,'numerieke tekst wordt correct geteld');
+ assert.equal(transformed.find(r=>r.name==='Tessa').absenceType,'verlof');
+ assert.ok(source.includes('const sessions=pbViewerSessions(o.sessions)'));
+ assert.ok(embedded.includes("Ingepland · uren ontbreken"),'ook nog niet ingevulde medewerkers zijn zichtbaar');
+});
