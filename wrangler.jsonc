@@ -10,5 +10,10 @@
       "database_name": "ploeg-b-planning",
       "database_id": "e1eca765-a74e-4e3e-927e-587880cae2a7"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "0 2 * * *"
+    ]
+  }
 }
