@@ -147,3 +147,36 @@ test('Medewerkersportaal houdt drie aanwezige medewerkers zichtbaar, ook bij mee
  assert.ok(source.includes('const sessions=pbViewerSessions(o.sessions)'));
  assert.ok(embedded.includes("Ingepland · uren ontbreken"),'ook nog niet ingevulde medewerkers zijn zichtbaar');
 });
+
+test('Pushmeldingen matchen medewerkersnamen onafhankelijk van hoofdletters en spaties',()=>{
+ const start=source.indexOf('function pbNormalizeStaffName(value)');
+ const end=source.indexOf('async function pbMessagesFor(',start);
+ assert.ok(start>=0&&end>start);
+ const fn=vm.runInNewContext(source.slice(start,end)+'\npbNormalizeStaffName;');
+ assert.equal(fn('  THIJS   '),fn('thijs'));
+ assert.equal(fn('Thijs  Van  Dijk'),fn('thijs van dijk'));
+ assert.ok(source.includes('names.map(pbNormalizeStaffName)'));
+ assert.ok(source.includes('wanted.has(pbNormalizeStaffName(p.name))'));
+});
+test('Pushdiagnose stuurt uitsluitend naar huidig gekoppeld apparaat',()=>{
+ assert.ok(source.includes("path==='/api/push/test'"));
+ assert.ok(source.includes("if(!identity.userId||!identity.deviceId||!csrfOK(request,url))"));
+ assert.ok(source.includes("WHERE endpoint=? AND user_id=? AND device_id=?"));
+ assert.ok(source.includes("pbPushToUser(env.DB,env,identity.userId,"));
+ assert.ok(source.includes('identity.deviceId);'));
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_push_test_throttle'));
+ assert.ok(source.includes('AND d.user_id=?'));
+});
+test('Meldingenpagina heeft een werkende persoonlijke testknop',()=>{
+ const route=source.indexOf("if(path==='/notifications'&&request.method==='GET')");
+ const start=source.indexOf('const controls=identity.userId?',route)+'const controls=identity.userId?'.length;
+ const end=source.indexOf(":'<p class=\"notice\">",start);
+ const html=JSON.parse(source.slice(start,end));
+ const startJs=source.indexOf('const script=identity.userId?',route)+'const script=identity.userId?'.length;
+ const endJs=source.indexOf(".replace('__PB_DEVICE_LINKED__'",startJs);
+ const script=JSON.parse(source.slice(startJs,endJs));
+ assert.ok(html.includes('id="pb-push-test"'));
+ assert.ok(script.includes("test.addEventListener('click'"));
+ assert.ok(script.includes("api('/api/push/test'"));
+ new vm.Script(script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__','"Medewerker"'));
+});
