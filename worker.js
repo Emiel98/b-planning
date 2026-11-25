@@ -260,7 +260,7 @@ async function reconcileStaffAccounts(db,people){
  }
 }
 function pbActivationPdf(name,code,origin,extra){
- const esc=v=>String(v).replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?').replace(/[\\()]/g,'\\async function accountsPage(db,message=''){');
+ const esc=v=>String(v).replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
  const line=(x,y,size,value,bold=false)=>'BT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x+' '+y+' Tm ('+esc(value)+') Tj ET\n';
  let stream='0.08 0.24 0.25 rg 0 730 595 112 re f\n1 1 1 rg\n';
  stream+=line(48,790,24,'PLOEG B PLANNING',true)+line(48,760,13,'Persoonlijke toegang | Vertrouwelijk');
