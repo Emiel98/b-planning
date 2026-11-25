@@ -155,7 +155,7 @@ function csrfOK(request,url){
 /* v45: device activation uses an opaque, hashed HttpOnly cookie.
    This binds a browser installation, not a physical hardware identifier. */
 function pbCookie(request,name){return (request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)||'';}
-function pbDeviceCookie(v,age=31536000){return 'pb_device='+v+'; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='+age;}
+function pbDeviceCookie(v,age=31536000){return 'pb_device='+v+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+age;}
 async function pbDeviceHash(raw,env){return sign('pb-device-v45:'+raw,env.SESSION_SECRET);}
 async function pbCurrentDevice(request,env){
  const credential=pbCookie(request,'pb_device');
@@ -737,11 +737,11 @@ export default {async fetch(request,env,ctx){
   if(path.startsWith('/passkey/'))return pbPasskeyRoute(request,env,url);
   if(path==='/login'&&request.method==='GET'){
    await initDb(env.DB);
-   if(await checkAuth(request,env))return Response.redirect(url.origin+'/',302);
    const device=await pbCurrentDevice(request,env);
+   if(await checkAuth(request,env)){const r=new Response(null,{status:302,headers:{Location:url.origin+'/','Cache-Control':'no-store'}});if(device)r.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return r;}
    const bound=device?await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first():null;
    const message=url.searchParams.has('unlinked')?'Dit apparaat is afgemeld. Een nieuwe activatiecode is nodig.':url.searchParams.has('locked')?'App vergrendeld. Ontgrendel met je ingestelde inlogmethode.':'';
-   const passkey=device&&bound?.active?await env.DB.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,device.user_id).first():null;return loginPage(message,bound?.active?bound.name:null,!!passkey);
+   const passkey=device&&bound?.active?await env.DB.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,device.user_id).first():null;if(!device&&url.searchParams.has('launch')&&!url.searchParams.has('retry'))return page(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ploeg B · Verbinden</title></head><body><p>Apparaatkoppeling controleren…</p><script>location.replace('/login?launch=1&retry=1');</script><noscript><a href="/login?launch=1&retry=1">Verder</a></noscript></body></html>`);const r=loginPage(message,bound?.active?bound.name:null,!!passkey);if(device)r.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return r;
   }
   if(path==='/login'&&request.method==='POST'){
    await initDb(env.DB);
@@ -775,7 +775,7 @@ export default {async fetch(request,env,ctx){
    }
    await env.DB.prepare('DELETE FROM auth_attempts WHERE ip=?').bind(ip).run();
    if(account)await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),account.id).run();
-   return issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null);
+   const response=await issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null);if(device)response.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return response;
   }
   if(path==='/activate'&&request.method==='GET'){
    await initDb(env.DB);
@@ -957,7 +957,7 @@ export default {async fetch(request,env,ctx){
     return accountsPage(env.DB,`${htmlEsc(u.name)} is ${u.active?'geblokkeerd':'geactiveerd'}.`);
    }
   }
-  if(path==='/'&&request.method==='GET')return page(PAGE);
+  if(path==='/'&&request.method==='GET'){const r=page(PAGE);const device=await pbCurrentDevice(request,env);if(device)r.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return r;}
   if(path==='/api/vacations'&&request.method==='POST'||path.startsWith('/api/vacations/')&&request.method==='DELETE'){
    if(role!=='admin')return respond({error:'Alleen beheerders kunnen vakanties beheren.'},403);
    if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
