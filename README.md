@@ -71,3 +71,27 @@ Op Android (Chrome/Edge) en ondersteunde desktopbrowsers kunnen medewerkers na t
 - De route `/notifications` blijft ook zonder push werkzaam als in-app meldingenoverzicht. De legacy `LOGIN_PIN` heeft geen eigen pushregistraties.
 - Web Push-sending gebruikt de Web Crypto API via `@mmmike/web-push` (RFC 8291 / 8292). Nooit serviceworker-data of personeelsgegevens offline cachen.
 - **Test na deployment**: activeer op een telefoon push, laat met een ander beheeraccount een toekomstige dienst van die persoon wijzigen, en controleer de melding na sluiten van de PWA. Controleer de Worker-logs bij problemen.
+
+
+## Versie 45: per apparaat gekoppelde medewerkersaccounts
+
+Elke browser-/PWA-installatie kan aan maximaal één persoonlijk medewerkersaccount gekoppeld worden. De server onthoudt een willekeurig uitgegeven, gehasht apparaatcredential in D1; de browser bewaart een HttpOnly/Secure-cookie. **Dit is geen hardware-ID**: een andere browser, ander browserprofiel of gewiste browsergegevens geldt als een andere installatie.
+
+- **Eerste activatie**: medewerker gebruikt de 10-cijferige activatiecode en kiest een persoonlijke 6-cijferige pincode. De installatie wordt meteen aan dat account gekoppeld.
+- **Volgende keren**: het codescherm accepteert uitsluitend de PIN van het gekoppelde account. Een andere medewerkers-PIN, zelfs de oude algemene beheer-PIN, werkt op die gekoppelde installatie niet.
+- **Nieuw apparaat**: beheerder gaat naar `/accounts` en klikt bij de medewerker op **Nieuw apparaat activeren**. De medewerker opent op het nieuwe apparaat `/device/activate` en voert de **nieuwe 10-cijferige apparaatcode en de bestaande eigen 6-cijferige PIN** in. De code verloopt na 7 dagen en is eenmaal geldig. De bestaande telefoon blijft gekoppeld.
+- **Vergrendelen**: `/logout?locked=1` verwijdert alleen de aanmeldsessie. De apparaatkoppeling blijft bestaan; geen nieuwe activatiecode nodig.
+- **Dit apparaat volledig afmelden**: op het vergrendelde PIN-scherm op de knop drukken, het bevestigingsvenster accepteren. De server trekt het apparaatcredential, bijbehorende sessies en pushregistraties in. Daarna is een nieuwe activatiecode nodig.
+- **Account blokkeren/inactieve medewerker**: gekoppelde apparaten en pushregistraties worden ingetrokken.
+- **Account-PIN resetten**: trekt alle bestaande apparaatregistraties voor dat account in. Medewerkers moeten hun apparaat opnieuw activeren.
+- **Overgang vanaf eerdere versies**: een bestaande, nog actieve persoonlijke sessie op een installatie zonder enige eerdere koppeling mag zichzelf bij het openen van de hoofdpagina eenmalig koppelen. Als die sessie niet meer geldig is, moet de beheerder een nieuwe activatiecode verstrekken. Bestaande D1-planning en medewerkerrechten blijven behouden.
+- **Beperkingen**: zonder native device attestation kan een webapp geen fysieke telefoon onherroepelijk identificeren. Het wissen van sitegegevens of gebruik van een andere browser maakt de installatie onbekend. Accountrecht en persoonlijke PIN worden nog steeds server-side gecontroleerd.
+
+### Testen op twee apparaten
+1. Test eerst met een niet-kritiek medewerkersaccount, houd het beheerdersaccount beschikbaar en maak een herstelpunt.
+2. Op apparaat A: eerste activatie, daarna vergrendelen en opnieuw met eigen PIN inloggen.
+3. Op A: probeer de PIN van een ander account; toegang moet worden geweigerd.
+4. Op B: gewone PIN van A moet niet werken; vraag daarna een nieuwe apparaatcode aan en activeer B met apparaatcode plus eigen PIN.
+5. Op A: vergrendelen, **Dit apparaat volledig afmelden** kiezen. Probeer daarna alleen met PIN in te loggen: dit moet worden geweigerd. Controleer dat push van apparaat A verwijderd is. B moet blijven werken.
+
+Er zijn statische JavaScript-/regressiechecks toegevoegd, maar de nieuwe login- en databasepaden moeten nog met echte Cloudflare D1-gegevens en telefoons worden getest.
