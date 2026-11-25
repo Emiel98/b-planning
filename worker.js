@@ -167,6 +167,7 @@ async function pbRevokeAllDevices(db,userId){
  const devices=(await db.prepare('SELECT id FROM pb_devices WHERE user_id=? AND revoked_at IS NULL').bind(userId).all()).results;
  for(const d of devices)await pbRevokeDevice(db,d.id);
  await db.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=?').bind(userId).run();
+ await db.prepare('DELETE FROM pb_device_codes WHERE user_id=?').bind(userId).run();
 }
 async function pbDeviceActivationCode(db,env,userId){
  const code=freshCode(),lookup=await activationLookup(code,env),salt=freshSalt();
@@ -517,7 +518,7 @@ export default {async fetch(request,env,ctx){
    const form=await request.formData(),code=String(form.get('code')||''),pin=String(form.get('pin')||'');
    if(!/^[0-9]{10}$/.test(code)||!/^[0-9]{6}$/.test(pin))return pbUnpairScreen('Voer de apparaatcode en je eigen pincode in.');
    const lookup=await activationLookup(code,env);
-   const row=await env.DB.prepare('SELECT d.lookup,d.user_id,d.salt,d.hash,d.expires_at,u.name,u.role,u.active,u.pin_salt,u.pin_hash,u.person_id FROM pb_device_codes d JOIN user_accounts u ON u.id=d.user_id WHERE d.lookup=?').bind(lookup).first();
+   const row=await env.DB.prepare('SELECT d.lookup,d.user_id,d.salt,d.hash,d.expires_at,u.id,u.name,u.role,u.active,u.pin_salt,u.pin_hash,u.person_id FROM pb_device_codes d JOIN user_accounts u ON u.id=d.user_id WHERE d.lookup=?').bind(lookup).first();
    const valid=Boolean(row&&Number(row.active)===1&&Number(row.expires_at)>now&&row.pin_hash&&row.pin_salt&&await verifyPin(code,row.salt,row.hash)&&await verifyPin(pin,row.pin_salt,row.pin_hash));
    if(!valid){
     const count=attempt&&now-attempt.since<900000?attempt.count+1:1;
@@ -559,6 +560,8 @@ export default {async fetch(request,env,ctx){
    if(path==='/'&&request.method==='GET'){
     const dev=await pbCreateDevice(env.DB,env,identity.userId);
     await env.DB.prepare('INSERT INTO pb_session_devices(nonce,device_id) VALUES(?,?)').bind(identity.nonce,dev.id).run();
+    // Old subscriptions cannot be tied to a verified device; re-enable push on this device.
+    await env.DB.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=? AND device_id IS NULL').bind(identity.userId).run();
     const response=page(PAGE);response.headers.append('Set-Cookie',pbDeviceCookie(dev.credential));return response;
    }
    return Response.redirect(url.origin+'/',303);
