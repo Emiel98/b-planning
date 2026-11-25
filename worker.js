@@ -169,17 +169,13 @@ async function pbCreateDevice(db,env,userId){
  return {id,userId,credential};
 }
 async function pbRevokeDevice(db,id){
- const sessions=(await db.prepare('SELECT nonce FROM pb_session_devices WHERE device_id=?').bind(id).all()).results;
- for(const entry of sessions){
-  await db.batch([
-   db.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(entry.nonce),
-   db.prepare('DELETE FROM session_roles WHERE nonce=?').bind(entry.nonce),
-   db.prepare('DELETE FROM session_users WHERE nonce=?').bind(entry.nonce)
-  ]);
- }
  await db.batch([
+  db.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id=?)').bind(id),
+  db.prepare('DELETE FROM session_roles WHERE nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id=?)').bind(id),
+  db.prepare('DELETE FROM session_users WHERE nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id=?)').bind(id),
   db.prepare('DELETE FROM pb_session_devices WHERE device_id=?').bind(id),
   db.prepare('DELETE FROM pb_push_subscriptions WHERE device_id=?').bind(id),
+  db.prepare('DELETE FROM pb_push_test_throttle WHERE device_id=?').bind(id),
   db.prepare('UPDATE pb_devices SET revoked_at=? WHERE id=?').bind(Date.now(),id)
  ]);
 }
@@ -805,7 +801,7 @@ export default {async fetch(request,env,ctx){
     await env.DB.prepare('DELETE FROM session_roles WHERE nonce=?').bind(nonce).run();
     await env.DB.prepare('DELETE FROM session_users WHERE nonce=?').bind(nonce).run();
    }
-   const response=Response.redirect(url.origin+'/login?unlinked=1',303);
+   const response=new Response(null,{status:303,headers:{Location:url.origin+'/login?unlinked=1','Cache-Control':'no-store'}});
    response.headers.append('Set-Cookie',pbDeviceCookie('',0));
    response.headers.append('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
    return response;
