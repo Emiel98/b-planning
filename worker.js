@@ -25,7 +25,7 @@ async function getRole(request,env){
 }
 function loginPage(message='',boundName=null){
  const error=message?`<p class="error" role="alert">${htmlEsc(message)}</p>`:'';
- const bound=boundName?'<p class="device-bound">Dit apparaat hoort bij <strong>'+htmlEsc(boundName)+'</strong>.</p>':'<p class="device-bound">Nog geen medewerkersaccount aan dit apparaat gekoppeld.</p>';
+ const bound=boundName?'<p class="device-bound">Dit apparaat hoort bij <strong>'+htmlEsc(boundName)+'</strong>. Alleen de eigen pincode of de beheerderscode kan hier inloggen.</p>':'<p class="device-bound">Nog geen medewerkersaccount aan dit apparaat gekoppeld.</p>';
  const activationLinks=boundName?'':'<p class="hint"><a href="/activate">Eerste keer? Activeer je account</a><br><a href="/device/activate">Bestaand account? Nieuw apparaat koppelen</a></p>';
  const deviceLogout=boundName?'<form method="post" action="/device/unlink" onsubmit="return confirm(\'Dit apparaat volledig afmelden? Je hebt daarna een nieuwe activatiecode nodig.\')"><button class="device-unlink" type="submit">Dit apparaat volledig afmelden</button></form>':'';
 
@@ -455,11 +455,16 @@ export default {async fetch(request,env,ctx){
    const lookup=await pinLookup(pin,env);
    const account=legacyAdmin?null:await env.DB.prepare('SELECT * FROM user_accounts WHERE pin_lookup=? AND active=1').bind(lookup).first();
    const device=await pbCurrentDevice(request,env);
-   if(device){
-    const bound=await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first();
-    if(!bound||!Number(bound.active))return loginPage('Dit account is niet meer actief. Vraag de beheerder om nieuwe toegang.');
-    if(!account||account.id!==device.user_id)return loginPage('Dit apparaat is gekoppeld aan '+bound.name+'. Alleen de eigen pincode is toegestaan.',bound.name);
-   }else if(!legacyAdmin)return loginPage('Dit apparaat is nog niet gekoppeld. Gebruik een eenmalige activatiecode.');
+   // De oorspronkelijke beheerderscode is een bewuste uitzondering op de apparaatkoppeling.
+   // Er wordt alleen een tijdelijke beheerderssessie gemaakt; de medewerkerskoppeling
+   // en de pushregistratie van dit apparaat veranderen niet.
+   if(!legacyAdmin){
+    if(device){
+     const bound=await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first();
+     if(!bound||!Number(bound.active))return loginPage('Dit account is niet meer actief. Vraag de beheerder om nieuwe toegang.');
+     if(!account||account.id!==device.user_id)return loginPage('Dit apparaat is gekoppeld aan '+bound.name+'. Alleen de eigen pincode is toegestaan.',bound.name);
+    }else return loginPage('Dit apparaat is nog niet gekoppeld. Gebruik een eenmalige activatiecode.');
+   }
    if(account?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===account.person_id&&p.active))return loginPage('Deze medewerker heeft geen actieve toegang.');}
    let ok=legacyAdmin;
    if(account)ok=await verifyPin(pin,account.pin_salt,account.pin_hash);
