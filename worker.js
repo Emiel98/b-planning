@@ -426,16 +426,19 @@ export default {async fetch(request,env){
      console.error('[Ploeg B] '+diagnostic, error instanceof Error ? error.message : String(error));
      return accountsPage(env.DB,'Accountaanmaak mislukt (foutcode '+diagnostic+'). Open Cloudflare → Observability → Logs en zoek naar '+diagnostic+'. Er zijn geen activatiegegevens opgeslagen wanneer de INSERT niet is geslaagd.');
     }
+    await pbLog(env.DB,identity,'Account aangemaakt',person.name);
     return accountsPage(env.DB,`Account aangemaakt voor <strong>${htmlEsc(person.name)}</strong>. Eenmalige activatiecode: <code>${code}</code><br><strong>Kopieer deze code nu: later kan deze niet meer worden opgevraagd.</strong>`);
    }
    const id=String(f.get('id')||'');const u=await env.DB.prepare('SELECT * FROM user_accounts WHERE id=?').bind(id).first();if(!u)return accountsPage(env.DB,'Account niet gevonden.');
    if(path==='/accounts/reset'){
     const code=freshCode(),salt=freshSalt();await env.DB.batch([env.DB.prepare('UPDATE user_accounts SET pin_hash=NULL,pin_salt=NULL,pin_lookup=NULL,activation_salt=?,activation_hash=?,activation_lookup=?,failed=0,fail_since=0 WHERE id=?').bind(salt,await hashPin(code,salt),await activationLookup(code,env),id),env.DB.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?)').bind(id)]);
+    await pbLog(env.DB,identity,'Activatiecode vernieuwd',u.name);
     return accountsPage(env.DB,`Nieuwe eenmalige activatiecode voor <strong>${htmlEsc(u.name)}</strong>: <code>${code}</code><br><strong>Deel deze code veilig; hij wordt niet opnieuw weergegeven.</strong>`);
    }
    if(path==='/accounts/toggle'){
     if(!u.active&&u.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===u.person_id&&p.active))return accountsPage(env.DB,'Deze medewerker staat op inactief. Activeer hem eerst bij Medewerkers.');}
     await env.DB.batch([env.DB.prepare('UPDATE user_accounts SET active=? WHERE id=?').bind(u.active?0:1,id),env.DB.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM session_users WHERE user_id=?)').bind(id)]);
+    await pbLog(env.DB,identity,u.active?'Account geblokkeerd':'Account geactiveerd',u.name);
     return accountsPage(env.DB,`${htmlEsc(u.name)} is ${u.active?'geblokkeerd':'geactiveerd'}.`);
    }
   }
@@ -538,7 +541,7 @@ if(path==='/api/bootstrap'&&request.method==='GET'){
    await initDb(env.DB);const data=await getBootstrap(env.DB);const user={name:identity?.name||'Beheerder',role:role||'admin'};if(role==='viewer'){const o=data.state;const sessions=Object.fromEntries(Object.entries(o.sessions).map(([k,s])=>{const staff=new Map();for(const r of s.rows){if(!r.name)continue;let e=staff.get(r.name);if(!e){e={name:r.name,attendance:'',task:'',hours:'',absenceType:'geen',absenceHours:''};staff.set(r.name,e);}if(typeof r.attendance==='number'&&Number.isFinite(r.attendance)&&typeof e.attendance!=='number')e.attendance=r.attendance;if(r.absenceType==='verlof'){e.absenceType='verlof';if(typeof r.absenceHours==='number'&&Number.isFinite(r.absenceHours))e.absenceHours=r.absenceHours;}if(r.task==='Verlof'){if(e.absenceType==='geen')e.absenceType='verlof';e.absenceHours=(typeof e.absenceHours==='number'?e.absenceHours:0)+(typeof r.hours==='number'?r.hours:0);}}return [k,{date:s.date,shift:s.shift,note:'',rows:[...staff.values()].filter(e=>typeof e.attendance==='number'&&e.attendance>0||e.absenceType==='verlof')}];}));return respond({user,role:'viewer',versions:{},state:{people:[],tasks:[],qualifications:[],minimum:[],settings:o.settings,sessions,demand:{},checklists:{}}});}return respond({...data,user,role:'admin'});
   }
   if(path.startsWith('/api/')&&request.method!=='GET'&&role!=='admin')return respond({error:'Alleen beheerder mag gegevens wijzigen.'},403);
-  if(path.startsWith('/api/')&&request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return respond({error:'Verzoek afkomstig van andere website.'},403);
+  if(path.startsWith('/api/')&&request.method!=='GET'&&!csrfOK(request,url))return respond({error:'Verzoek afkomstig van andere website.'},403);
   if(path==='/api/restore'&&request.method==='POST'){
    await initDb(env.DB);await pbSnapshot(env.DB,env,'Vóór herstel');const result=await restore(env.DB,await parseBody(request));if(result.ok)await pbLog(env.DB,identity,'Back-up hersteld','Planning');return result;
   }
