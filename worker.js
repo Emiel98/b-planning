@@ -264,7 +264,7 @@ async function pbLog(db,user,verb,target){
 }
 async function pbPushToUser(db,env,userId,body){
  if(!env.VAPID_PUBLIC_KEY||!env.VAPID_PRIVATE_KEY)return;
- const items=(await db.prepare('SELECT endpoint,p256dh,auth FROM pb_push_subscriptions WHERE user_id=? LIMIT 15').bind(userId).all()).results;
+ const items=(await db.prepare('SELECT s.endpoint,s.p256dh,s.auth FROM pb_push_subscriptions s JOIN pb_devices d ON d.id=s.device_id AND d.revoked_at IS NULL WHERE s.user_id=? AND d.user_id=? LIMIT 15').bind(userId,userId).all()).results;
  for(const sub of items){
   try{
    const valid=await sendPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},
