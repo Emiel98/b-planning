@@ -69,3 +69,58 @@ test('Elke extra apparaatcode kan onafhankelijk en slechts eenmaal worden gebrui
  const section=source.slice(source.indexOf('async function pbDeviceActivationCode'),source.indexOf('async function pbIssuePairedSession'));
  assert.ok(!section.includes('DELETE FROM pb_device_codes WHERE user_id=?'), 'een nieuwe code wist eerdere geldige codes niet');
 });
+
+
+test('Meldingenpagina laadt een apart geldig script en vraagt geen toestemming bij openen', () => {
+ const marker="const script=identity.userId?";
+ const start=source.indexOf(marker,source.indexOf("if(path==='/notifications'"));
+ assert.ok(start>=0);
+ const strStart=start+marker.length;
+ const strStop=source.indexOf(".replace('__PB_DEVICE_LINKED__'",strStart);
+ assert.ok(strStop>strStart,'ingebedde meldingen-JS gevonden');
+ const script=JSON.parse(source.slice(strStart,strStop));
+ assert.ok(script.startsWith('<script>')&&script.endsWith('</script>'));
+ const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__',JSON.stringify('Test'));
+ new vm.Script(js,{filename:'meldingen.js'});
+ assert.ok(js.includes('Notification.requestPermission()'),'toestemming uitsluitend na gebruikersactie');
+ assert.ok(js.includes("on.addEventListener('click'"),'toestemming pas na klik');
+ assert.ok(js.includes("'/api/push/status'"),'pushstatus server-side geverifieerd');
+ assert.ok(!js.slice(0,js.indexOf("on.addEventListener('click'")).includes('Notification.requestPermission()'),'geen toestemmingspopup bij automatisch ophalen');
+});
+test('Meldingenstatus onderscheidt browsertoestemming en serverregistratie',async () => {
+ const marker="const script=identity.userId?";
+ const start=source.indexOf(marker,source.indexOf("if(path==='/notifications'"))+marker.length;
+ const end=source.indexOf(".replace('__PB_DEVICE_LINKED__'",start);
+ const script=JSON.parse(source.slice(start,end));
+ const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__',JSON.stringify('Medewerker'));
+ async function testState(permission,subscribed,serverRegistered){
+  const map=new Map();
+  const el=id=>{
+   if(!map.has(id))map.set(id,{textContent:'',dataset:{},hidden:false,disabled:false,addEventListener(){}});
+   return map.get(id);
+  };
+  const context={
+   document:{getElementById:el},
+   window:{PushManager:class{},addEventListener(){}},
+   navigator:{serviceWorker:{getRegistration:async()=>subscribed?{pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/test'})}}:null}},
+   Notification:{permission},
+   fetch:async url=>({ok:true,json:async()=>String(url).includes('/api/push/config')?{enabled:true,publicKey:'test'}:{registered:serverRegistered}}),
+   Uint8Array,atob,
+  };
+  vm.runInNewContext(js.replace('})();','globalThis.__testStatus=status;})();'),context,{timeout:1000});
+  await context.__testStatus();
+  return {overall:el('pb-push-overall').textContent,permission:el('pb-push-permission').textContent,registration:el('pb-push-registration').textContent,onHidden:el('pb-push-on').hidden,offHidden:el('pb-push-off').hidden};
+ }
+ const ok=await testState('granted',true,true);
+ assert.equal(ok.overall,'Actief');assert.equal(ok.permission,'Toegestaan');assert.equal(ok.registration,'Actief');assert.equal(ok.onHidden,true);assert.equal(ok.offHidden,false);
+ const notRegistered=await testState('granted',true,false);
+ assert.equal(notRegistered.overall,'Niet actief');assert.equal(notRegistered.registration,'Nog niet bevestigd');assert.equal(notRegistered.onHidden,false);
+ const unasked=await testState('default',false,false);
+ assert.equal(unasked.permission,'Nog niet gevraagd');assert.equal(unasked.overall,'Niet actief');
+ const denied=await testState('denied',false,false);
+ assert.equal(denied.permission,'Geblokkeerd');assert.equal(denied.onHidden,true);
+});
+test('Jaaroverzicht registreert ziekteuren',()=> {
+ assert.ok(source.includes("if(r.absenceType==='ziek')totals.ziek+="));
+ assert.ok(source.includes("['Ziek',data.ziek+' uur']"));
+});
