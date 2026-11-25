@@ -95,3 +95,7 @@ Elke browser-/PWA-installatie kan aan maximaal één persoonlijk medewerkersacco
 5. Op A: vergrendelen, **Dit apparaat volledig afmelden** kiezen. Probeer daarna alleen met PIN in te loggen: dit moet worden geweigerd. Controleer dat push van apparaat A verwijderd is. B moet blijven werken.
 
 Er zijn statische JavaScript-/regressiechecks toegevoegd, maar de nieuwe login- en databasepaden moeten nog met echte Cloudflare D1-gegevens en telefoons worden getest.
+
+## Beheerdersuitzondering (v45.1)
+
+De oorspronkelijke Cloudflare-secret `LOGIN_PIN` is een beheerdersnoodtoegang. Deze kan op **elke** browser/PWA-installatie worden gebruikt, ook als die al is gekoppeld aan een medewerker. Dit geeft uitsluitend een **beheerderssessie**: de gekoppelde medewerker, diens eigen PIN en diens apparaat- en pushregistratie blijven ongewijzigd. Na vergrendelen of uitloggen ziet de medewerker nog steeds het eigen gekoppelde account. Met de PIN van andere medewerkers kan niet worden gewisseld. Behandel `LOGIN_PIN` extra zorgvuldig: iedereen die hem kent krijgt beheerrechten en hij omzeilt de apparaatbeperking bewust.
