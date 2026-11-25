@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+test('Mobiele nevenpagina navigatie volgt serverrol',()=>{const fn=vm.runInNewContext(s.slice(s.indexOf('function pbSecondaryMobileNav'),s.indexOf('function screen(title,body'))+';pbSecondaryMobileNav');assert.match(fn('admin','notifications'),/href="\/\?view=controle"/);assert.doesNotMatch(fn('viewer','notifications'),/view=controle/);assert.match(fn('viewer','year'),/href="\/my-year" class="active"/);assert.equal(fn(null,'year'),'');});
