@@ -19,9 +19,15 @@ async function resetPlanning(db){
 }
 function testPage(body,status=200){return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Supervisor-testcentrum · Ploeg B</title><style>body{margin:0;background:#f4f7f6;color:#183b3e;font:16px system-ui}main{max-width:1000px;margin:70px auto 30px;padding:20px}section{background:white;padding:22px;border:1px solid #dce6e0;border-radius:16px;margin:16px 0}button,a.btn{display:inline-block;min-height:44px;background:#16756b;color:white;border:0;border-radius:9px;padding:12px;font:inherit;text-decoration:none;cursor:pointer}label{display:block;margin:12px 0}input,select,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbdcd3;border-radius:9px;font:inherit}form{margin:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#16756b}.warn{background:#fff3df;padding:14px;border-radius:10px}</style><main><a href="/">Terug naar planning</a><h1>Supervisor-testcentrum</h1><p class="warn">Alle gegevens zijn fictief. E-mail en push worden uitsluitend in het simulatieboek opgeslagen. Er is geen echte aflevering.</p>'+body+'</main></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'",'X-Content-Type-Options':'nosniff'}});}
 async function centre(request,env,ctx){
- await initDb(env.DB);const identity=await tokenSession(request,env);
+ await initDb(env.DB);
+ // Use the app's real authorisation and inactivity check; token validity alone is insufficient.
+ const checked=await app.fetch(new Request(new URL('/api/bootstrap',request.url),{headers:{Cookie:request.headers.get('Cookie')||''}}),env,ctx);
+ if(checked.status===401){const headers=new Headers({Location:new URL('/login',request.url).href,'Cache-Control':'no-store'});for(const cookie of checked.headers.getSetCookie())headers.append('Set-Cookie',cookie);return new Response(null,{status:303,headers});}
+ if(!checked.ok)return checked;
+ const identity=await tokenSession(request,env);
  if(!identity)return Response.redirect(new URL('/login',request.url).href,303);
  if(identity.role!=='admin')return new Response('Alleen de Supervisor mag het testcentrum gebruiken.',{status:403});
+ await env.DB.prepare('INSERT INTO pb_admin_activity(nonce,last_seen) VALUES(?,?) ON CONFLICT(nonce) DO UPDATE SET last_seen=excluded.last_seen').bind(identity.nonce,Date.now()).run();
  await testTables(env.DB);const url=new URL(request.url);
  if(request.method==='GET'&&url.searchParams.has('attachment')){const id=url.searchParams.get('attachment');if(!/^[a-z0-9-]{36}$/.test(id))return new Response('Ongeldige bijlage',{status:400});const row=await env.DB.prepare('SELECT payload FROM pb_test_events WHERE id=?').bind(id).first();const file=row?JSON.parse(row.payload).attachment:null;if(!file?.content)return new Response('Bijlage niet gevonden',{status:404});const raw=atob(file.content),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return new Response(bytes,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="Ploeg-B-testvoorbeeld.pdf"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
 
