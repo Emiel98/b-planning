@@ -1120,7 +1120,7 @@ export default {async fetch(request,env,ctx){
      if(!Number.isInteger(minutes)||minutes<5||minutes>120)return respond({error:'Kies 5 tot 120 minuten.'},400);
      await db.prepare('INSERT INTO pb_security_settings(id,idle_minutes) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET idle_minutes=excluded.idle_minutes').bind(minutes).run();
      await db.prepare('INSERT INTO pb_security_events(id,ts,actor,action) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),identity.name||'Beheerder','Vergrendelingstijd gewijzigd naar '+minutes+' minuten').run();
-     return Response.redirect(url.origin+'/security',303);
+     return Response.redirect(url.origin+'/security?section=idle',303);
     }
     if(!/^[a-f0-9-]{36}$/i.test(id))return respond({error:'Ongeldige selectie.'},400);
     let action='';
@@ -1156,7 +1156,28 @@ export default {async fetch(request,env,ctx){
    const act=(path,id,label)=>postForm('/security/'+path,'<input type="hidden" name="id" value="'+htmlEsc(id)+'">',label);
    const idle=await db.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first();
    const idleForm=postForm('/security/settings','<label>Automatische vergrendeling (5–120 minuten)</label><input type="number" name="idle_minutes" min="5" max="120" required value="'+(Number(idle?.idle_minutes)||15)+'">','Instelling opslaan');
-   return screen('Beveiligingscentrum',idleForm+'<p>Beheer de toegang tot Ploeg B Planning. Trek alleen sessies of apparaten in die je herkent.</p><div class="row"><a class="btn" href="/accounts">Accounts beheren</a><a class="btn secondary" href="/backups">Herstelpunten</a></div><h2>Accounts ('+accounts.length+')</h2>'+list(accounts,x=>item(x.name,(x.role==='admin'?'Beheerder':'Medewerker')+' · '+(x.active?'Actief':'Geblokkeerd')))+'<h2>Actieve sessies ('+sessions.length+')</h2>'+list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))+'<h2>Gekoppelde apparaten ('+devices.length+')</h2>'+list(devices,x=>item(x.name,'Gekoppeld op '+date(x.created_at),x.id===identity.deviceId?'<p>Huidig apparaat</p>':act('device',x.id,'Apparaat intrekken')))+'<h2>Openstaande extra apparaatcodes</h2>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))+'<h2>Mislukte inlogpogingen (15 minuten)</h2>'+list(attempts,x=>item(x.count+' pogingen',date(x.since)))+'<h2>Laatste herstelpunt</h2>'+list(backups,x=>item(date(x.ts),x.external?'D1 + externe opslag':'Alleen D1'))+'<h2>Beveiligingslogboek</h2>'+list(events,x=>item(x.action,x.actor+' · '+date(x.ts))));
+
+   const sections=[
+    ['accounts','Actieve accounts','Accounts en toegangsrechten beheren','users','<a class="btn" href="/accounts">Accounts beheren</a>'+list(accounts,x=>item(x.name,(x.role==='admin'?'Beheerder':'Medewerker')+' · '+(x.active?'Actief':'Geblokkeerd')))],
+    ['devices','Gekoppelde apparaten','Apparaten bekijken en intrekken','phone',list(devices,x=>item(x.name,'Gekoppeld op '+date(x.created_at),x.id===identity.deviceId?'<p>Huidig apparaat</p>':act('device',x.id,'Apparaat intrekken')))],
+    ['sessions','Actieve sessies','Ingelogde gebruikers beheren','monitor',list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))],
+    ['codes','Activatiecodes','Geldigheid en openstaande apparaatcodes','key','<a class="btn" href="/accounts">Activatiecodes beheren</a>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))],
+    ['incidents','Beveiligingsincidenten','Mislukte inlogpogingen bekijken','shield',list(attempts,x=>item(x.count+' pogingen',date(x.since)))],
+    ['log','Beveiligingslogboek','Account- en beveiligingswijzigingen','history',list(events,x=>item(x.action,x.actor+' · '+date(x.ts)))],
+    ['mfa','Tweestapsverificatie','Extra beveiliging voor beheerders','lock','<p>Tweestapsverificatie is nog niet beschikbaar.</p>'],
+    ['idle','Sessievergrendeling','Automatische vergrendeling instellen','clock',idleForm],
+    ['backup','Back-upcontrole','Status van automatische herstelpunten','database',list(backups,x=>item(date(x.ts),x.external?'D1 + externe opslag':'Alleen D1'))+'<a class="btn" href="/backups">Herstelpunten</a>']
+   ];
+   const paths={users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8',phone:'M7 2h10v20H7z M11 18h2',monitor:'M2 3h20v14H2z M12 17v4 M8 21h8',key:'M15 3a6 6 0 0 0-5 9L2 20v2h4v-3h3v-3l3-3a6 6 0 1 0 3-10',shield:'M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6z M12 7v5 M12 16h.01',history:'M3 12a9 9 0 1 1 3 7 M3 4v8h8 M12 7v5l3 2',lock:'M5 10h14v12H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v4',clock:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M12 6v6l4 2',database:'M3 6a9 4 0 1 0 18 0 9 4 0 1 0-18 0 M3 6v12a9 4 0 0 0 18 0V6 M3 12a9 4 0 0 0 18 0'};
+   const ico=k=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+   const style='<style>.sec-head{display:flex;align-items:center;gap:14px;background:#143b3e;color:white;border-radius:9px;padding:18px;margin:14px 0}.sec-head small{display:block;color:#bce6d4;margin-top:4px}.sec-menu{display:grid;gap:2px}.sec-link{display:flex;align-items:center;gap:12px;padding:10px 4px;color:#183b3e;text-decoration:none;border-radius:9px}.sec-link:hover,.sec-link:focus-visible{background:#edf5f1}.sec-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;background:#f4f8f6;color:#16756b;border-radius:9px}.sec-copy{flex:1;min-width:0}.sec-copy small{display:block;color:#637a73;margin-top:4px;font-size:13px}.sec-arrow{font-size:23px;color:#637a73}.sec-back{display:inline-block;color:#16756b;margin:12px 0;font-weight:600}main:has(.sec-head)>h1{display:none}</style>';
+   const header='<div class="sec-head">'+ico('shield')+'<div><strong>Beveiligingscentrum</strong><small>Ploeg B Planning</small></div></div>';
+   const selected=url.searchParams.get('section');
+   const section=sections.find(x=>x[0]===selected);
+   if(selected&&!section)return respond({error:'Onderdeel niet gevonden.'},404);
+   if(section)return screen('Beveiligingscentrum',style+header+'<a class="sec-back" href="/security">← Terug naar beveiligingscentrum</a><h2>'+section[1]+'</h2>'+section[4]);
+   return screen('Beveiligingscentrum',style+header+'<nav class="sec-menu" aria-label="Beveiligingsonderdelen">'+sections.map(x=>'<a class="sec-link" href="/security?section='+x[0]+'"><span class="sec-icon">'+ico(x[3])+'</span><span class="sec-copy"><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span><span class="sec-arrow" aria-hidden="true">›</span></a>').join('')+'</nav>');
+
   }
   if(path==='/accounts'&&request.method==='GET'){if(role!=='admin')return respond({error:'Geen toegang.'},403);return accountsPage(env.DB);}
   if(path.startsWith('/accounts/')&&request.method==='POST'){
