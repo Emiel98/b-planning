@@ -901,6 +901,11 @@ async function pbRenameTask(db,body){
  return respond(await getBootstrap(db));
 }
 
+async function pbAtomicChanges(db,entries){
+ // Materialized guard and all upserts are one SQLite statement: a stale version writes nothing.
+ const sql=`WITH changes AS MATERIALIZED (SELECT json_extract(value,'$.key') AS k,json_extract(value,'$.value') AS v,json_extract(value,'$.version') AS expected FROM json_each(?)), guard AS MATERIALIZED (SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM changes c LEFT JOIN planner_data p ON p.key=c.k WHERE (c.expected IS NULL AND p.key IS NOT NULL) OR (c.expected IS NOT NULL AND (p.key IS NULL OR p.version<>CAST(c.expected AS INTEGER))))) INSERT INTO planner_data(key,value,version) SELECT k,v,1 FROM changes WHERE EXISTS(SELECT 1 FROM guard) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1`;
+ return db.prepare(sql).bind(JSON.stringify(entries)).run();
+}
 async function putData(db,key,val,version){
  const json=JSON.stringify(val);
  if(json.length>900000)return respond({error:'Gegevens zijn te groot.'},413);
@@ -1337,16 +1342,11 @@ export default {async fetch(request,env,ctx){
      if(rows.length!==session.rows.length){sessionMap[key]={...session,rows};requestedDates.push(key);}
     }
    }
-   // Eén D1-batch zorgt dat de kalender en alle bijbehorende verlofregels samen worden opgeslagen.
-   for(const key of requestedDates){const dbkey='session/'+key,json=JSON.stringify(sessionMap[key]);
-    if(versions[dbkey])changes.push(env.DB.prepare('UPDATE planner_data SET value=?,version=version+1 WHERE key=? AND version=?').bind(json,dbkey,Number(versions[dbkey])));
-    else changes.push(env.DB.prepare('INSERT INTO planner_data(key,value,version) VALUES (?,?,1)').bind(dbkey,json));
-   }
-   const vacationJson=JSON.stringify(nextVacations);
-   if(versions.vacations)changes.push(env.DB.prepare('UPDATE planner_data SET value=?,version=version+1 WHERE key=? AND version=?').bind(vacationJson,'vacations',Number(versions.vacations)));
-   else changes.push(env.DB.prepare('INSERT INTO planner_data(key,value,version) VALUES (?,?,1)').bind('vacations',vacationJson));
-   const results=await env.DB.batch(changes);
-   if(results.some(x=>x.meta?.changes!==1))return respond({error:'De planning is tussentijds gewijzigd. Vernieuw de pagina.'},409);
+   // Eén atomaire bewerking bewaart periode en dienstregels, of wijzigt helemaal niets.
+   const plans=requestedDates.map(key=>({key:'session/'+key,value:JSON.stringify(sessionMap[key]),version:versions['session/'+key]??null}));
+   plans.push({key:'vacations',value:JSON.stringify(nextVacations),version:versions.vacations??null});
+   const result=await pbAtomicChanges(env.DB,plans);
+   if(Number(result.meta.changes)!==plans.length)return respond({error:'De planning is tussentijds gewijzigd. Vernieuw de pagina.'},409);
    const updated=await getBootstrap(env.DB);
    await pbLog(env.DB,identity,request.method==='POST'?'Vakantie ingepland':'Vakantie ingetrokken','Vakantieplanner');
    const changedNames=[...new Set(requestedDates.flatMap(key=>pbHourRecipients(current.state.sessions[key]?.rows||[],sessionMap[key]?.rows||[])))];
@@ -1506,4 +1506,4 @@ if(path==='/api/bootstrap'&&request.method==='GET'){
 
 
 // Staging-only exports used by the isolated entry point and integration tests.
-export {initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore};
+export {initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore,pbAtomicChanges};
