@@ -52,6 +52,7 @@ async function centre(request,env,ctx){
 async function mark(response){
  const headers=new Headers(response.headers);headers.set('X-PloegB-Environment','isolated-test');headers.set('X-Robots-Tag','noindex, nofollow');
  if(!(headers.get('content-type')||'').includes('text/html'))return new Response(response.body,{status:response.status,headers});
+ headers.set('X-Frame-Options','SAMEORIGIN');const csp=headers.get('Content-Security-Policy');if(csp)headers.set('Content-Security-Policy',csp.replace("frame-ancestors 'none'","frame-ancestors 'self'"));
  const text=await response.text();const banner='<style>html{scroll-padding-top:50px}body{padding-top:48px!important}.topbar{top:48px!important}.sidebar{top:48px!important;max-height:calc(100dvh - 48px)!important}#pb-test-banner{position:fixed;inset:0 0 auto;z-index:2147483647;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;background:#a95108;color:white;font:bold 12px/1.4 system-ui;padding:7px 10px;text-align:center}#pb-test-banner a{color:white;text-decoration:underline;flex-shrink:0}@media(max-width:600px){#pb-test-banner{font-size:9px;padding:4px 8px;text-align:left}#pb-test-banner a{max-width:100px}}</style><div id="pb-test-banner" role="status">TESTOMGEVING · FICTIEVE GEGEVENS · GEEN ECHTE E-MAIL OF PUSH<a href="/test-centre">Supervisor-testcentrum</a></div>';
  return new Response((/<body[^>]*>/i.test(text)?text.replace(/<body([^>]*)>/i,'<body$1>'+banner):text.replace(/<main/i,banner+'<main')),{status:response.status,headers});
 }
