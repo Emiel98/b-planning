@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "ploeg-b-planning-test",
-      "database_id": "REPLACE_WITH_NEW_TEST_DATABASE_ID"
+      "database_id": "e7c1ea96-dd27-496d-998b-49c35bb603b4"
     }
   ],
   "triggers": {
