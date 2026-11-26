@@ -1076,8 +1076,11 @@ export default {async fetch(request,env,ctx){
   if(role==='admin'){
    const db=env.DB,now=Date.now();
    await db.prepare('CREATE TABLE IF NOT EXISTS pb_admin_activity (nonce TEXT PRIMARY KEY, last_seen INTEGER NOT NULL)').run();
+   await db.prepare('CREATE TABLE IF NOT EXISTS pb_security_settings (id INTEGER PRIMARY KEY, idle_minutes INTEGER NOT NULL DEFAULT 15)').run();
+   const settings=await db.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first();
+   const idleMinutes=Math.min(120,Math.max(5,Number(settings?.idle_minutes)||15));
    const activity=await db.prepare('SELECT last_seen FROM pb_admin_activity WHERE nonce=?').bind(identity.nonce).first();
-   if(activity&&now-Number(activity.last_seen)>=900000){
+   if(activity&&now-Number(activity.last_seen)>=idleMinutes*60000){
     await db.batch([db.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(identity.nonce),db.prepare('DELETE FROM pb_admin_activity WHERE nonce=?').bind(identity.nonce)]);
     const response=path.startsWith('/api/')?respond({error:'Sessie verlopen wegens inactiviteit. Log opnieuw in.'},401):new Response(null,{status:303,headers:{Location:url.origin+'/login'}});
     response.headers.append('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
@@ -1112,6 +1115,13 @@ export default {async fetch(request,env,ctx){
    if(request.method==='POST'){
     if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
     const f=await request.formData(),id=String(f.get('id')||'');
+    if(path==='/security/settings'){
+     const minutes=Number(f.get('idle_minutes'));
+     if(!Number.isInteger(minutes)||minutes<5||minutes>120)return respond({error:'Kies 5 tot 120 minuten.'},400);
+     await db.prepare('INSERT INTO pb_security_settings(id,idle_minutes) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET idle_minutes=excluded.idle_minutes').bind(minutes).run();
+     await db.prepare('INSERT INTO pb_security_events(id,ts,actor,action) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),identity.name||'Beheerder','Vergrendelingstijd gewijzigd naar '+minutes+' minuten').run();
+     return Response.redirect(url.origin+'/security',303);
+    }
     if(!/^[a-f0-9-]{36}$/i.test(id))return respond({error:'Ongeldige selectie.'},400);
     let action='';
     if(path==='/security/session'&&id!==identity.nonce){
@@ -1144,7 +1154,9 @@ export default {async fetch(request,env,ctx){
    const list=(rows,render)=>rows.length?rows.map(render).join(''):'<p>Geen gegevens.</p>';
    const item=(name,detail,form='')=>'<div class="person"><strong>'+htmlEsc(name)+'</strong><p>'+htmlEsc(detail)+'</p>'+form+'</div>';
    const act=(path,id,label)=>postForm('/security/'+path,'<input type="hidden" name="id" value="'+htmlEsc(id)+'">',label);
-   return screen('Beveiligingscentrum','<p>Beheer de toegang tot Ploeg B Planning. Trek alleen sessies of apparaten in die je herkent.</p><div class="row"><a class="btn" href="/accounts">Accounts beheren</a><a class="btn secondary" href="/backups">Herstelpunten</a></div><h2>Accounts ('+accounts.length+')</h2>'+list(accounts,x=>item(x.name,(x.role==='admin'?'Beheerder':'Medewerker')+' · '+(x.active?'Actief':'Geblokkeerd')))+'<h2>Actieve sessies ('+sessions.length+')</h2>'+list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))+'<h2>Gekoppelde apparaten ('+devices.length+')</h2>'+list(devices,x=>item(x.name,'Gekoppeld op '+date(x.created_at),x.id===identity.deviceId?'<p>Huidig apparaat</p>':act('device',x.id,'Apparaat intrekken')))+'<h2>Openstaande extra apparaatcodes</h2>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))+'<h2>Mislukte inlogpogingen (15 minuten)</h2>'+list(attempts,x=>item(x.count+' pogingen',date(x.since)))+'<h2>Laatste herstelpunt</h2>'+list(backups,x=>item(date(x.ts),x.external?'D1 + externe opslag':'Alleen D1'))+'<h2>Beveiligingslogboek</h2>'+list(events,x=>item(x.action,x.actor+' · '+date(x.ts))));
+   const idle=await db.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first();
+   const idleForm=postForm('/security/settings','<label>Automatische vergrendeling (5–120 minuten)</label><input type="number" name="idle_minutes" min="5" max="120" required value="'+(Number(idle?.idle_minutes)||15)+'">','Instelling opslaan');
+   return screen('Beveiligingscentrum',idleForm+'<p>Beheer de toegang tot Ploeg B Planning. Trek alleen sessies of apparaten in die je herkent.</p><div class="row"><a class="btn" href="/accounts">Accounts beheren</a><a class="btn secondary" href="/backups">Herstelpunten</a></div><h2>Accounts ('+accounts.length+')</h2>'+list(accounts,x=>item(x.name,(x.role==='admin'?'Beheerder':'Medewerker')+' · '+(x.active?'Actief':'Geblokkeerd')))+'<h2>Actieve sessies ('+sessions.length+')</h2>'+list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))+'<h2>Gekoppelde apparaten ('+devices.length+')</h2>'+list(devices,x=>item(x.name,'Gekoppeld op '+date(x.created_at),x.id===identity.deviceId?'<p>Huidig apparaat</p>':act('device',x.id,'Apparaat intrekken')))+'<h2>Openstaande extra apparaatcodes</h2>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))+'<h2>Mislukte inlogpogingen (15 minuten)</h2>'+list(attempts,x=>item(x.count+' pogingen',date(x.since)))+'<h2>Laatste herstelpunt</h2>'+list(backups,x=>item(date(x.ts),x.external?'D1 + externe opslag':'Alleen D1'))+'<h2>Beveiligingslogboek</h2>'+list(events,x=>item(x.action,x.actor+' · '+date(x.ts))));
   }
   if(path==='/accounts'&&request.method==='GET'){if(role!=='admin')return respond({error:'Geen toegang.'},403);return accountsPage(env.DB);}
   if(path.startsWith('/accounts/')&&request.method==='POST'){
