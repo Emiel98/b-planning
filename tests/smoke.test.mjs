@@ -5,9 +5,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-const start = source.indexOf('const PAGE = ') + 'const PAGE = '.length;
-const stop = source.indexOf(';\nconst SEED = ', start);
-const html = JSON.parse(source.slice(start, stop));
+const html = JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 const embedded = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
 test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {

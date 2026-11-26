@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
-const html=JSON.parse(source.slice(source.indexOf('const PAGE = ')+13,source.indexOf(';\nconst SEED = ')));
+const html=JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 function setup(){
  const panels={}, calls=[];
- const ctx=vm.createContext({icon:()=>'',USER_ROLE:'admin',document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
+ const ctx=vm.createContext({icon:()=>'',USER_ROLE:'admin',pbCanOpen:()=>true,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
  const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
  const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){'));
  const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
