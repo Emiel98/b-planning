@@ -1,5 +1,6 @@
+import {appHtml} from './app-html.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const h=JSON.parse(src.slice(src.indexOf('const PAGE = ')+13,src.indexOf(';\nconst SEED = ')));
+const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const h=appHtml(src);
 const segment=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
 test('Nachtdienst blijft op de startdatum staan tot 06:00 Nederlandse tijd',()=>{
  let current;class Clock extends Date{constructor(...a){super(...(a.length?a:[current]));}}

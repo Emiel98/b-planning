@@ -1,1 +1,12 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const p=JSON.parse(s.slice(s.indexOf('const PAGE = ')+13,s.indexOf(';\nconst SEED = ')));test('Werkzaamhedenkiezer opent pas na afgeronde tik',()=>{const handlers=p.slice(p.indexOf('function pbIsTaskSelect'),p.indexOf('function pbCatalogReorder'));const listeners={};let opens=0;const select={matches:()=>true};new Function('document','pbPickerDialog','USER_ROLE','pbPickerOpen',handlers)({addEventListener:(k,f)=>listeners[k]=f},{showModal(){}},'admin',()=>opens++);const e={target:{closest:()=>select},preventDefault(){},stopPropagation(){}};listeners.pointerdown(e);assert.equal(opens,0);listeners.click(e);assert.equal(opens,1);});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {appHtml} from './app-html.mjs';
+const html=appHtml(readFileSync(new URL('../worker.js',import.meta.url),'utf8'));
+test('Gedeelde kiezer opent op click en beschermt tegen de openingstik',()=>{
+ const pointer=html.match(/document\.addEventListener\('pointerdown',e=>\{const select=e\.target\.closest\?\.\('select'\);([\s\S]*?)\},true\)/)?.[1];
+ assert.ok(pointer,'pointerhandler aanwezig');assert.ok(pointer.includes('preventDefault'));assert.ok(!pointer.includes('open(select)'));
+ assert.ok(html.includes('if(performance.now()-opened<250)'));
+ assert.ok(html.includes('if(select.selectedIndex!==index)'));
+ assert.ok(html.includes("document.addEventListener('click',e=>{const select=e.target.closest?.('select');if(eligible(select)){e.preventDefault();e.stopPropagation();open(select);}}"));
+});

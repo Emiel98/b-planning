@@ -4,7 +4,8 @@
   "compatibility_date": "2026-11-24",
   "keep_vars": false,
   "vars": {
-    "STAGING_MODE": "isolated"
+    "STAGING_MODE": "isolated",
+    "TEST_DATABASE_ID": "e7c1ea96-dd27-496d-998b-49c35bb603b4"
   },
   "d1_databases": [
     {
@@ -15,5 +16,8 @@
   ],
   "triggers": {
     "crons": []
+  },
+  "browser": {
+    "binding": "BROWSER"
   }
 }

@@ -28,3 +28,10 @@ test('E-mail-PDF gebruikt dezelfde zelfstandige scriptopbouw en echte regeleinde
  const script=serialize([prepareReportTables,printTable,htmlEsc])+'\nconst esc=htmlEsc;printTable();';
  assert.equal(vm.runInNewContext(script),'&lt;voorbeeld>');
 });
+
+test('E-mail-PDF-stijlen verwijderen de volledige externe fontimport',()=>{
+ const template=JSON.parse(source.match(/const PAGE_TEMPLATE = (".*?");\n/)[1]);
+ const expr=source.match(/^const PB_REPORT_BASE_CSS=(.*);$/m)[1];
+ const css=new Function('PAGE_TEMPLATE','return '+expr)(template);
+ assert.ok(css.includes(':root{--ink:'));assert.ok(!css.includes('fonts.googleapis.com'));assert.ok(css.trim().startsWith(':root'));
+});

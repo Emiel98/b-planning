@@ -1,5 +1,6 @@
+import {appHtml} from './app-html.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const h=JSON.parse(s.slice(s.indexOf('const PAGE = ')+13,s.indexOf(';\nconst SEED = ')));
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const h=appHtml(s);
 test('Medewerker kan Instellingen via de echte menuklik openen',()=>{
  const start=h.indexOf("const go=e.target.closest('[data-go]')"),end=h.indexOf('const vd=',start);const handler='(()=>{'+h.slice(start,end)+'})()';
  for(const target of ['instellingen','rooster','viewer','medewerkers']){

@@ -1,10 +1,11 @@
+import {appHtml} from './app-html.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
-const h=JSON.parse(s.slice(s.indexOf('const PAGE = ')+13,s.indexOf(';\nconst SEED = ')));
-const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){'));
+const h=appHtml(s);
+const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){',h.indexOf('function pbMobileItems(')));
 test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
  const c=vm.createContext({icon:()=>''});vm.runInContext(code,c);
  const admin=vm.runInContext("pbMobileNavigation('admin','controle')",c);

@@ -1,12 +1,65 @@
-import app from './worker.js';
-export default {
- async fetch(request, env, ctx) {
-  const host = new URL(request.url).hostname;
-  if (env.STAGING_MODE !== 'isolated' || !env.DB || !(host === 'localhost' || host === '127.0.0.1' || host === 'ploeg-b-planning-test.emiel-lothar-verhagen.workers.dev')) return new Response('Testomgeving niet correct geconfigureerd', {status:503});
-  const safe = {DB:env.DB, LOGIN_PIN:env.LOGIN_PIN, VIEWER_PIN:env.VIEWER_PIN, SESSION_SECRET:env.SESSION_SECRET};
-  if (!safe.LOGIN_PIN || !safe.SESSION_SECRET) return new Response('Afzonderlijke testsecrets vereist', {status:503});
-  const response = await app.fetch(request,safe,ctx);
-  if (!(response.headers.get('content-type')||'').includes('text/html')) return response;
-  return new HTMLRewriter().on('body',{element(el){el.prepend('<div style="background:#a45c13;color:white;text-align:center;padding:8px;font: bold 14px system-ui;position:relative;z-index:99999">TESTOMGEVING · UITSLUITEND FICTIEVE GEGEVENS</div>',{html:true});}}).transform(response);
+import app,{initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,scheduledServer} from './worker.js';
+import {buildTestState} from './staging-fixtures.js';
+const TEST_HOST='ploeg-b-planning-test.emiel-lothar-verhagen.workers.dev';
+const TEST_ID='e7c1ea96-dd27-496d-998b-49c35bb603b4';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function testEnvironmentAllowed(request,env){const host=new URL(request.url).hostname;return env.STAGING_MODE==='isolated'&&env.TEST_DATABASE_ID===TEST_ID&&!!env.DB&&[TEST_HOST,'localhost','127.0.0.1'].includes(host);}
+async function testTables(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS pb_test_events(id TEXT PRIMARY KEY,created INTEGER NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL)'),db.prepare('CREATE TABLE IF NOT EXISTS pb_test_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)')]);}
+export function isolatedEnv(env){
+ const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
+ // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
+ return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,
+ GOOGLE_MAIL_URL:'https://script.google.com/macros/s/SIMULATION/exec',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
+}
+async function resetPlanning(db){
+ const state=buildTestState();await pbShiftLocks(db);
+ const values=[...['people','tasks','taskDefaults','qualifications','minimum','settings','demand','checklists','vacations'].map(k=>[k,state[k]]),...Object.entries(state.sessions).map(([k,v])=>['session/'+k,v])];
+ // Named disposable test database only; accounts and device sessions are preserved.
+ await db.batch([db.prepare('DELETE FROM pb_shift_locks'),db.prepare('DELETE FROM planner_data'),...values.map(([k,v])=>db.prepare('INSERT INTO planner_data(key,value,version) VALUES(?,?,1)').bind(k,JSON.stringify(v))),db.prepare('INSERT INTO pb_report_mail(id,value) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET value=excluded.value').bind(JSON.stringify({email:'supervisor@example.invalid',verified:true,day:false,cycle:false,month:false,delay:5,since:Date.now(),orientation:'portrait',alertMail:false,alertPush:false})),db.prepare("INSERT INTO pb_test_meta(key,value) VALUES('fixtures','v1') ON CONFLICT(key) DO UPDATE SET value=excluded.value")]);
+}
+function testPage(body,status=200){return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Supervisor-testcentrum · Ploeg B</title><style>body{margin:0;background:#f4f7f6;color:#183b3e;font:16px system-ui}main{max-width:1000px;margin:70px auto 30px;padding:20px}section{background:white;padding:22px;border:1px solid #dce6e0;border-radius:16px;margin:16px 0}button,a.btn{display:inline-block;min-height:44px;background:#16756b;color:white;border:0;border-radius:9px;padding:12px;font:inherit;text-decoration:none;cursor:pointer}label{display:block;margin:12px 0}input,select,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbdcd3;border-radius:9px;font:inherit}form{margin:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#16756b}.warn{background:#fff3df;padding:14px;border-radius:10px}</style><main><a href="/">Terug naar planning</a><h1>Supervisor-testcentrum</h1><p class="warn">Alle gegevens zijn fictief. E-mail en push worden uitsluitend in het simulatieboek opgeslagen. Er is geen echte aflevering.</p>'+body+'</main></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'",'X-Content-Type-Options':'nosniff'}});}
+async function centre(request,env,ctx){
+ await initDb(env.DB);const identity=await tokenSession(request,env);
+ if(!identity)return Response.redirect(new URL('/login',request.url).href,303);
+ if(identity.role!=='admin')return new Response('Alleen de Supervisor mag het testcentrum gebruiken.',{status:403});
+ await testTables(env.DB);const url=new URL(request.url);
+ if(request.method==='POST'){
+  if(!csrfOK(request,url))return new Response('Ongeldige herkomst',{status:403});
+  const f=await request.formData(),action=String(f.get('action')||'');
+  if(action==='fixtures'&&f.get('confirm')==='fictief')await resetPlanning(env.DB);
+  else if(action==='scenario'){
+   const date=String(f.get('date')||''),shift=Number(f.get('shift')),scenario=String(f.get('scenario')||'');
+   if(scheduledServer(date)<0||scheduledServer(date)!==shift||![0,1,2].includes(shift)||!['volledig','ontbrekend','uren','ziek','verlof','opleiding','andereploeg','nokd','telaat','overwerk'].includes(scenario))return testPage('<p>Ongeldig scenario of datum.</p>',400);
+   const {state}=await getBootstrap(env.DB);const rows=state.people.filter(p=>p.active&&p.id?.startsWith('test-')).map(p=>({name:p.name,attendance:8,task:p.role||'Proces A',hours:8,absenceType:'geen',absenceHours:''}));
+   if(rows.length<2)return testPage('<p>Laad eerst de fictieve basisgegevens.</p>',400);
+   if(scenario==='ontbrekend')rows.pop();else if(scenario==='uren')rows[0].hours=6;
+   else if(scenario==='overwerk')rows.push({name:rows[0].name,attendance:'',task:'Overwerk',hours:2});
+   else if(!['volledig'].includes(scenario)){Object.assign(rows[0],{attendance:scenario==='telaat'?7:scenario==='andereploeg'?5:0,hours:scenario==='telaat'?7:scenario==='andereploeg'?5:'',task:['telaat','andereploeg'].includes(scenario)?rows[0].task:'',absenceType:scenario,absenceHours:scenario==='telaat'?1:scenario==='andereploeg'?3:8});}
+   const key='session/'+date+'_'+shift,value={date,shift,rows,note:'Fictief praktijkscenario: '+scenario};
+   try{await env.DB.prepare('INSERT INTO planner_data(key,value,version) VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=version+1').bind(key,JSON.stringify(value)).run();}catch(e){if(String(e.message).includes('PB_SHIFT_LOCKED'))return testPage('<p>Deze dienst is afgesloten. Heropen hem via Dienst afsluiten voordat je een scenario laadt.</p>',423);throw e;}
+  }else if(action==='mail'||action==='push'){await env.TEST_OUTBOX.record(action,{to:String(f.get('recipient')||'operator@example.invalid').slice(0,254),title:String(f.get('title')||'Fictieve testmelding').slice(0,100),message:String(f.get('message')||'Gesimuleerde inhoud').slice(0,1000),delivery:'SIMULATIE - NIET VERZONDEN'});}
+  else if(action==='automation'){await app.scheduled({cron:'*/5 * * * *'},env,ctx);await env.TEST_OUTBOX.record('automation',{message:'Rapportagecontrole handmatig uitgevoerd, alle berichten gesimuleerd.'});}
+  else return testPage('<p>Actie niet herkend of bevestiging ontbreekt.</p>',400);
+  return new Response(null,{status:303,headers:{Location:'/test-centre','Cache-Control':'no-store'}});
  }
+ if(request.method!=='GET')return new Response('Methode niet toegestaan',{status:405});
+ const events=(await env.DB.prepare('SELECT created,kind,payload FROM pb_test_events ORDER BY created DESC LIMIT 40').all()).results;
+ let today=pbEmploymentToday();for(let n=0;n<10&&scheduledServer(today)>=3;n++)today=new Date(Date.parse(today+'T12:00Z')-86400000).toISOString().slice(0,10);const currentShift=scheduledServer(today);
+ return testPage('<section><h2>Fictieve basisgegevens</h2><p>Vijf Operators, twee processen, kwalificaties, minimumnormen en diensten in de huidige maand. Dit vervangt uitsluitend de oefenplanning in deze testdatabase. Accounts blijven bestaan.</p><form method="post"><input type="hidden" name="action" value="fixtures"><label><input style="width:auto" type="checkbox" name="confirm" value="fictief" required> Ik wil de fictieve oefenplanning herstellen</label><button>Fictieve basisgegevens herstellen</button></form><a href="/accounts">Operator-testaccounts beheren</a></section><section><h2>Praktijkscenario laden</h2><form method="post"><input type="hidden" name="action" value="scenario"><label>Datum<input type="date" name="date" value="'+today+'" required></label><label>Dienst<select name="shift"><option value="0" '+(currentShift===0?'selected':'')+'>Ochtend</option><option value="1" '+(currentShift===1?'selected':'')+'>Middag</option><option value="2" '+(currentShift===2?'selected':'')+'>Nacht</option></select></label><label>Scenario<select name="scenario">'+['volledig','ontbrekend','uren','ziek','verlof','opleiding','andereploeg','nokd','telaat','overwerk'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><button>Scenario laden</button></form></section><section><h2>Berichten simuleren</h2><form method="post"><label>Type<select name="action"><option value="mail">E-mail simuleren</option><option value="push">Push simuleren</option></select></label><label>Fictieve ontvanger<input name="recipient" value="operator@example.invalid"></label><label>Titel<input name="title" value="Fictieve testmelding"></label><label>Bericht<textarea name="message">Dit bericht wordt niet echt verstuurd.</textarea></label><button>Simulatie vastleggen</button></form><form method="post"><input type="hidden" name="action" value="automation"><button>Automatische rapportagecontrole simuleren</button></form></section><section><h2>Simulatieboek</h2>'+events.map(e=>'<article><strong>'+esc(e.kind)+' · '+esc(new Date(e.created).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}))+'</strong><pre>'+esc(e.payload)+'</pre></article>').join('')+'</section>');
+}
+async function mark(response){
+ const headers=new Headers(response.headers);headers.set('X-PloegB-Environment','isolated-test');headers.set('X-Robots-Tag','noindex, nofollow');
+ if(!(headers.get('content-type')||'').includes('text/html'))return new Response(response.body,{status:response.status,headers});
+ const text=await response.text();const banner='<style>html{scroll-padding-top:50px}body{padding-top:48px!important}.topbar{top:48px!important}.sidebar{top:48px!important;max-height:calc(100dvh - 48px)!important}#pb-test-banner{position:fixed;inset:0 0 auto;z-index:2147483647;min-height:48px;box-sizing:border-box;background:#a95108;color:white;font:bold 12px/1.4 system-ui;padding:7px 10px;text-align:center}#pb-test-banner a{color:white;text-decoration:underline;margin-left:12px}</style><div id="pb-test-banner" role="status">TESTOMGEVING · FICTIEVE GEGEVENS · GEEN ECHTE E-MAIL OF PUSH<a href="/test-centre">Supervisor-testcentrum</a></div>';
+ return new Response((/<body[^>]*>/i.test(text)?text.replace(/<body([^>]*)>/i,'<body$1>'+banner):text.replace(/<main/i,banner+'<main')),{status:response.status,headers});
+}
+export default {
+ async fetch(request,env,ctx){
+  if(!testEnvironmentAllowed(request,env))return new Response('Testomgeving niet correct geïsoleerd',{status:503});
+  if(!env.LOGIN_PIN||!env.SESSION_SECRET)return new Response('Afzonderlijke testsecrets vereist',{status:503});
+  const safe=isolatedEnv(env);const path=new URL(request.url).pathname;
+  try{return await mark(path==='/test-centre'?await centre(request,safe,ctx):await app.fetch(request,safe,ctx));}
+  catch(e){console.error('Testomgeving fout',e.name,e.message);return mark(testPage('<p>Testcentrumfout. Controleer het testlogboek.</p>',500));}
+ },
+ async scheduled(event,env,ctx){if(!env.DB||env.STAGING_MODE!=='isolated'||env.TEST_DATABASE_ID!==TEST_ID)return;return app.scheduled(event,isolatedEnv(env),ctx);}
 };
