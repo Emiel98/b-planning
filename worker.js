@@ -1073,6 +1073,21 @@ export default {async fetch(request,env,ctx){
    return Response.redirect(url.origin+'/',303);
   }
   if(!role)return path.startsWith('/api/')?respond({error:'Niet ingelogd.'},401):Response.redirect(url.origin+'/login'+(path==='/'&&request.method==='GET'?'?launch=1':''),302);
+  if(role==='admin'){
+   const db=env.DB,now=Date.now();
+   await db.prepare('CREATE TABLE IF NOT EXISTS pb_admin_activity (nonce TEXT PRIMARY KEY, last_seen INTEGER NOT NULL)').run();
+   const activity=await db.prepare('SELECT last_seen FROM pb_admin_activity WHERE nonce=?').bind(identity.nonce).first();
+   if(activity&&now-Number(activity.last_seen)>=900000){
+    await db.batch([db.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(identity.nonce),db.prepare('DELETE FROM pb_admin_activity WHERE nonce=?').bind(identity.nonce)]);
+    const response=path.startsWith('/api/')?respond({error:'Sessie verlopen wegens inactiviteit. Log opnieuw in.'},401):new Response(null,{status:303,headers:{Location:url.origin+'/login'}});
+    response.headers.append('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+    return response;
+   }
+   if(!activity||request.method!=='GET'||!path.startsWith('/api/')){
+    await db.prepare('INSERT INTO pb_admin_activity(nonce,last_seen) VALUES(?,?) ON CONFLICT(nonce) DO UPDATE SET last_seen=MAX(last_seen,excluded.last_seen)').bind(identity.nonce,now).run();
+   }
+  }
+
   if(path==='/api/report-validation'&&request.method==='POST'){if(role!=='admin'||!csrfOK(request,url))return respond({error:'Geen toegang'},403);const b=await parseBody(request);if(!Array.isArray(b.dates)||!b.dates.length||b.dates.length>366||b.dates.some(d=>typeof d!=='string'||scheduledServer(d)<0))return respond({error:'Ongeldige selectie'},400);const {state}=await getBootstrap(env.DB);const issues=pbValidateReport(state,[...new Set(b.dates)].sort());return respond({ok:!issues.length,issues});}
   if(path==='/report-mail'||path.startsWith('/report-mail/'))return pbMailRoute(request,env,url,identity);
   if(path==='/account'&&request.method==='GET')return accountPage(env.DB,identity);
