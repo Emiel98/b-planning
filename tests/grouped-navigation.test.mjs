@@ -8,7 +8,7 @@ function setup(){
  const panels={}, calls=[];
  const ctx=vm.createContext({icon:()=>'',USER_ROLE:'admin',pbCanOpen:()=>true,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
  const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
- const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){'));
+ const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){',html.indexOf('const pbNavGroups=')));
  const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
  const click=html.slice(html.indexOf("const go=e.target.closest('[data-go]')"),html.indexOf('const vd='));
  vm.runInContext(nav+grouped+navigate+';globalThis.click=()=>{'+click+'};',ctx);

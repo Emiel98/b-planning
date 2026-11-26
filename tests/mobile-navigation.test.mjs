@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const h=JSON.parse(s.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
-const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){'));
+const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){',h.indexOf('function pbMobileItems(')));
 test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
  const c=vm.createContext({icon:()=>'',pbCanOpen:()=>true});vm.runInContext(code,c);
  const admin=vm.runInContext("pbMobileNavigation('admin','controle')",c);

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8'),a=s.indexOf('function pbViewerSessions('),b=s.indexOf('async function getBootstrap(',a);const project=vm.runInNewContext(s.slice(a,b)+';pbViewerSessions;');
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8'),a=s.indexOf('function pbViewerSessions('),b=s.indexOf('async function getBootstrap(',a);const project=vm.runInNewContext(s.slice(a,b)+';pbViewerSessions;',{pbStaffOn:p=>p?.active!==false});
 const session=rows=>({night:{date:'2026-11-24',shift:2,note:'Privé',rows}});
 test('Volledige ziekte wordt niet als aanwezig geteld; eigen ziekuren zijn zichtbaar',()=>{
  const before=session([{name:'Thijs',attendance:8,task:'Leiding',hours:8,absenceType:'ziek',absenceHours:8},{name:'Emiel',attendance:8,task:'Leiding',hours:8}]);

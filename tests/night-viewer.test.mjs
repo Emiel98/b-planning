@@ -13,7 +13,7 @@ test('Medewerkersscherm volgt lopende nachtdienst, handmatige datum blijft bewer
  ctx.override=true;ctx.selectedDate='2026-11-26';vm.runInContext('renderViewer()',ctx);assert(app.innerHTML.includes('2026-11-26'));
 });
 test('Instellingen voor medewerkers toont uitsluitend persoonlijke meldingen',()=>{
- const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}};const ctx=vm.createContext({app,document:{querySelector:k=>nodes[k]},USER_ROLE:'viewer',icon:()=>'',pagehead:()=>'',footer:()=>''});vm.runInContext(segment('function pbNotificationSettingsCard(', 'function renderSettings('),ctx);vm.runInContext('pbViewerSettings()',ctx);
+ const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}};const ctx=vm.createContext({app,document:{querySelector:k=>nodes[k]},USER_ROLE:'viewer',pbMay:()=>false,icon:()=>'',pagehead:()=>'',footer:()=>''});vm.runInContext(segment('function pbNotificationSettingsCard(', 'function renderSettings('),ctx);vm.runInContext('pbViewerSettings()',ctx);
  assert(app.innerHTML.includes('/notifications'));assert(!app.innerHTML.includes('/accounts'));assert(!app.innerHTML.includes('/backups'));assert(!app.innerHTML.includes('/notifications/manage'));assert(!nodes['#nav'].innerHTML.includes('Instellingen'));assert(!nodes['#nav'].innerHTML.includes('/notifications'));
 });
 
