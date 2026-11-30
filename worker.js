@@ -623,6 +623,7 @@ async function pbExternalOvertimeRoute(request,env,url,identity,permit,role){
   if(!person||!person.name)return {error:'Selecteer een bestaande operator.'};
   const date=String(body.date||''),team=String(body.team||''),start=String(body.start||''),end=String(body.end||''),pause=Number(body.pauseMinutes||0),notes=String(body.notes||'').trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)return {error:'Ongeldige datum.'};
+  if(!pbStaffOn(person,date))return {error:'Deze medewerker was op de gekozen datum niet actief.'};
   if(!['A','B','C','D','E'].includes(team))return {error:'Kies ploeg A, B, C, D of E.'};
   if(!Number.isInteger(pause)||pause<0||pause>1440)return {error:'Pauze moet een geheel aantal minuten zijn.'};
   if(notes.length>1000)return {error:'Opmerkingen mogen maximaal 1000 tekens bevatten.'};
