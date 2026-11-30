@@ -417,7 +417,7 @@ async function pbInitRoleRights(db){
   await db.batch(batch);
  }
  await db.batch(PB_STAFF_ROLES.map(role=>db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,?)').bind(role,'vakantie.bewerken',role==='supervisor'?1:0)));
-  await db.batch(PB_STAFF_ROLES.map(role=>db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,?)').bind(role,'dienst.heropenen',role==='supervisor'?1:0)));\n await db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,1)').bind('supervisor','extern_overwerk.beheren').run();
+  await db.batch(PB_STAFF_ROLES.map(role=>db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,?)').bind(role,'dienst.heropenen',role==='supervisor'?1:0)));\n await db.prepare('UPDATE pb_role_rights SET enabled=0 WHERE permission='dienst.afsluiten'').run();\n await db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,1)').bind('supervisor','extern_overwerk.beheren').run();
  await db.batch(PB_STAFF_ROLES.map(role=>db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,?)').bind(role,'extern_overwerk.eigen_bekijken',role==='supervisor'||role==='operator'?1:0)));
 }
 async function pbMigrateSplitRights(db){for(const [key,label,parent] of PB_SPLIT_RIGHTS)await db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) SELECT role,?,enabled FROM pb_role_rights WHERE permission=?').bind(key,parent).run();}
@@ -1241,7 +1241,7 @@ export default {async fetch(request,env,ctx){
   }
   await initDb(env.DB);const identity=await tokenSession(request,env);if(identity?.deviceId)await pbTouchDeviceMetadata(env.DB,identity.deviceId,request);const rights=identity?await pbCurrentRights(env.DB,identity):new Set();const permit=key=>rights.has(key);
   // Bereken toegang opnieuw bij elk verzoek, ook tijdens lopende sessies.
-  const advanced=['vakantie.bewerken','dienst.bewerken','dienst.afsluiten','rooster.bewerken','controle.bekijken','uren.bekijken','rapportages.bekijken','rapportages.genereren','operators.bekijken','operators.beheren','werkzaamheden.beheren','instellingen.bekijken','instellingen.bewerken','meldingen.versturen','audit.bekijken','backups.beheren','extern_overwerk.beheren'];
+  const advanced=['vakantie.bewerken','dienst.bewerken','rooster.bewerken','controle.bekijken','uren.bekijken','rapportages.bekijken','rapportages.genereren','operators.bekijken','operators.beheren','werkzaamheden.beheren','instellingen.bekijken','instellingen.bewerken','meldingen.versturen','audit.bekijken','backups.beheren','extern_overwerk.beheren','dienst.heropenen'];
   const role=!identity?null:identity.userId&&identity.staffRole==='operator'?'viewer':!identity.userId||[...advanced,...PB_SPLIT_RIGHTS.map(x=>x[0])].some(x=>rights.has(x))?'admin':'viewer';if(identity)identity.role=role;
   if(identity?.needsDevice){
    if(path==='/'&&request.method==='GET'){
