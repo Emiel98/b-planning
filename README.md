@@ -134,3 +134,18 @@ Recent verstuurde handmatige meldingen zijn voor beheerders terug te zien met ti
 ## Windows-pc: meldingen zonder geopend tabblad
 
 De bestaande Web Push-serviceworker (`/sw.js`) toont meldingen ook wanneer het tabblad van Ploeg B gesloten is, zolang de pushdienst en browser op de pc op de achtergrond actief kunnen zijn. Op Windows is Microsoft Edge met ingeschakelde achtergrondapps een geschikte optie. De gebruiker moet de pc/browserinstallatie eerst apart activeren met een apparaatcode en push toestaan op `/notifications`; de registratie is per browserprofiel, niet per fysieke pc. In Edge kan `edge://settings/system` helpen bij het inschakelen van achtergrondprocessen. Windows-meldingen moeten tevens ingeschakeld zijn. De pagina Mijn meldingen bevat een uitklapbare handleiding. Een volledig uitgeschakelde pc, geblokkeerde meldingen of gestopte browserprocessen kunnen geen onmiddellijke browserpush tonen. De oorspronkelijke algemene `LOGIN_PIN` maakt geen persoonlijk medewerkersaccount en kan daarom momenteel niet zelf push ontvangen; gebruik een persoonlijk account. Pushbezorging hangt nog steeds af van VAPID en een geldige serverregistratie; test via de testknop en daarna met gesloten tabblad.
+
+
+## Extern overwerk
+
+De functie **Extern overwerk** staat in de groep *Uren & overzichten* en is standaard beschikbaar voor de rol Supervisor. De bevoegdheid `extern_overwerk.beheren` kan via Rollen & rechten aan een andere beheerdersrol worden toegekend. Operators krijgen geen beheer-API-toegang.
+
+- Registreer medewerker, datum, andere ploeg (A t/m E), begin- en eindtijd, pauze in minuten en opmerkingen.
+- De server berekent netto minuten. Een eindtijd vóór de begintijd wordt als een dienst over middernacht verwerkt.
+- Registraties staan in een aparte D1-tabel `pb_external_overtime` en worden niet bij reguliere Ploeg B-uren opgeteld.
+- Maandelijkse operatoruren, maand- en management-PDF's, automatische rapport-PDF's, CSV en Excel tonen extern overwerk afzonderlijk.
+- Het persoonlijke jaaroverzicht telt externe uren apart op.
+- D1-herstelpunten, R2-back-ups en JSON-back-ups nemen externe registraties mee. Een oude back-up zonder deze gegevens laat bestaande externe registraties ongemoeid.
+- De functie gebruikt de bestaande D1-binding `DB`; er wordt geen nieuwe database aangemaakt.
+
+Controleer na een geslaagde deployment met een Supervisor-account: maak een normale registratie en een nachtdienst (bijvoorbeeld 22:00–06:00), wijzig en verwijder een testregistratie, en controleer de maandrapportage, CSV/Excel en een herstelpunt. Test herstel bij voorkeur in een aparte testomgeving.

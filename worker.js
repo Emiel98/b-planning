@@ -572,7 +572,7 @@ async function pbManualNotificationPage(db,notice=''){
  return screen('Melding versturen',style+(notice?'<div class="pb-send-result">'+htmlEsc(notice)+'</div>':'')+form+'<h2>Recent verstuurd</h2>'+history+js,'admin','notifications');
 }
 async function pbSnapshot(db,env,origin='Automatisch'){
- const id=crypto.randomUUID(),items=(await db.prepare('SELECT key,value,version FROM planner_data ORDER BY key').all()).results;const external=(await db.prepare('SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name').all()).results;items.push({key:'externalOvertime',value:JSON.stringify(external),version:1});
+ await initDb(db);const id=crypto.randomUUID(),items=(await db.prepare('SELECT key,value,version FROM planner_data ORDER BY key').all()).results;const external=(await db.prepare('SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name').all()).results;items.push({key:'externalOvertime',value:JSON.stringify(external),version:1});
  await db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,Date.now(),origin).run();
  try{
   for(let n=0;n<items.length;n+=30)await db.batch(items.slice(n,n+30).map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version)));
@@ -605,7 +605,7 @@ function pbExternalOvertimeMinutes(start,end,pause){
  return duration-pause;
 }
 async function pbExternalOvertimeRoute(request,env,url,identity,permit,role){
- const db=env.DB;
+ const db=env.DB;await initDb(db);
  if(role!=='admin'||!permit('extern_overwerk.beheren'))return respond({error:'Geen rechten voor extern overwerk.'},403);
  if(request.method!=='GET'&&!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
  if(request.method==='GET'){
@@ -613,7 +613,7 @@ async function pbExternalOvertimeRoute(request,env,url,identity,permit,role){
   if(month&&!/^\d{4}-\d{2}$/.test(month))return respond({error:'Ongeldige maand.'},400);
   const endMonth=month?(()=>{const [y,m]=month.split('-').map(Number);return m===12?(y+1)+'-01-01':y+'-'+String(m+1).padStart(2,'0')+'-01';})():'';
   const query='SELECT id,person_id,employee_name,work_date,other_team,start_time,end_time,break_minutes,net_minutes,notes,created_at,updated_at FROM pb_external_overtime '+(month?'WHERE work_date>=? AND work_date<? ':'')+'ORDER BY work_date DESC,start_time DESC,employee_name';
-  const rows=(await db.prepare(query).bind(...(month?[month+'-01',endMonth]:[])).all()).results;
+  const statement=db.prepare(query);const rows=(month?await statement.bind(month+'-01',endMonth).all():await statement.all()).results;
   return respond({records:rows});
  }
  const people=await staffPeople(db);
@@ -653,7 +653,7 @@ async function pbExternalOvertimeRoute(request,env,url,identity,permit,role){
 }
 
 async function pbYearData(db,identity,year){
- if(!identity.userId)return null;
+ await initDb(db);if(!identity.userId)return null;
  const user=await db.prepare('SELECT person_id FROM user_accounts WHERE id=? AND active=1').bind(identity.userId).first();
  const people=await staffPeople(db),person=people.find(p=>p.id===user?.person_id&&pbStaffOn(p));if(!person)return null;
  const sessions=(await db.prepare('SELECT value FROM planner_data WHERE key>=? AND key<?').bind('session/'+year+'-','session/'+(year+1)+'-').all()).results;
