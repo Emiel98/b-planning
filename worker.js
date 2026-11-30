@@ -1275,7 +1275,7 @@ export default {async fetch(request,env,ctx){
   if(path==='/api/report-validation'&&request.method==='POST'){if(!permit('rapportages.genereren')||!csrfOK(request,url))return respond({error:'Geen toegang'},403);const b=await parseBody(request);if(!Array.isArray(b.dates)||!b.dates.length||b.dates.length>366||b.dates.some(d=>typeof d!=='string'||scheduledServer(d)<0))return respond({error:'Ongeldige selectie'},400);const {state}=await getBootstrap(env.DB);const issues=pbValidateReport(state,[...new Set(b.dates)].sort());return respond({ok:!issues.length,issues});}
   if(path==='/report-mail'||path.startsWith('/report-mail/')){if(!permit('rapportages.mail'))return respond({error:'Geen toegang.'},403);return pbMailRoute(request,env,url,identity);}
   if(path==='/shift-lock'){
-   if(!permit('dienst.afsluiten'))return respond({error:'Alleen supervisor.'},403);
+   if(!permit('dienst.heropenen')||!(identity?.staffRole==='supervisor'||identity?.staffRole==='owner'))return respond({error:'Alleen de Supervisor mag een dienst heropenen.'},403);
    await pbShiftLocks(env.DB);
    const date=url.searchParams.get('date')||'', shift=Number(url.searchParams.get('shift'));
    if(scheduledServer(date)<0||!url.searchParams.has('shift')||![0,1,2,3].includes(shift))return respond({error:'Ongeldige dienst.'},400);
@@ -1283,18 +1283,20 @@ export default {async fetch(request,env,ctx){
    const locked=await env.DB.prepare('SELECT * FROM pb_shift_locks WHERE key=?').bind(key).first();
    if(request.method==='POST'){
     if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
-    const f=await request.formData(), action=f.get('action');if(action==='open')return respond({error:'Een definitief afgesloten dienst kan niet worden heropend.'},403);
-    if(action==='close'&&!permit('dienst.afsluiten'))return respond({error:'Geen afsluitrechten.'},403);
-    if(action==='close'&&!locked){
-     const actor=String(identity?.name||'Supervisor').slice(0,100);
-     const result=await env.DB.prepare('INSERT OR IGNORE INTO pb_shift_locks(key,closed_at,actor) SELECT key,?,? FROM planner_data WHERE key=?').bind(Date.now(),actor,key).run();
-     if(!result.meta.changes)return respond({error:'Sla de dienst eerst op of vernieuw de pagina.'},409);
-     await pbLog(env.DB,identity,'Dienst definitief afgesloten',key);
-    }else {const error=action==='close'&&locked?'Deze dienst is al afgesloten.':'Ongeldige actie.';if(request.headers.get('Accept')==='application/json')return respond({error},400);return screen('Dienst niet gewijzigd','<p>'+htmlEsc(error)+'</p><p><a href="'+htmlEsc(url.pathname+url.search)+'">Terug naar dienst</a></p>');}
-    if(request.headers.get('Accept')==='application/json'){const locks=await env.DB.prepare('SELECT key,closed_at,actor FROM pb_shift_locks').all();const row=await env.DB.prepare('SELECT version FROM planner_data WHERE key=?').bind(key).first();return respond({shiftLocks:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.closed_at])),shiftLockActors:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.actor])),version:row?.version});}
-    return new Response(null,{status:303,headers:{Location:url.pathname+url.search}});
+    const f=await request.formData(),action=String(f.get('action')||''),reason=String(f.get('reason')||'').trim();
+    if(action!=='open')return respond({error:'Dienst afsluiten is hier niet toegestaan.'},403);
+    if(reason.length<3||reason.length>500)return respond({error:'Geef een reden van 3 tot 500 tekens op.'},400);
+    if(!locked)return respond({error:'Deze dienst is niet afgesloten.'},409);
+    await env.DB.prepare('DELETE FROM pb_shift_locks WHERE key=?').bind(key).run();
+    await pbLog(env.DB,identity,'Dienst heropend: '+reason,key);
+    if(request.headers.get('Accept')==='application/json'){
+     const locks=await env.DB.prepare('SELECT key,closed_at,actor FROM pb_shift_locks').all();
+     const row=await env.DB.prepare('SELECT version FROM planner_data WHERE key=?').bind(key).first();
+     return respond({shiftLocks:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.closed_at])),shiftLockActors:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.actor])),version:row?.version});
+    }
+    return new Response(null,{status:303,headers:{Location:'/?view=controle'}});
    }
-   return new Response(null,{status:303,headers:{Location:'/?view=dienst'}});
+   return new Response(null,{status:303,headers:{Location:'/?view=controle'}});
   }
   if(path==='/account'&&request.method==='GET')return accountPage(env.DB,identity);
   if(path==='/account/change'&&request.method==='POST'){
