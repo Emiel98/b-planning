@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
 const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const h=JSON.parse(s.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 test('Medewerker kan Instellingen via de echte menuklik openen',()=>{
- const start=h.indexOf("const go=e.target.closest('[data-go]')"),end=h.indexOf('const vd=',start);const handler='(()=>{'+h.slice(start,end)+'})()';
+ const start=h.indexOf("const go=e.target.closest('[data-go]')"),end=h.indexOf('const vd=',start);const handler='(async()=>{'+h.slice(start,end)+'})()';
  for(const target of ['instellingen','rooster','viewer','medewerkers']){
   const ctx=vm.createContext({e:{target:{closest:()=>({dataset:{go:target}})}},USER_ROLE:'viewer',view:'viewer',pbCloseSidebar(){},render(){},window:{scrollTo(){}},navigate(){throw Error('Viewer mag niet in beheerdersnavigatie terechtkomen');}});
   vm.runInContext(handler,ctx);assert.equal(ctx.view,target==='medewerkers'?'viewer':target);
@@ -15,7 +15,7 @@ test('Profielmenu toont Instellingen en directe Meldingen voor beide rollen',()=
 });
 
 test('Instellingen staat niet in linkermenu maar blijft via profiel bereikbaar',()=>{
- const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>''});
+ const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>true});
  assert(!nav('viewer').includes('Instellingen'));
  assert(h.includes("pbAdminNavigation(view)"));
  assert(h.includes("nav.filter(([key])=>key!=='instellingen').map"));
