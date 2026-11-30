@@ -248,3 +248,15 @@ test('Windows-achtergrondmeldingen zijn uitgelegd zonder nieuwe browserbeperking
  assert.ok(source.includes('self.registration.showNotification'));
 });
 
+
+test('Gekoppelde apparaten tonen technische gegevens en hebben een bewerkbare naam',()=>{
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_device_metadata'));
+ assert.ok(source.includes('function pbParseDeviceInfo'));
+ assert.ok(source.includes('async function pbTouchDeviceMetadata'));
+ assert.ok(source.includes('m.custom_name,m.device_name,m.device_type,m.os,m.browser,m.last_seen_at'));
+ assert.ok(source.includes('name="device_name"'));
+ assert.ok(source.includes("String(f.get('action')||'')==='rename'"));
+ assert.ok(source.includes('Apparaatnaam gewijzigd naar'));
+ assert.ok(source.includes('Apparaat nog niet geïdentificeerd'));
+ assert.ok(source.includes('Dit is het huidige apparaat'));
+});
