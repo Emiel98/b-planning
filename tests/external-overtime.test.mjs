@@ -17,4 +17,6 @@ test('Extern overwerk gebruikt aparte D1-tabel en beveiligde CRUD-route',()=>{
  assert.ok(source.includes("path==='/api/external-overtime'||path.startsWith('/api/external-overtime/')"));
  assert.ok(source.includes("permit('extern_overwerk.beheren')"));
  assert.ok(source.includes('net_minutes'));
+ assert.ok(source.includes("key:'externalOvertime'"));
+ assert.ok(source.includes("val.externalOvertime===undefined?null:val.externalOvertime"));
 });
