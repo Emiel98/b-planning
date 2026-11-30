@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+const reportSource=readFileSync(new URL('../report-renderer.js',import.meta.url),'utf8');
 test('Extern overwerk berekent pauze en nachtdienst los van Ploeg B',()=>{
  const match=source.match(/function pbExternalOvertimeMinutes\(start,end,pause\)\{[\s\S]*?\n\}/);
  assert.ok(match,'berekeningsfunctie aanwezig');
@@ -26,7 +27,7 @@ test('Extern overwerkbeheerrechten activeren de beheerroute voor toegekende roll
  assert.ok(source.includes("role!=='admin'||!permit('extern_overwerk.beheren')"),'server controleert beheerrecht bij iedere API-aanvraag');
 });
 test('Operators zien uitsluitend eigen extern-overwerkregistraties met de aparte kijkbevoegdheid',()=>{
- assert.ok(source.includes("['extern_overwerk.eigen_bekijken','Eigen extern overwerk bekijken']"));
+ assert.ok(source.includes('["extern_overwerk.eigen_bekijken","Eigen extern overwerk bekijken"]'));
  assert.ok(source.includes("'operator':['dienst.bekijken','rooster.bekijken','extern_overwerk.eigen_bekijken']"));
  assert.ok(source.includes("externalOvertime:permit('extern_overwerk.eigen_bekijken')?external.filter(x=>x.person_id===account?.person_id):[]"));
  assert.ok(source.includes("pbMay('extern_overwerk.eigen_bekijken')?[['extern-overwerk','Mijn extern overwerk','clock']]"));
@@ -39,14 +40,14 @@ test('Extern overwerk heeft zelfstandige CSV-, Excel- en PDF-export',()=>{
  assert.ok(source.includes("data-action=\\\"ext-pdf\\\""));
  assert.ok(source.includes("if(a==='ext-csv')"));
  assert.ok(source.includes("if(a==='ext-xlsx')"));
- assert.ok(source.includes("if(a==='ext-pdf'){startReportPrint('extern-overwerk')"));
+ assert.ok(source.includes("if(a==='ext-pdf'){pbChoosePrintOrientation('extern-overwerk'"));
  assert.ok(source.includes("if(type==='extern-overwerk')"));
 });
 test('Extern overwerk is opgenomen in urenrapportage en automatische managementrapporten',()=>{
  assert.ok(source.includes("cols=['attendance','process','overtime','externalOvertime','leave'"));
  assert.ok(source.includes("['Extern overwerk',hours(totals[3])+' u']"));
- assert.ok(source.includes("'Extern overwerk',Number(r.net_minutes||0)/60"));
- assert.ok(source.includes("['Netto extern gewerkt',h(externalOvertime.filter"));
+ assert.ok(source.includes("r.work_date,'Extern overwerk',r.employee_name"));
+ assert.ok(reportSource.includes("['Extern overwerk',h(externalOvertime.filter"));
 });
 test('Extern overwerk wordt meegenomen in herstelpunten en terugzetdata',()=>{
  assert.ok(source.includes("SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name"));
