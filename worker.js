@@ -180,6 +180,22 @@ async function pbCreateDevice(db,env,userId){
  await db.prepare('INSERT INTO pb_devices(id,user_id,token_hash,created_at) VALUES(?,?,?,?)').bind(id,userId,await pbDeviceHash(credential,env),Date.now()).run();
  return {id,userId,credential};
 }
+function pbParseDeviceInfo(userAgent=''){
+ const ua=String(userAgent||'').slice(0,1000),low=ua.toLowerCase();
+ const browser=low.includes('edg/')?'Microsoft Edge':low.includes('opr/')||low.includes('opera')?'Opera':low.includes('firefox/')?'Mozilla Firefox':low.includes('chrome/')&&!low.includes('edg/')?'Google Chrome':low.includes('safari/')&&!low.includes('chrome/')?'Safari':'Onbekende browser';
+ const os=low.includes('android')?'Android':low.includes('iphone')||low.includes('ipad')||low.includes('ipod')?'iOS':low.includes('windows')?'Windows':low.includes('mac os')||low.includes('macintosh')?'macOS':low.includes('linux')?'Linux':'Onbekend besturingssysteem';
+ const type=/ipad|tablet/.test(low)?'Tablet':/mobile|iphone|ipod|android/.test(low)?'Smartphone':'Computer';
+ let model='';
+ const samsung=ua.match(/\\b(SM-[A-Z0-9]+)\\b/i),pixel=ua.match(/\\b(Pixel [A-Za-z0-9 ]+?)(?: Build|\\))/i);
+ if(samsung)model='Samsung '+samsung[1].toUpperCase();else if(pixel)model=pixel[1].trim();else if(/iphone/.test(low))model='iPhone';else if(/ipad/.test(low))model='iPad';else if(/macintosh/.test(low))model='Mac';else if(/windows/.test(low))model='Windows-pc';
+ return {device_name:model||({Smartphone:'Smartphone',Tablet:'Tablet',Computer:'Computer'}[type]),device_type:type,os,browser,user_agent:ua};
+}
+async function pbTouchDeviceMetadata(db,deviceId,request){
+ const info=pbParseDeviceInfo(request.headers.get('User-Agent')||'');
+ await db.prepare(`INSERT INTO pb_device_metadata(device_id,device_name,device_type,os,browser,user_agent,last_seen_at) VALUES(?,?,?,?,?,?,?)
+ ON CONFLICT(device_id) DO UPDATE SET device_name=CASE WHEN pb_device_metadata.custom_name IS NULL OR pb_device_metadata.custom_name='' THEN excluded.device_name ELSE pb_device_metadata.device_name END,device_type=excluded.device_type,os=excluded.os,browser=excluded.browser,user_agent=excluded.user_agent,last_seen_at=excluded.last_seen_at`)
+ .bind(deviceId,info.device_name,info.device_type,info.os,info.browser,info.user_agent,Date.now()).run();
+}
 async function pbRevokeDevice(db,id){
  await db.batch([
   db.prepare('DELETE FROM active_sessions WHERE nonce IN (SELECT nonce FROM pb_session_devices WHERE device_id=?)').bind(id),
@@ -614,6 +630,7 @@ async function initDb(db){
   db.prepare('CREATE TABLE IF NOT EXISTS pb_backup_values (id TEXT,key TEXT,value TEXT,version INTEGER,PRIMARY KEY(id,key))'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_push_subscriptions (endpoint TEXT PRIMARY KEY,user_id TEXT NOT NULL,p256dh TEXT NOT NULL,auth TEXT NOT NULL,created_at INTEGER NOT NULL,last_success_at INTEGER)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_devices (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT NOT NULL,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_device_metadata (device_id TEXT PRIMARY KEY,custom_name TEXT,device_name TEXT,device_type TEXT,os TEXT,browser TEXT,user_agent TEXT,last_seen_at INTEGER,FOREIGN KEY(device_id) REFERENCES pb_devices(id))'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_device_codes (lookup TEXT PRIMARY KEY,user_id TEXT NOT NULL,salt TEXT NOT NULL,hash TEXT NOT NULL,expires_at INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_session_devices (nonce TEXT PRIMARY KEY,device_id TEXT NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS pb_push_test_throttle (device_id TEXT PRIMARY KEY,last_at INTEGER NOT NULL)'),
@@ -1063,6 +1080,7 @@ export default {async fetch(request,env,ctx){
    await env.DB.prepare('DELETE FROM auth_activation_attempts WHERE ip=?').bind(ip).run();
    await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),u.id).run();
    const dev=await pbCreateDevice(env.DB,env,u.id);
+   await pbTouchDeviceMetadata(env.DB,dev.id,request);
    return pbIssuePairedSession(env.DB,env,u,url.origin,dev);
   }
 
@@ -1091,6 +1109,7 @@ export default {async fetch(request,env,ctx){
    const consumed=await env.DB.prepare('DELETE FROM pb_device_codes WHERE lookup=? AND expires_at>?').bind(lookup,now).run();
    if(!consumed.meta.changes)return pbUnpairScreen('Apparaatcode al gebruikt.');
    const device=await pbCreateDevice(env.DB,env,row.user_id);
+   await pbTouchDeviceMetadata(env.DB,device.id,request);
    await env.DB.prepare('DELETE FROM auth_activation_attempts WHERE ip=?').bind(ip).run();
    await pbLog(env.DB,{name:row.name},'Apparaat gekoppeld',row.name);
    return pbIssuePairedSession(env.DB,env,row,url.origin,device);
@@ -1117,7 +1136,7 @@ export default {async fetch(request,env,ctx){
    const response=new Response(null,{status:302,headers:{Location:url.origin+'/login'+(url.searchParams.has('locked')?'?locked=1':'?signedout=1')}});
    response.headers.set('Set-Cookie','pb_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return response;
   }
-  await initDb(env.DB);const identity=await tokenSession(request,env);const rights=identity?await pbCurrentRights(env.DB,identity):new Set();const permit=key=>rights.has(key);
+  await initDb(env.DB);const identity=await tokenSession(request,env);if(identity?.deviceId)await pbTouchDeviceMetadata(env.DB,identity.deviceId,request);const rights=identity?await pbCurrentRights(env.DB,identity):new Set();const permit=key=>rights.has(key);
   // Bereken toegang opnieuw bij elk verzoek, ook tijdens lopende sessies.
   const advanced=['vakantie.bewerken','dienst.bewerken','dienst.afsluiten','dienst.heropenen','rooster.bewerken','controle.bekijken','uren.bekijken','rapportages.bekijken','rapportages.genereren','operators.bekijken','operators.beheren','werkzaamheden.beheren','instellingen.bekijken','instellingen.bewerken','meldingen.versturen','audit.bekijken','backups.beheren'];
   const role=!identity?null:identity.userId&&identity.staffRole==='operator'?'viewer':!identity.userId||[...advanced,...PB_SPLIT_RIGHTS.map(x=>x[0])].some(x=>rights.has(x))?'admin':'viewer';if(identity)identity.role=role;
@@ -1208,6 +1227,15 @@ export default {async fetch(request,env,ctx){
      return Response.redirect(url.origin+'/security?section=idle',303);
     }
     if(!/^[a-f0-9-]{36}$/i.test(id))return respond({error:'Ongeldige selectie.'},400);
+    if(path==='/security/device'&&String(f.get('action')||'')==='rename'){
+     const deviceName=String(f.get('device_name')||'').trim();
+     if(deviceName.length<2||deviceName.length>60)return respond({error:'De apparaatnaam moet 2 tot 60 tekens bevatten.'},400);
+     const owned=await db.prepare('SELECT id FROM pb_devices WHERE id=? AND revoked_at IS NULL').bind(id).first();
+     if(!owned)return respond({error:'Apparaat niet gevonden.'},404);
+     await db.prepare('INSERT INTO pb_device_metadata(device_id,custom_name,last_seen_at) VALUES(?,?,?) ON CONFLICT(device_id) DO UPDATE SET custom_name=excluded.custom_name').bind(id,deviceName,Date.now()).run();
+     await db.prepare('INSERT INTO pb_security_events(id,ts,actor,action) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),identity.name||'Supervisor','Apparaatnaam gewijzigd naar '+deviceName).run();
+     return Response.redirect(url.origin+'/security?section=devices',303);
+    }
     let action='';
     if(path==='/security/session'&&id!==identity.nonce){
      const hit=await db.prepare('SELECT nonce FROM active_sessions WHERE nonce=?').bind(id).first();
@@ -1228,7 +1256,7 @@ export default {async fetch(request,env,ctx){
    const now=Date.now(),all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
    const [accounts,devices,sessions,codes,attempts,backups,events]=await Promise.all([
     all('SELECT name,role,active FROM user_accounts ORDER BY name'),
-    all('SELECT d.id,d.created_at,u.name FROM pb_devices d JOIN user_accounts u ON u.id=d.user_id WHERE d.revoked_at IS NULL ORDER BY d.created_at DESC'),
+    all('SELECT d.id,d.created_at,u.name,m.custom_name,m.device_name,m.device_type,m.os,m.browser,m.last_seen_at FROM pb_devices d JOIN user_accounts u ON u.id=d.user_id LEFT JOIN pb_device_metadata m ON m.device_id=d.id WHERE d.revoked_at IS NULL ORDER BY d.created_at DESC'),
     all("SELECT a.nonce,a.expires,COALESCE(u.name,'Oorspronkelijke supervisor') AS name FROM active_sessions a LEFT JOIN session_users su ON su.nonce=a.nonce LEFT JOIN user_accounts u ON u.id=su.user_id WHERE a.expires>? ORDER BY a.expires DESC",now),
     all('SELECT u.id,u.name,COUNT(*) AS amount FROM pb_device_codes d JOIN user_accounts u ON u.id=d.user_id WHERE d.expires_at>? GROUP BY u.id,u.name',now),
     all('SELECT count,since FROM auth_attempts WHERE since>? ORDER BY since DESC',now-900000),
@@ -1244,7 +1272,13 @@ export default {async fetch(request,env,ctx){
 
    const sections=[
     ['accounts','Actieve accounts','Accounts en toegangsrechten beheren','users','<a class="btn" href="/accounts">Accounts beheren</a>'+list(accounts,x=>item(x.name,(x.role==='admin'?'Supervisor':'Operator')+' · '+(x.active?'Actief':'Geblokkeerd')))],
-    ['devices','Gekoppelde apparaten','Apparaten bekijken en intrekken','phone',list(devices,x=>item(x.name,'Gekoppeld op '+date(x.created_at),x.id===identity.deviceId?'<p>Huidig apparaat</p>':act('device',x.id,'Apparaat intrekken')))],
+    ['devices','Gekoppelde apparaten','Apparaatmodel, browser, besturingssysteem en eigen naam bekijken','phone',list(devices,x=>{
+     const deviceName=x.custom_name||x.device_name||'Apparaat nog niet geïdentificeerd';
+     const details=[x.device_type||'Type nog onbekend',x.os||'Besturingssysteem nog onbekend',x.browser||'Browser nog onbekend','Gekoppeld op '+date(x.created_at),'Laatst actief '+(x.last_seen_at?date(x.last_seen_at):'Nog niet geregistreerd')].join(' · ');
+     const rename='<form method="post" action="/security/device" class="device-name-form"><input type="hidden" name="id" value="'+htmlEsc(x.id)+'"><input type="hidden" name="action" value="rename"><label>Apparaatnaam<input name="device_name" value="'+htmlEsc(deviceName)+'" minlength="2" maxlength="60" required></label><button type="submit">Naam opslaan</button></form>';
+     const revoke=x.id===identity.deviceId?'<p>Dit is het huidige apparaat. Trek het in vanaf een andere beheerderssessie.</p>':act('device',x.id,'Apparaat intrekken');
+     return item(x.name,deviceName+' · '+details,rename+revoke);
+    })],
     ['sessions','Actieve sessies','Ingelogde gebruikers beheren','monitor',list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))],
     ['codes','Activatiecodes','Geldigheid en openstaande apparaatcodes','key','<a class="btn" href="/accounts">Activatiecodes beheren</a>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))],
     ['incidents','Beveiligingsincidenten','Mislukte inlogpogingen bekijken','shield',list(attempts,x=>item(x.count+' pogingen',date(x.since)))],
