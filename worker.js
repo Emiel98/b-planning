@@ -182,9 +182,9 @@ async function pbCreateDevice(db,env,userId){
 }
 function pbParseDeviceInfo(userAgent=''){
  const ua=String(userAgent||'').slice(0,1000),low=ua.toLowerCase();
- const browser=low.includes('edg/')?'Microsoft Edge':low.includes('opr/')||low.includes('opera')?'Opera':low.includes('firefox/')?'Mozilla Firefox':low.includes('chrome/')&&!low.includes('edg/')?'Google Chrome':low.includes('safari/')&&!low.includes('chrome/')?'Safari':'Onbekende browser';
+ const browser=low.includes('edg/')?'Microsoft Edge':low.includes('samsungbrowser/')?'Samsung Internet':low.includes('opr/')||low.includes('opera')?'Opera':low.includes('firefox/')?'Mozilla Firefox':low.includes('chrome/')&&!low.includes('edg/')?'Google Chrome':low.includes('safari/')&&!low.includes('chrome/')?'Safari':'Onbekende browser';
  const os=low.includes('android')?'Android':low.includes('iphone')||low.includes('ipad')||low.includes('ipod')?'iOS':low.includes('windows')?'Windows':low.includes('mac os')||low.includes('macintosh')?'macOS':low.includes('linux')?'Linux':'Onbekend besturingssysteem';
- const type=/ipad|tablet/.test(low)?'Tablet':/mobile|iphone|ipod|android/.test(low)?'Smartphone':'Computer';
+ const type=/ipad|tablet/.test(low)||low.includes('macintosh')&&low.includes('mobile/')?'Tablet':/mobile|iphone|ipod|android/.test(low)?'Smartphone':'Computer';
  let model='';
  const samsung=ua.match(/\b(SM-[A-Z0-9]+)\b/i),pixel=ua.match(/\b(Pixel [A-Za-z0-9 ]+?)(?: Build|\))/i);
  if(samsung)model='Samsung '+samsung[1].toUpperCase();else if(pixel)model=pixel[1].trim();else if(/iphone/.test(low))model='iPhone';else if(/ipad/.test(low))model='iPad';else if(/macintosh/.test(low))model='Mac';else if(/windows/.test(low))model='Windows-pc';
