@@ -186,7 +186,7 @@ function pbParseDeviceInfo(userAgent=''){
  const os=low.includes('android')?'Android':low.includes('iphone')||low.includes('ipad')||low.includes('ipod')?'iOS':low.includes('windows')?'Windows':low.includes('mac os')||low.includes('macintosh')?'macOS':low.includes('linux')?'Linux':'Onbekend besturingssysteem';
  const type=/ipad|tablet/.test(low)?'Tablet':/mobile|iphone|ipod|android/.test(low)?'Smartphone':'Computer';
  let model='';
- const samsung=ua.match(/\\b(SM-[A-Z0-9]+)\\b/i),pixel=ua.match(/\\b(Pixel [A-Za-z0-9 ]+?)(?: Build|\\))/i);
+ const samsung=ua.match(/\b(SM-[A-Z0-9]+)\b/i),pixel=ua.match(/\b(Pixel [A-Za-z0-9 ]+?)(?: Build|\))/i);
  if(samsung)model='Samsung '+samsung[1].toUpperCase();else if(pixel)model=pixel[1].trim();else if(/iphone/.test(low))model='iPhone';else if(/ipad/.test(low))model='iPad';else if(/macintosh/.test(low))model='Mac';else if(/windows/.test(low))model='Windows-pc';
  return {device_name:model||({Smartphone:'Smartphone',Tablet:'Tablet',Computer:'Computer'}[type]),device_type:type,os,browser,user_agent:ua};
 }
