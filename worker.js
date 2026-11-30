@@ -1242,7 +1242,7 @@ export default {async fetch(request,env,ctx){
   }
   await initDb(env.DB);const identity=await tokenSession(request,env);if(identity?.deviceId)await pbTouchDeviceMetadata(env.DB,identity.deviceId,request);const rights=identity?await pbCurrentRights(env.DB,identity):new Set();const permit=key=>rights.has(key);
   // Bereken toegang opnieuw bij elk verzoek, ook tijdens lopende sessies.
-  const advanced=['vakantie.bewerken','dienst.bewerken','dienst.afsluiten','dienst.heropenen','rooster.bewerken','controle.bekijken','uren.bekijken','rapportages.bekijken','rapportages.genereren','operators.bekijken','operators.beheren','werkzaamheden.beheren','instellingen.bekijken','instellingen.bewerken','meldingen.versturen','audit.bekijken','backups.beheren','extern_overwerk.beheren'];
+  const advanced=['vakantie.bewerken','dienst.bewerken','dienst.afsluiten','dienst.heropenen_legacy_disabled','rooster.bewerken','controle.bekijken','uren.bekijken','rapportages.bekijken','rapportages.genereren','operators.bekijken','operators.beheren','werkzaamheden.beheren','instellingen.bekijken','instellingen.bewerken','meldingen.versturen','audit.bekijken','backups.beheren','extern_overwerk.beheren'];
   const role=!identity?null:identity.userId&&identity.staffRole==='operator'?'viewer':!identity.userId||[...advanced,...PB_SPLIT_RIGHTS.map(x=>x[0])].some(x=>rights.has(x))?'admin':'viewer';if(identity)identity.role=role;
   if(identity?.needsDevice){
    if(path==='/'&&request.method==='GET'){
