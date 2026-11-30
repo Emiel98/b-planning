@@ -11,7 +11,7 @@ function setup(){
  const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){',html.indexOf('const pbNavGroups=')));
  const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
  const click=html.slice(html.indexOf("const go=e.target.closest('[data-go]')"),html.indexOf('const vd='));
- vm.runInContext(nav+grouped+navigate+';globalThis.click=async()=>{'+click+'};',ctx);
+ vm.runInContext('const PB_MANAGEMENT_PATHS={};'+nav+grouped+navigate+';globalThis.click=async()=>{'+click+'};',ctx);
  return {ctx,panels,calls,run:code=>vm.runInContext(code,ctx)};
 }
 test('Admin groepen openen, onthouden en markeren actieve pagina',()=>{
