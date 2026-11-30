@@ -138,12 +138,12 @@ De bestaande Web Push-serviceworker (`/sw.js`) toont meldingen ook wanneer het t
 
 ## Extern overwerk
 
-De functie **Extern overwerk** staat in de groep *Uren & overzichten* en is standaard beschikbaar voor de rol Supervisor. De bevoegdheid `extern_overwerk.beheren` kan via Rollen & rechten aan een andere beheerdersrol worden toegekend. Operators krijgen geen beheer-API-toegang.
+De functie **Extern overwerk** staat in de groep *Uren & overzichten* en is standaard beschikbaar voor de rol Supervisor. De bevoegdheid `extern_overwerk.beheren` kan via Rollen & rechten ook aan de 2e man of een andere rol worden toegekend. Operators hebben standaard alleen `extern_overwerk.eigen_bekijken`: zij zien uitsluitend hun eigen registraties in het Operatorportaal. Zonder expliciete beheerbevoegdheid krijgen zij geen toegang tot registraties van collega's of de beheer-API.
 
 - Registreer medewerker, datum, andere ploeg (A t/m E), begin- en eindtijd, pauze in minuten en opmerkingen.
 - De server berekent netto minuten. Een eindtijd vóór de begintijd wordt als een dienst over middernacht verwerkt.
 - Registraties staan in een aparte D1-tabel `pb_external_overtime` en worden niet bij reguliere Ploeg B-uren opgeteld.
-- Maandelijkse operatoruren, maand- en management-PDF's, automatische rapport-PDF's, CSV en Excel tonen extern overwerk afzonderlijk.
+- De aparte pagina biedt CSV-, Excel- en PDF-export. Maandelijkse operatoruren, maand- en management-PDF's en automatische rapport-PDF's tonen extern overwerk afzonderlijk; bij dag- en cyclusrapporten worden alleen de geselecteerde datums meegenomen.
 - Het persoonlijke jaaroverzicht telt externe uren apart op.
 - D1-herstelpunten, R2-back-ups en JSON-back-ups nemen externe registraties mee. Een oude back-up zonder deze gegevens laat bestaande externe registraties ongemoeid.
 - De functie gebruikt de bestaande D1-binding `DB`; er wordt geen nieuwe database aangemaakt.
