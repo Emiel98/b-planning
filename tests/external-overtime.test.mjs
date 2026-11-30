@@ -28,7 +28,7 @@ test('Extern overwerkbeheerrechten activeren de beheerroute voor toegekende roll
 });
 test('Operators zien uitsluitend eigen extern-overwerkregistraties met de aparte kijkbevoegdheid',()=>{
  assert.ok(source.includes('["extern_overwerk.eigen_bekijken","Eigen extern overwerk bekijken"]'));
- assert.ok(source.includes("'operator':['dienst.bekijken','rooster.bekijken','extern_overwerk.eigen_bekijken']"));
+ assert.ok(source.includes('"operator":["dienst.bekijken","rooster.bekijken","extern_overwerk.eigen_bekijken"]'));
  assert.ok(source.includes("externalOvertime:permit('extern_overwerk.eigen_bekijken')?external.filter(x=>x.person_id===account?.person_id):[]"));
  assert.ok(source.includes("pbMay('extern_overwerk.eigen_bekijken')?[['extern-overwerk','Mijn extern overwerk','clock']]"));
  assert.ok(source.includes("view==='extern-overwerk'&&pbMay('extern_overwerk.eigen_bekijken')"));
@@ -56,7 +56,7 @@ test('Extern overwerk wordt meegenomen in herstelpunten en terugzetdata',()=>{
  assert.ok(source.includes("key:'externalOvertime'"));
 });
 test('Externe urenberekening ondersteunt korte nachtdiensten en valideert pauzes',()=>{
- const match=source.match(/function pbExternalOvertimeMinutes\\(start,end,pause\\)\\{[\\s\\S]*?\\n\\}/);
+ const match=source.match(/function pbExternalOvertimeMinutes\(start,end,pause\)\{[\s\S]*?\n\}/);
  assert.ok(match);
  const fn=vm.runInNewContext(match[0]+'; pbExternalOvertimeMinutes');
  assert.equal(fn('23:30','00:15',0),45);
