@@ -1143,6 +1143,7 @@ export default {async fetch(request,env,ctx){
   if(identity?.needsDevice){
    if(path==='/'&&request.method==='GET'){
     const dev=await pbCreateDevice(env.DB,env,identity.userId);
+    await pbTouchDeviceMetadata(env.DB,dev.id,request);
     await env.DB.prepare('INSERT INTO pb_session_devices(nonce,device_id) VALUES(?,?)').bind(identity.nonce,dev.id).run();
     // Old subscriptions cannot be tied to a verified device; re-enable push on this device.
     await env.DB.prepare('DELETE FROM pb_push_subscriptions WHERE user_id=? AND device_id IS NULL').bind(identity.userId).run();
