@@ -65,3 +65,15 @@ test('Externe urenberekening ondersteunt korte nachtdiensten en valideert pauzes
  assert.throws(()=>fn('23:30','00:15',45),/Pauze/);
  assert.throws(()=>fn('06:00','06:00',0),/dienstduur/);
 });
+
+test('Medewerkerkeuze toont alleen medewerkers die op de gekozen datum in dienst waren',()=>{
+ assert.ok(source.includes("p?.id&&p.name&&pbEmployedOn(p,date)"));
+ assert.ok(source.includes("pbExternalOvertimePeopleOptions(today())"));
+ assert.ok(source.includes("if(e.target.id==='ext-date')pbRefreshExternalPeople()"));
+ assert.ok(source.includes("pbRefreshExternalPeople(r.person_id);document.getElementById('ext-person').value=r.person_id"));
+ assert.ok(source.includes("const person=document.getElementById('ext-person').value;const payload={personId:person"));
+});
+test('Server weigert een medewerker die op de gekozen datum niet actief was',()=>{
+ const route=source.slice(source.indexOf('async function pbExternalOvertimeRoute'),source.indexOf('async function pbYearData'));
+ assert.ok(route.includes("if(!pbStaffOn(person,date))return {error:'Deze medewerker was op de gekozen datum niet actief.'};"));
+});
