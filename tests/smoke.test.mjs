@@ -260,3 +260,19 @@ test('Gekoppelde apparaten tonen technische gegevens en hebben een bewerkbare na
  assert.ok(source.includes('Apparaat nog niet geïdentificeerd'));
  assert.ok(source.includes('Dit is het huidige apparaat'));
 });
+
+test('Apparaatherkenning herkent gangbare telefoons, tablets en browsers',()=>{
+ const start=source.indexOf('function pbParseDeviceInfo(');
+ const end=source.indexOf('\nasync function pbTouchDeviceMetadata',start);
+ assert.ok(start>=0&&end>start);
+ const parse=vm.runInNewContext(source.slice(start,end)+'\npbParseDeviceInfo;');
+ const samsung=parse('Mozilla/5.0 (Linux; Android 14; SM-S921B Build/UP1A) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36');
+ assert.equal(samsung.device_name,'Samsung SM-S921B');
+ assert.equal(samsung.device_type,'Smartphone');
+ assert.equal(samsung.os,'Android');
+ assert.equal(samsung.browser,'Samsung Internet');
+ const iphone=parse('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+ assert.equal(iphone.device_name,'iPhone');
+ assert.equal(iphone.device_type,'Smartphone');
+ assert.equal(iphone.os,'iOS');
+});
