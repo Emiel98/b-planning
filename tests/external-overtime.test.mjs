@@ -48,6 +48,7 @@ test('Extern overwerk is opgenomen in urenrapportage en automatische managementr
  assert.ok(source.includes("['Extern overwerk',hours(totals[3])+' u']"));
  assert.ok(source.includes("r.work_date,'Extern overwerk',r.employee_name"));
  assert.ok(reportSource.includes("['Extern overwerk',h(externalOvertime.filter"));
+ assert.ok(reportSource.includes('externalOvertime.filter(r=>dates.includes(r.work_date))'),'dag-, cyclus- en maandrapportages volgen exact de gekozen datums');
 });
 test('Extern overwerk wordt meegenomen in herstelpunten en terugzetdata',()=>{
  assert.ok(source.includes("SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name"));
