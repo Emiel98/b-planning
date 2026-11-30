@@ -1283,18 +1283,14 @@ export default {async fetch(request,env,ctx){
    const locked=await env.DB.prepare('SELECT * FROM pb_shift_locks WHERE key=?').bind(key).first();
    if(request.method==='POST'){
     if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
-    const f=await request.formData(), action=f.get('action'),reason=String(f.get('reason')||'').trim();if(action==='open')return respond({error:'Een definitief afgesloten dienst kan niet worden heropend.'},403);
+    const f=await request.formData(), action=f.get('action');if(action==='open')return respond({error:'Een definitief afgesloten dienst kan niet worden heropend.'},403);
     if(action==='close'&&!permit('dienst.afsluiten'))return respond({error:'Geen afsluitrechten.'},403);
-    if(action==='open'&&!permit('dienst.heropenen'))return respond({error:'Geen heropenrechten.'},403);
     if(action==='close'&&!locked){
      const actor=String(identity?.name||'Supervisor').slice(0,100);
      const result=await env.DB.prepare('INSERT OR IGNORE INTO pb_shift_locks(key,closed_at,actor) SELECT key,?,? FROM planner_data WHERE key=?').bind(Date.now(),actor,key).run();
      if(!result.meta.changes)return respond({error:'Sla de dienst eerst op of vernieuw de pagina.'},409);
      await pbLog(env.DB,identity,'Dienst definitief afgesloten',key);
-    }else if(action==='open'&&locked&&reason.length>=3&&reason.length<=500){
-     await env.DB.batch([env.DB.prepare('DELETE FROM pb_shift_locks WHERE key=?').bind(key),env.DB.prepare('UPDATE planner_data SET version=version+1 WHERE key=?').bind(key)]);
-     await pbLog(env.DB,identity,'Dienst heropend',key+' · '+reason);
-    }else {const error=action==='open'&&!locked?'Deze dienst is al heropend.':action==='open'?(reason.length<3?'Vul een reden van minimaal 3 tekens in.':'De reden mag maximaal 500 tekens bevatten.'):action==='close'&&locked?'Deze dienst is al afgesloten.':'Ongeldige actie. Open de dienst opnieuw.';if(request.headers.get('Accept')==='application/json')return respond({error},400);return screen('Dienst niet gewijzigd','<p>'+htmlEsc(error)+'</p><p><a href="'+htmlEsc(url.pathname+url.search)+'">Terug naar dienst</a></p>');}
+    }else {const error=action==='close'&&locked?'Deze dienst is al afgesloten.':'Ongeldige actie.';if(request.headers.get('Accept')==='application/json')return respond({error},400);return screen('Dienst niet gewijzigd','<p>'+htmlEsc(error)+'</p><p><a href="'+htmlEsc(url.pathname+url.search)+'">Terug naar dienst</a></p>');}
     if(request.headers.get('Accept')==='application/json'){const locks=await env.DB.prepare('SELECT key,closed_at,actor FROM pb_shift_locks').all();const row=await env.DB.prepare('SELECT version FROM planner_data WHERE key=?').bind(key).first();return respond({shiftLocks:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.closed_at])),shiftLockActors:Object.fromEntries(locks.results.map(r=>[r.key.slice(8),r.actor])),version:row?.version});}
     return new Response(null,{status:303,headers:{Location:url.pathname+url.search}});
    }
