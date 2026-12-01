@@ -924,10 +924,81 @@ function pbShiftCloseCheck(state,date,shift,now=Date.now()){
  const check=pbReportCore.pbControlCheck(state,date,shift,record.rows,new Date(now));
  return {ok:check.issues.length===0,issues:check.issues};
 }
+function pbReportShiftDuration(state,shift){
+ const keys=['morning','afternoon','night'];
+ if(!Number.isInteger(shift)||shift<0||shift>2)throw Error('Ongeldige dienst');
+ const minutes=value=>{
+  if(typeof value!=='string'||!/^\\d{2}:\\d{2}$/.test(value))return null;
+  const [h,m]=value.split(':').map(Number);
+  return h>23||m>59?null:h*60+m;
+ };
+ const start=minutes(state.settings?.[keys[shift]]),end=minutes(state.settings?.[keys[(shift+1)%3]]);
+ if(start===null||end===null||start===end)throw Error('Diensttijden ontbreken of zijn ongeldig');
+ return ((end-start+1440)%1440)/60;
+}
 function pbValidateReport(state,dates,now=Date.now(),closedKeys=new Set()){
  const issues=[],core=pbReportCore;
- for(const date of dates){const shift=scheduledServer(date);if(shift<0){issues.push(date+': ongeldige datum');continue;}const records=Object.values(state.sessions).filter(r=>r.date===date);if(shift<3){if(!closedKeys.has('session/'+date+'_'+shift)){issues.push(date+': dienst is nog niet definitief afgesloten');continue;}if(pbReportEnd(state,date,shift)>now){issues.push(date+': dienst is nog niet afgelopen');continue;}const record=state.sessions[date+'_'+shift];if(!record?.rows?.some(r=>r.name)){issues.push(date+': geen dienstregistratie');}else{const c=core.pbControlCheck(state,date,shift,record.rows,new Date(now));issues.push(...c.issues.map(x=>date+': '+x));}}
- for(const rec of records){if(rec.shift===shift&&shift<3)continue;if(rec.shift<3&&pbReportEnd(state,date,rec.shift)>now){issues.push(date+': extra dienst nog niet afgelopen');continue;}if(rec.shift===3&&date>pbEmploymentToday()){issues.push(date+': toekomstige extra registratie');continue;}for(const e of core.groupEmployees(rec.rows||[])){const t=core.employeeTotals(e);if(!e.name||!core.has(e.attendance)||e.attendance<0||e.attendance>24||Math.abs(t.remaining)>.001||e.absenceType!=='geen'&&(!core.has(e.absenceHours)||e.absenceHours<=0||e.absenceHours>24)||e.tasks.some(a=>(a.task||core.has(a.hours))&&(!a.task||!core.has(a.hours)||a.hours<=0||a.hours>24)))issues.push(date+': extra registratie '+(e.name||'zonder naam')+' is onvolledig');}}
+ for(const date of dates){
+  const shift=scheduledServer(date);
+  if(shift<0){issues.push(date+': ongeldige datum');continue;}
+  const records=Object.values(state.sessions||{}).filter(r=>r.date===date);
+  if(shift<3){
+   if(!closedKeys.has('session/'+date+'_'+shift)){
+    issues.push(date+': dienst is nog niet definitief afgesloten');
+    continue;
+   }
+   let end,duration;
+   try{end=pbReportEnd(state,date,shift);duration=pbReportShiftDuration(state,shift);}
+   catch{issues.push(date+': diensttijden ontbreken of zijn ongeldig');continue;}
+   if(end>now){issues.push(date+': dienst is nog niet afgelopen');continue;}
+   const record=state.sessions?.[date+'_'+shift];
+   if(!record?.rows?.some(r=>r.name)){issues.push(date+': geen dienstregistratie');}
+   else{
+    const c=core.pbControlCheck(state,date,shift,record.rows,new Date(now));
+    issues.push(...c.issues.map(x=>date+': '+x));
+   }
+  }
+  for(const rec of records){
+   if(rec.shift===shift&&shift<3)continue;
+   if(!Array.isArray(rec.rows)||!rec.rows.some(r=>r.name)){
+    issues.push(date+': extra registratie '+(Number.isInteger(rec.shift)?'dienst '+(rec.shift+1):'met ongeldige dienst')+' bevat geen operators');
+    continue;
+   }
+   let duration=null;
+   if(rec.shift<3){
+    let end;
+    try{end=pbReportEnd(state,date,rec.shift);duration=pbReportShiftDuration(state,rec.shift);}
+    catch{issues.push(date+': extra registratie heeft ontbrekende of ongeldige diensttijden');continue;}
+    if(end>now){issues.push(date+': extra dienst nog niet afgelopen');continue;}
+   }
+   if(rec.shift===3&&date>pbEmploymentToday()){
+    issues.push(date+': toekomstige extra registratie');
+    continue;
+   }
+   const headerRows=new Set();
+   for(const row of rec.rows){
+    if(!row?.name)continue;
+    if(headerRows.has(row.name)&&(core.has(row.attendance)||row.absenceType!==undefined||core.has(row.absenceHours))){
+     issues.push(date+': extra registratie '+row.name+' bevat dubbele uren- of statusgegevens');
+    }
+    if(core.has(row.attendance)||row.absenceType!==undefined||core.has(row.absenceHours))headerRows.add(row.name);
+   }
+   for(const e of core.groupEmployees(rec.rows)){
+    const t=core.employeeTotals(e),attendanceOK=core.has(e.attendance)&&e.attendance>=0&&e.attendance<=24;
+    const absent=e.absenceType!=='geen';
+    const absenceOK=!absent||(core.has(e.absenceHours)&&e.absenceHours>0&&e.absenceHours<=24);
+    if(!e.name||!attendanceOK||!absenceOK||Math.abs(t.remaining)>.001||e.absenceType!=='geen'&&(!core.has(e.absenceHours)||e.absenceHours<=0||e.absenceHours>24)||e.tasks.some(a=>(a.task||core.has(a.hours))&&(!a.task||!core.has(a.hours)||a.hours<=0||a.hours>24))){
+     issues.push(date+': extra registratie '+(e.name||'zonder naam')+' is onvolledig');
+     continue;
+    }
+    if(duration!==null){
+     const accounted=e.attendance+(absent?e.absenceHours:0);
+     if(Math.abs(accounted-duration)>.001){
+      issues.push(date+': extra registratie '+e.name+' verantwoordt '+core.hours(accounted)+' van '+core.hours(duration)+' diensturen');
+     }
+    }
+   }
+  }
  }
  return [...new Set(issues)];
 }
