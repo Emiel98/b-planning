@@ -92,6 +92,7 @@ test('Extra registratie moet de volledige dienstduur verantwoorden', () => {
     pbEmploymentToday: () => '2026-12-02',
     pbReportEnd: () => 0,
     pbReportCore: {
+      pbAmsterdamInstant: () => 0,
       has: value => typeof value === 'number' && Number.isFinite(value),
       hours: value => String(value),
       groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
@@ -119,6 +120,7 @@ test('Complete extra registratie wordt niet onterecht geblokkeerd', () => {
     pbEmploymentToday: () => '2026-12-02',
     pbReportEnd: () => 0,
     pbReportCore: {
+      pbAmsterdamInstant: () => 0,
       has: value => typeof value === 'number' && Number.isFinite(value),
       hours: value => String(value),
       groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
@@ -146,6 +148,7 @@ test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () =
     pbEmploymentToday: () => '2026-12-02',
     pbReportEnd: () => 0,
     pbReportCore: {
+      pbAmsterdamInstant: () => 0,
       has: value => typeof value === 'number' && Number.isFinite(value),
       hours: value => String(value),
       groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
