@@ -81,3 +81,137 @@ test('Push-test meldt provideracceptatie niet als bewezen aflevering', () => {
   assert.match(source, /pushprovider, niet dat de browser de melding al heeft getoond/);
   assert.match(source, /Mag deze browser meldingen tonen/);
 });
+
+
+test('Extra registratie moet de volledige dienstduur verantwoorden', () => {
+  const start = source.indexOf('function pbReportEnd(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-02',
+    pbReportEnd: () => 0,
+    pbReportCore: {
+      pbAmsterdamInstant: () => 0,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const base = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {
+      '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
+      '2026-12-01_1': { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 6, regular: 6, absenceType: 'ziek', absenceHours: 1 }] }
+    }
+  };
+  const issues = validate(base, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
+  assert.ok(issues.some(issue => issue.includes('extra registratie Sam verantwoordt 7 van 8 diensturen')));
+});
+
+test('Complete extra registratie wordt niet onterecht geblokkeerd', () => {
+  const start = source.indexOf('function pbReportEnd(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-02',
+    pbReportEnd: () => 0,
+    pbReportCore: {
+      pbAmsterdamInstant: () => 0,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {
+      '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
+      '2026-12-01_1': { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 7, regular: 7, absenceType: 'ziek', absenceHours: 1 }] }
+    }
+  };
+  const issues = validate(state, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
+  assert.deepEqual([...issues], []);
+});
+
+test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () => {
+  const start = source.indexOf('function pbReportEnd(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-02',
+    pbReportEnd: () => 0,
+    pbReportCore: {
+      pbAmsterdamInstant: () => 0,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '26:00', afternoon: '14:00', night: '22:00' },
+    sessions: { '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] } }
+  };
+  const issues = validate(state, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
+  assert.ok(issues.some(issue => issue.includes('diensttijden ontbreken of zijn ongeldig')));
+});
+
+
+test('Toekomstige diensten blokkeren een rapportage niet vóór hun eindtijd', () => {
+  const start = source.indexOf('function pbReportEnd(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const now = 1000;
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-01',
+    pbMailAdd: date => date,
+    pbReportCore: {
+      pbAmsterdamInstant: () => now + 60000,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {}
+  };
+  assert.deepEqual([...validate(state, ['2026-12-01'], now, new Set())], []);
+});
+
+test('Verstreken dienst zonder definitieve afsluiting blokkeert de rapportage', () => {
+  const start = source.indexOf('function pbReportEnd(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const now = 1000;
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-01',
+    pbMailAdd: date => date,
+    pbReportCore: {
+      pbAmsterdamInstant: () => now - 60000,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {}
+  };
+  const issues = validate(state, ['2026-12-01'], now, new Set());
+  assert.ok(issues.some(issue => issue.includes('dienst is nog niet definitief afgesloten')));
+});
