@@ -47,7 +47,7 @@ function printSection(title,content,description=''){
 
  return {printDocument,pbManagementReport,printTable,printKpis,printSection};
 }
-export function reportPrintCss(orientation,roster=false){orientation=orientation==='landscape'?'landscape':'portrait';const portrait=orientation==='portrait';return '@page{size:A4 '+orientation+';margin:12mm 12mm 14mm;@bottom-left{content:"PLOEG B PLANNING";font:7pt Arial,sans-serif;color:#526e67}@bottom-right{content:"Pagina " counter(page) " van " counter(pages);font:7pt Arial,sans-serif;color:#526e67}}'+ '@media print{'+
+export function reportPrintCss(orientation,roster=false,pageCounters=true){orientation=orientation==='landscape'?'landscape':'portrait';const portrait=orientation==='portrait';const pageMarks=pageCounters?';@bottom-left{content:"PLOEG B PLANNING";font:7pt Arial,sans-serif;color:#526e67}@bottom-right{content:"Pagina " counter(page) " van " counter(pages);font:7pt Arial,sans-serif;color:#526e67}':'';return '@page{size:A4 '+orientation+';margin:12mm 12mm 14mm'+pageMarks+'}'+ '@media print{'+
  'html,body{background:white!important;color:#183b3e!important;font-family:Arial,sans-serif!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
  'body.printing-report main>*:not(#report-print),body.printing-report #pbSyncStatus,body.printing-report #pbBottomNav,body.printing-report dialog{display:none!important}'+
  'body.printing-report #report-print{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;font-size:9pt!important;line-height:1.4}'+
