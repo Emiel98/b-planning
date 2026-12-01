@@ -30,7 +30,7 @@ test('Server-side PDF leaves page numbering to the PDF header and footer templat
 });
 
 test('Managementrapport toont of een dienst definitief is afgesloten en door wie', () => {
-  assert.match(rendererSource, /state\.shiftLocks\?\.\[date\+'_\'+shift\]/);
+  assert.ok(rendererSource.includes("state.shiftLocks?.[date+'_'+shift]"));
   assert.match(rendererSource, /Definitief afgesloten door/);
   assert.match(rendererSource, /Niet definitief afgesloten/);
 });
