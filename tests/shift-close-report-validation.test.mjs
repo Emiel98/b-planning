@@ -160,3 +160,55 @@ test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () =
   const issues = validate(state, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
   assert.ok(issues.some(issue => issue.includes('diensttijden ontbreken of zijn ongeldig')));
 });
+
+
+test('Toekomstige diensten blokkeren een rapportage niet vóór hun eindtijd', () => {
+  const start = source.indexOf('function pbReportShiftDuration(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const now = 1000;
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-01',
+    pbMailAdd: date => date,
+    pbReportCore: {
+      pbAmsterdamInstant: () => now + 60000,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {}
+  };
+  assert.deepEqual([...validate(state, ['2026-12-01'], now, new Set())], []);
+});
+
+test('Verstreken dienst zonder definitieve afsluiting blokkeert de rapportage', () => {
+  const start = source.indexOf('function pbReportShiftDuration(');
+  const end = source.indexOf('async function pbMailSettings', start);
+  const helper = source.slice(start, end);
+  const now = 1000;
+  const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
+    scheduledServer: () => 0,
+    pbEmploymentToday: () => '2026-12-01',
+    pbMailAdd: date => date,
+    pbReportCore: {
+      pbAmsterdamInstant: () => now - 60000,
+      has: value => typeof value === 'number' && Number.isFinite(value),
+      hours: value => String(value),
+      groupEmployees: rows => rows.map(row => ({ ...row, tasks: [] })),
+      employeeTotals: entry => ({ remaining: entry.attendance - (entry.regular || 0) }),
+      pbControlCheck: () => ({ issues: [] })
+    }
+  });
+  const state = {
+    settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
+    sessions: {}
+  };
+  const issues = validate(state, ['2026-12-01'], now, new Set());
+  assert.ok(issues.some(issue => issue.includes('dienst is nog niet definitief afgesloten')));
+});
