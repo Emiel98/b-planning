@@ -102,8 +102,8 @@ test('Extra registratie moet de volledige dienstduur verantwoorden', () => {
   const base = {
     settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
     sessions: {
-      planned: { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
-      extra: { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 6, regular: 6, absenceType: 'ziek', absenceHours: 1 }] }
+      '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
+      '2026-12-01_1': { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 6, regular: 6, absenceType: 'ziek', absenceHours: 1 }] }
     }
   };
   const issues = validate(base, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
@@ -129,8 +129,8 @@ test('Complete extra registratie wordt niet onterecht geblokkeerd', () => {
   const state = {
     settings: { morning: '06:00', afternoon: '14:00', night: '22:00' },
     sessions: {
-      planned: { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
-      extra: { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 7, regular: 7, absenceType: 'ziek', absenceHours: 1 }] }
+      '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] },
+      '2026-12-01_1': { date: '2026-12-01', shift: 1, rows: [{ name: 'Sam', attendance: 7, regular: 7, absenceType: 'ziek', absenceHours: 1 }] }
     }
   };
   const issues = validate(state, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
@@ -155,7 +155,7 @@ test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () =
   });
   const state = {
     settings: { morning: '26:00', afternoon: '14:00', night: '22:00' },
-    sessions: { planned: { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] } }
+    sessions: { '2026-12-01_0': { date: '2026-12-01', shift: 0, rows: [{ name: 'Robin' }] } }
   };
   const issues = validate(state, ['2026-12-01'], Date.now(), new Set(['session/2026-12-01_0']));
   assert.ok(issues.some(issue => issue.includes('diensttijden ontbreken of zijn ongeldig')));
