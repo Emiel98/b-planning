@@ -928,7 +928,8 @@ function pbReportShiftDuration(state,shift){
  const keys=['morning','afternoon','night'];
  if(!Number.isInteger(shift)||shift<0||shift>2)throw Error('Ongeldige dienst');
  const minutes=value=>{
-  if(typeof value!=='string'||!/^\d{2}:\d{2}$/.test(value))return null;
+  const digits=part=>part.length===2&&[...part].every(c=>c>='0'&&c<='9');
+  if(typeof value!=='string'||value.length!==5||value[2]!==':'||!digits(value.slice(0,2))||!digits(value.slice(3)))return null;
   const [h,m]=value.split(':').map(Number);
   return h>23||m>59?null:h*60+m;
  };
