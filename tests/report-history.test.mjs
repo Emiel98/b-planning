@@ -16,7 +16,7 @@ test('Handmatige PDF-geschiedenis gebruikt bestaande rapportagetabel en rechtenc
 });
 
 test('Rapportagepagina toont verzendhistorie en maakt geen onjuiste claim dat browser-PDF is opgeslagen', () => {
-  const start = source.indexOf('async function loadReportHistory()');
+  const start = source.indexOf('async function pbReportHistoryStart(');
   const end = source.indexOf('function renderReports()', start);
   const ui = source.slice(start, end);
   assert.match(ui, /Rapportagegeschiedenis/);
