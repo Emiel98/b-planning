@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportPrintCss } from '../report-renderer.js';
+import { reportPrintCss, createReportRenderer } from '../report-renderer.js';
 import { readFileSync } from 'node:fs';
 const rendererSource = readFileSync(new URL('../report-renderer.js', import.meta.url), 'utf8');
 
@@ -33,4 +33,61 @@ test('Managementrapport toont of een dienst definitief is afgesloten en door wie
   assert.ok(rendererSource.includes("state.shiftLocks?.[date+'_'+shift]"));
   assert.match(rendererSource, /Definitief afgesloten door/);
   assert.match(rendererSource, /Niet definitief afgesloten/);
+});
+
+function managementReportFor(lock = true) {
+  const state = {
+    people: [{ name: 'Robin' }],
+    sessions: {
+      '2026-12-01_0': {
+        date: '2026-12-01',
+        shift: 0,
+        rows: [{ name: 'Robin', attendance: 8, task: 'Autoclaven', hours: 8 }]
+      }
+    },
+    checklists: {},
+    shiftLocks: lock ? { '2026-12-01_0': 1796083200000 } : {},
+    shiftLockActors: lock ? { '2026-12-01_0': 'Supervisor' } : {}
+  };
+  const groupEmployees = rows => rows.map(row => ({
+    name: row.name,
+    attendance: row.attendance,
+    absenceType: row.absenceType || 'geen',
+    absenceHours: row.absenceHours ?? '',
+    originShift: row.originShift || '',
+    tasks: [{ task: row.task || '', hours: row.hours ?? '' }]
+  }));
+  const employeeTotals = employee => {
+    const regular = employee.tasks.reduce((sum, item) => sum + (item.task && item.task !== 'Overwerk' ? Number(item.hours) || 0 : 0), 0);
+    return { regular, overtime: 0, absence: 0, remaining: Number(employee.attendance) - regular };
+  };
+  const renderer = createReportRenderer({
+    state, externalOvertime: [], monthFilter: '2026-12', pbCycleDate: '2026-12-01',
+    pbReportDate: '2026-12-01', year: 2026, vacationReportPeriod: 'alle',
+    REPORT_OPTIONS: [], printReportSection: () => '', pbCyclePeriod: () => 'Cyclus',
+    pbCycleStart: date => date, scheduled: () => 0, pbEmployedOn: () => true,
+    groupEmployees, pbControlCheck: () => ({ issues: [] }), employeeTotals,
+    num: value => Number(value) || 0, has: value => typeof value === 'number' && Number.isFinite(value),
+    hours: value => String(value), isAbsence: () => false, isOvertime: value => value === 'Overwerk',
+    addDays: date => date, pDate: date => date.split('-').reverse().join('-'),
+    fmt: () => 'maandag', today: () => '2026-12-02',
+    esc: value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;'),
+    names: ['Ochtend', 'Middag', 'Nacht', 'Vrij']
+  });
+  return renderer.pbManagementReport(false, {
+    dates: ['2026-12-01'],
+    parts: ['summary', 'calendar', 'tasks', 'staff', 'absence', 'daily', 'taskdetail', 'notes', 'checks', 'issues', 'names', 'reasons']
+  });
+}
+
+test('Managementrapport vermeldt de definitieve afsluiter bij een afgesloten dienst', () => {
+  const html = managementReportFor(true);
+  assert.match(html, /Definitief afgesloten/);
+  assert.match(html, /Supervisor/);
+});
+
+test('Managementrapport signaleert een dienst die nog niet definitief is afgesloten', () => {
+  const html = managementReportFor(false);
+  assert.match(html, /Niet definitief afgesloten/);
+  assert.match(html, /Dienst is nog niet definitief afgesloten/);
 });
