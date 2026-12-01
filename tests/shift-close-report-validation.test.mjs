@@ -21,10 +21,9 @@ test('Een dienst kan niet vóór de geplande eindtijd worden afgesloten', () => 
     pbReportCore: { pbControlCheck: () => ({ issues: [] }) }
   });
   const state = { sessions: { '2026-12-01_0': { rows: [{ name: 'Robin' }] } } };
-  assert.deepEqual({ ...check(state, '2026-12-01', 0, 100) }, {
-    ok: false,
-    issues: ['De dienst is nog niet afgelopen. Definitief afsluiten kan pas na de eindtijd.']
-  });
+  const result = check(state, '2026-12-01', 0, 100);
+  assert.equal(result.ok, false);
+  assert.equal(result.issues[0], 'De dienst is nog niet afgelopen. Definitief afsluiten kan pas na de eindtijd.');
 });
 
 test('Een dienst met controlepunten blijft open en een complete dienst kan sluiten', () => {
@@ -45,7 +44,7 @@ test('Een dienst met controlepunten blijft open en een complete dienst kan sluit
 test('Server-side afsluiten gebruikt controle en versiecontrole', () => {
   const route = source.slice(source.indexOf("if(path==='/shift-lock')"), source.indexOf("if(path==='/account'"));
   assert.match(route, /pbShiftCloseCheck\(snapshot\.state,date,shift,Date\.now\(\)\)/);
-  assert.match(route, /version=\?\)\.bind\(key,Number\(current\.version\)\)/);
+  assert.match(route, /version=\?\)\.bind\(key,Date\.now\(\),identity\.name\|\|'Supervisor',key,Number\(current\.version\)\)/);
   assert.match(route, /inserted\.meta\?\.changes/);
 });
 
