@@ -1371,6 +1371,31 @@ export default {async fetch(request,env,ctx){
    }
   }
 
+  if(path==='/api/report-history'&&request.method==='GET'){
+   if(!permit('rapportages.genereren'))return respond({error:'Geen toegang'},403);
+   const items=(await env.DB.prepare("SELECT id,kind,period,status,detail,updated FROM pb_report_jobs WHERE kind<>'Testmail' ORDER BY updated DESC LIMIT 50").all()).results;
+   return respond({items});
+  }
+  if(path==='/api/report-history'&&request.method==='POST'){
+   if(!permit('rapportages.genereren')||!csrfOK(request,url))return respond({error:'Geen toegang'},403);
+   const b=await parseBody(request),action=String(b.action||'');
+   if(action==='start'){
+    const type=String(b.type||''),title=String(b.title||'').trim().slice(0,100),period=String(b.period||'').trim().slice(0,120),orientation=b.orientation==='landscape'?'landscape':b.orientation==='portrait'?'portrait':'';
+    const parts=Number(b.parts);
+    if(!/^[a-z0-9_-]{1,40}$/i.test(type)||!title||!period||!orientation||!Number.isInteger(parts)||parts<0||parts>20)return respond({error:'Ongeldige rapportagegegevens'},400);
+    const id='manual-pdf:'+crypto.randomUUID(),now=Date.now(),actor=String(identity.name||'Supervisor').slice(0,100);
+    const detail='Afdrukvenster geopend · A4 '+(orientation==='portrait'?'staand':'liggend')+' · '+parts+' onderdelen · door '+actor;
+    await env.DB.prepare('INSERT INTO pb_report_jobs(id,kind,period,status,detail,updated) VALUES(?,?,?,?,?,?)').bind(id,'PDF · '+type,period,'Afdrukvenster geopend',detail,now).run();
+    return respond({ok:true,id});
+   }
+   if(action==='closed'){
+    const id=String(b.id||'');
+    if(!/^manual-pdf:[0-9a-f-]{36}$/.test(id))return respond({error:'Ongeldige rapportageverwijzing'},400);
+    const result=await env.DB.prepare("UPDATE pb_report_jobs SET status='Venster gesloten · opslag onbekend',detail=detail||'Afdrukvenster gesloten; de browser meldt niet of het PDF-bestand is opgeslagen.',updated=? WHERE id=? AND kind LIKE 'PDF · %'").bind(Date.now(),id).run();
+    return respond({ok:Boolean(result.meta?.changes)});
+   }
+   return respond({error:'Ongeldige actie'},400);
+  }
   if(path==='/api/report-validation'&&request.method==='POST'){if(!permit('rapportages.genereren')||!csrfOK(request,url))return respond({error:'Geen toegang'},403);const b=await parseBody(request);if(!Array.isArray(b.dates)||!b.dates.length||b.dates.length>366||b.dates.some(d=>typeof d!=='string'||scheduledServer(d)<0))return respond({error:'Ongeldige selectie'},400);const {state}=await getBootstrap(env.DB);const locks=(await env.DB.prepare('SELECT key FROM pb_shift_locks').all()).results;const closedKeys=new Set(locks.map(x=>x.key));const issues=pbValidateReport(state,[...new Set(b.dates)].sort(),Date.now(),closedKeys);return respond({ok:!issues.length,issues});}
   if(path==='/report-mail'||path.startsWith('/report-mail/')){if(!permit('rapportages.mail'))return respond({error:'Geen toegang.'},403);return pbMailRoute(request,env,url,identity);}
   if(path==='/shift-lock'){
