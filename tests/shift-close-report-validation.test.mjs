@@ -84,7 +84,7 @@ test('Push-test meldt provideracceptatie niet als bewezen aflevering', () => {
 
 
 test('Extra registratie moet de volledige dienstduur verantwoorden', () => {
-  const start = source.indexOf('function pbReportShiftDuration(');
+  const start = source.indexOf('function pbReportEnd(');
   const end = source.indexOf('async function pbMailSettings', start);
   const helper = source.slice(start, end);
   const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
@@ -112,7 +112,7 @@ test('Extra registratie moet de volledige dienstduur verantwoorden', () => {
 });
 
 test('Complete extra registratie wordt niet onterecht geblokkeerd', () => {
-  const start = source.indexOf('function pbReportShiftDuration(');
+  const start = source.indexOf('function pbReportEnd(');
   const end = source.indexOf('async function pbMailSettings', start);
   const helper = source.slice(start, end);
   const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
@@ -140,7 +140,7 @@ test('Complete extra registratie wordt niet onterecht geblokkeerd', () => {
 });
 
 test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () => {
-  const start = source.indexOf('function pbReportShiftDuration(');
+  const start = source.indexOf('function pbReportEnd(');
   const end = source.indexOf('async function pbMailSettings', start);
   const helper = source.slice(start, end);
   const validate = vm.runInNewContext(helper + ';pbValidateReport;', {
@@ -166,7 +166,7 @@ test('Ongeldige diensttijden blokkeren rapportage met een duidelijke fout', () =
 
 
 test('Toekomstige diensten blokkeren een rapportage niet vóór hun eindtijd', () => {
-  const start = source.indexOf('function pbReportShiftDuration(');
+  const start = source.indexOf('function pbReportEnd(');
   const end = source.indexOf('async function pbMailSettings', start);
   const helper = source.slice(start, end);
   const now = 1000;
@@ -191,7 +191,7 @@ test('Toekomstige diensten blokkeren een rapportage niet vóór hun eindtijd', (
 });
 
 test('Verstreken dienst zonder definitieve afsluiting blokkeert de rapportage', () => {
-  const start = source.indexOf('function pbReportShiftDuration(');
+  const start = source.indexOf('function pbReportEnd(');
   const end = source.indexOf('async function pbMailSettings', start);
   const helper = source.slice(start, end);
   const now = 1000;
