@@ -959,6 +959,7 @@ function pbValidateReport(state,dates,now=Date.now(),closedKeys=new Set()){
    }
   }
   for(const rec of records){
+   if(![0,1,2,3].includes(rec.shift)){issues.push(date+': extra registratie heeft een ongeldige dienst');continue;}
    if(rec.shift===shift&&shift<3)continue;
    if(!Array.isArray(rec.rows)||!rec.rows.some(r=>r.name)){
     issues.push(date+': extra registratie '+(Number.isInteger(rec.shift)?'dienst '+(rec.shift+1):'met ongeldige dienst')+' bevat geen operators');
@@ -974,14 +975,6 @@ function pbValidateReport(state,dates,now=Date.now(),closedKeys=new Set()){
    if(rec.shift===3&&date>pbEmploymentToday()){
     issues.push(date+': toekomstige extra registratie');
     continue;
-   }
-   const headerRows=new Set();
-   for(const row of rec.rows){
-    if(!row?.name)continue;
-    if(headerRows.has(row.name)&&(core.has(row.attendance)||row.absenceType!==undefined||core.has(row.absenceHours))){
-     issues.push(date+': extra registratie '+row.name+' bevat dubbele uren- of statusgegevens');
-    }
-    if(core.has(row.attendance)||row.absenceType!==undefined||core.has(row.absenceHours))headerRows.add(row.name);
    }
    for(const e of core.groupEmployees(rec.rows)){
     const t=core.employeeTotals(e),attendanceOK=core.has(e.attendance)&&e.attendance>=0&&e.attendance<=24;
