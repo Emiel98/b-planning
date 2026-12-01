@@ -26,3 +26,13 @@ test('Rapportagepagina toont verzendhistorie en maakt geen onjuiste claim dat br
   assert.match(ui, /pbReportHistoryStart/);
   assert.match(ui, /pbReportHistoryClose/);
 });
+
+test('Rapportagedashboard voert maandcontrole uit via servervalidatie', () => {
+  const start = source.indexOf('async function loadReportReadiness()');
+  const end = source.indexOf('async function loadReportHistory()', start);
+  const ui = source.slice(start, end);
+  assert.match(ui, /\/api\/report-validation/);
+  assert.match(ui, /Rapportagecontrole akkoord/);
+  assert.match(ui, /Toekomstige diensten worden pas gecontroleerd/);
+  assert.match(source, /pb-report-readiness-check/);
+});
