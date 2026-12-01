@@ -62,3 +62,22 @@ test('Pushmeldingen en automatische e-mailrapportages blijven gekoppeld aan hun 
   assert.match(source, /pbValidateReport\(state,dates,now,closedKeys\)/);
   assert.match(source, /status='Verzonden'/);
 });
+
+test('Heropenen vereist een betekenisvolle reden en Supervisor-recht', () => {
+  const route = source.slice(source.indexOf("if(path==='/shift-lock')"), source.indexOf("if(path==='/account'"));
+  assert.match(route, /permit\('dienst\.heropenen'\)/);
+  assert.match(route, /reason\.length<3\|\|reason\.length>500/);
+  assert.match(route, /Dienst heropend: '\+reason/);
+});
+
+test('Afgesloten diensten worden door D1-triggers tegen wijzigingen beschermd', () => {
+  const locks = source.slice(source.indexOf('async function pbShiftLocks('), source.indexOf('async function seedDb('));
+  assert.match(locks, /CREATE TRIGGER IF NOT EXISTS pb_shift_lock_/);
+  assert.match(locks, /BEFORE \+op\+ ON planner_data WHEN EXISTS/);
+  assert.match(locks, /RAISE\(ABORT,'PB_SHIFT_LOCKED'\)/);
+});
+
+test('Push-test meldt provideracceptatie niet als bewezen aflevering', () => {
+  assert.match(source, /pushprovider, niet dat de browser de melding al heeft getoond/);
+  assert.match(source, /Mag deze browser meldingen tonen/);
+});
