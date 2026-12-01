@@ -1769,6 +1769,7 @@ if(path==='/api/bootstrap'&&request.method==='GET'){
    const person=people.find(p=>String(p.id)===id);
    if(!person)return respond({error:'Deze operator bestaat niet meer. Vernieuw de pagina.'},404);
    if(String(person.name).trim().toLocaleLowerCase('nl-NL')!==name.toLocaleLowerCase('nl-NL'))return respond({error:'De naam van de operator is gewijzigd. Vernieuw de pagina.'},409);
+   await associateLegacyAccounts(env.DB,people);
    const next=people.filter(p=>String(p.id)!==id),json=JSON.stringify(next),nextVersion=Number(current.version)+1,now=Date.now();
    if(!validate('people',next)||json.length>900000)return respond({error:'De bijgewerkte operatorlijst is ongeldig.'},400);
    const linked="EXISTS(SELECT 1 FROM planner_data WHERE key='people' AND version=? AND value=?)";
@@ -1786,11 +1787,11 @@ if(path==='/api/bootstrap'&&request.method==='GET'){
     env.DB.prepare('DELETE FROM pb_passkeys WHERE user_id IN ('+accountIds+') AND '+linked).bind(id,nextVersion,json),
     env.DB.prepare('DELETE FROM pb_passkey_challenges WHERE device_id IN ('+deviceIds+') AND '+linked).bind(id,nextVersion,json),
     env.DB.prepare('DELETE FROM pb_push_test_throttle WHERE device_id IN ('+deviceIds+') AND '+linked).bind(id,nextVersion,json),
-    env.DB.prepare('UPDATE pb_devices SET revoked_at=? WHERE user_id IN ('+accountIds+') AND revoked_at IS NULL AND '+linked).bind(now,id,nextVersion,json)
+    env.DB.prepare('UPDATE pb_devices SET revoked_at=? WHERE user_id IN ('+accountIds+') AND revoked_at IS NULL AND '+linked).bind(now,id,nextVersion,json),
+    env.DB.prepare('INSERT INTO pb_change_log(ts,actor,verb,target) SELECT ?,?,?,? WHERE '+linked).bind(now,String(identity.name||'Beheerder'),'Operator definitief verwijderd',person.name+' · gekoppelde accounts gedeactiveerd · historie behouden',nextVersion,json)
    ];
    const results=await env.DB.batch(statements);
    if(Number(results[0]?.meta?.changes)!==1)return respond({error:'Verwijderen is niet uitgevoerd omdat de operatorlijst ondertussen is gewijzigd. Vernieuw de pagina.'},409);
-   await pbLog(env.DB,identity,'Operator definitief verwijderd',person.name+' · gekoppelde accounts gedeactiveerd · historie behouden');
    return respond({ok:true,version:String(nextVersion)});
   }
   if(path==='/api/tasks/rename'&&request.method==='POST'){if(!permit('werkzaamheden.hernoemen'))return respond({error:'Geen rechten.'},403);
