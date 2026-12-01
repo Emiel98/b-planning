@@ -11,6 +11,9 @@ test('Handmatige PDF-geschiedenis gebruikt bestaande rapportagetabel en rechtenc
   assert.match(routes, /permit\('rapportages\.genereren'\)/);
   assert.match(routes, /SELECT id,kind,period,status,detail,updated FROM pb_report_jobs/);
   assert.match(routes, /INSERT INTO pb_report_jobs/);
+  assert.match(routes, /SELECT key,version FROM planner_data/);
+  assert.match(routes, /pb_external_overtime/);
+  assert.match(routes, /gegevensversie/);
   assert.match(routes, /Venster gesloten · opslag onbekend/);
   assert.doesNotMatch(routes, /CREATE TABLE|ALTER TABLE|DROP TABLE/);
 });
