@@ -73,7 +73,7 @@ test('Heropenen vereist een betekenisvolle reden en Supervisor-recht', () => {
 test('Afgesloten diensten worden door D1-triggers tegen wijzigingen beschermd', () => {
   const locks = source.slice(source.indexOf('async function pbShiftLocks('), source.indexOf('async function seedDb('));
   assert.match(locks, /CREATE TRIGGER IF NOT EXISTS pb_shift_lock_/);
-  assert.match(locks, /BEFORE \+op\+ ON planner_data WHEN EXISTS/);
+  assert.ok(locks.includes(' BEFORE "+op+" ON planner_data WHEN EXISTS'));
   assert.match(locks, /RAISE\(ABORT,'PB_SHIFT_LOCKED'\)/);
 });
 
