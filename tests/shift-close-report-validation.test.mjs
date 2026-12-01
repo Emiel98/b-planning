@@ -44,7 +44,7 @@ test('Een dienst met controlepunten blijft open en een complete dienst kan sluit
 test('Server-side afsluiten gebruikt controle en versiecontrole', () => {
   const route = source.slice(source.indexOf("if(path==='/shift-lock')"), source.indexOf("if(path==='/account'"));
   assert.match(route, /pbShiftCloseCheck\(snapshot\.state,date,shift,Date\.now\(\)\)/);
-  assert.match(route, /version=\?\)\.bind\(key,Date\.now\(\),identity\.name\|\|'Supervisor',key,Number\(current\.version\)\)/);
+  assert.ok(route.includes('AND version=?)\').bind(key,Date.now(),identity.name||\'Supervisor\',key,Number(current.version)).run()'));
   assert.match(route, /inserted\.meta\?\.changes/);
 });
 
