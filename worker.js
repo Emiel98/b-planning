@@ -1384,7 +1384,10 @@ export default {async fetch(request,env,ctx){
     const parts=Number(b.parts);
     if(!/^[a-z0-9_-]{1,40}$/i.test(type)||!title||!period||!orientation||!Number.isInteger(parts)||parts<0||parts>20)return respond({error:'Ongeldige rapportagegegevens'},400);
     const id='manual-pdf:'+crypto.randomUUID(),now=Date.now(),actor=String(identity.name||'Supervisor').slice(0,100);
-    const detail='Type '+type+' · Afdrukvenster geopend · A4 '+(orientation==='portrait'?'staand':'liggend')+' · '+parts+' onderdelen · door '+actor;
+    const versions=(await env.DB.prepare('SELECT key,version FROM planner_data ORDER BY key').all()).results;
+    const external=await env.DB.prepare('SELECT COUNT(*) AS count,MAX(updated_at) AS latest FROM pb_external_overtime').first();
+    const revision=await sign(versions.map(x=>x.key+':'+x.version).join('|')+'|external:'+Number(external?.count||0)+':'+Number(external?.latest||0),env.SESSION_SECRET);
+    const detail='Type '+type+' · Afdrukvenster geopend · A4 '+(orientation==='portrait'?'staand':'liggend')+' · '+parts+' onderdelen · door '+actor+' · gegevensversie '+revision.slice(0,12);
     await env.DB.prepare('INSERT INTO pb_report_jobs(id,kind,period,status,detail,updated) VALUES(?,?,?,?,?,?)').bind(id,'PDF · '+title,period,'Afdrukvenster geopend',detail,now).run();
     return respond({ok:true,id});
    }
