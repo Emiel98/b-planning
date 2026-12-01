@@ -19,3 +19,10 @@ test('A4 landscape includes page numbering and wide layout', () => {
 test('Unknown print orientation safely defaults to portrait', () => {
   assert.match(reportPrintCss('sideways'), /@page\{size:A4 portrait/);
 });
+
+test('Server-side PDF leaves page numbering to the PDF header and footer template', () => {
+  const css = reportPrintCss('portrait', false, false);
+  assert.match(css, /@page\{size:A4 portrait/);
+  assert.doesNotMatch(css, /counter\(page\)/);
+  assert.doesNotMatch(css, /PLOEG B PLANNING/);
+});
