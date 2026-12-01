@@ -916,6 +916,14 @@ return {groupEmployees,employeeTotals,pbAmsterdamInstant,pbControlCheck,has,num,
 function pbMailAdd(date,n){const d=new Date(date+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function pbMailDateRange(start,end){const dates=[];for(let d=start;d<=end&&dates.length<367;d=pbMailAdd(d,1))dates.push(d);return dates;}
 function pbReportEnd(state,date,shift){const k=['morning','afternoon','night'],start=state.settings[k[shift]],end=state.settings[k[(shift+1)%3]];if(!/^\d\d:\d\d$/.test(start||'')||!/^\d\d:\d\d$/.test(end||''))throw Error('Diensttijden ontbreken');return pbReportCore.pbAmsterdamInstant(end<=start?pbMailAdd(date,1):date,end);}
+function pbShiftCloseCheck(state,date,shift,now=Date.now()){
+ const record=state.sessions?.[date+'_'+shift];
+ if(!record?.rows?.some(r=>r.name))return {ok:false,issues:['Er is nog geen dienstregistratie met operators.']};
+ const end=pbReportEnd(state,date,shift);
+ if(end>now)return {ok:false,issues:['De dienst is nog niet afgelopen. Definitief afsluiten kan pas na de eindtijd.']};
+ const check=pbReportCore.pbControlCheck(state,date,shift,record.rows,new Date(now));
+ return {ok:check.issues.length===0,issues:check.issues};
+}
 function pbValidateReport(state,dates,now=Date.now(),closedKeys=new Set()){
  const issues=[],core=pbReportCore;
  for(const date of dates){const shift=scheduledServer(date);if(shift<0){issues.push(date+': ongeldige datum');continue;}const records=Object.values(state.sessions).filter(r=>r.date===date);if(shift<3){if(!closedKeys.has('session/'+date+'_'+shift)){issues.push(date+': dienst is nog niet definitief afgesloten');continue;}if(pbReportEnd(state,date,shift)>now){issues.push(date+': dienst is nog niet afgelopen');continue;}const record=state.sessions[date+'_'+shift];if(!record?.rows?.some(r=>r.name)){issues.push(date+': geen dienstregistratie');}else{const c=core.pbControlCheck(state,date,shift,record.rows,new Date(now));issues.push(...c.issues.map(x=>date+': '+x));}}
@@ -1298,7 +1306,7 @@ export default {async fetch(request,env,ctx){
    }
   }
 
-  if(path==='/api/report-validation'&&request.method==='POST'){if(!permit('rapportages.genereren')||!csrfOK(request,url))return respond({error:'Geen toegang'},403);const b=await parseBody(request);if(!Array.isArray(b.dates)||!b.dates.length||b.dates.length>366||b.dates.some(d=>typeof d!=='string'||scheduledServer(d)<0))return respond({error:'Ongeldige selectie'},400);const {state}=await getBootstrap(env.DB);const issues=pbValidateReport(state,[...new Set(b.dates)].sort());return respond({ok:!issues.length,issues});}
+  if(path==='/api/report-validation'&&request.method==='POST'){if(!permit('rapportages.genereren')||!csrfOK(request,url))return respond({error:'Geen toegang'},403);const b=await parseBody(request);if(!Array.isArray(b.dates)||!b.dates.length||b.dates.length>366||b.dates.some(d=>typeof d!=='string'||scheduledServer(d)<0))return respond({error:'Ongeldige selectie'},400);const {state}=await getBootstrap(env.DB);const locks=(await env.DB.prepare('SELECT key FROM pb_shift_locks').all()).results;const closedKeys=new Set(locks.map(x=>x.key));const issues=pbValidateReport(state,[...new Set(b.dates)].sort(),Date.now(),closedKeys);return respond({ok:!issues.length,issues});}
   if(path==='/report-mail'||path.startsWith('/report-mail/')){if(!permit('rapportages.mail'))return respond({error:'Geen toegang.'},403);return pbMailRoute(request,env,url,identity);}
   if(path==='/shift-lock'){
    if(!(identity?.staffRole==='supervisor'||identity?.staffRole==='owner'))return respond({error:'Alleen de Supervisor mag een dienst afsluiten of heropenen.'},403);
@@ -1313,7 +1321,12 @@ export default {async fetch(request,env,ctx){
     if(action==='close'){
      if(!permit('dienst.definitief_afsluiten'))return respond({error:'Je hebt geen recht om deze dienst af te sluiten.'},403);
      if(locked)return respond({error:'Deze dienst is al afgesloten.'},409);
-     await env.DB.prepare('INSERT INTO pb_shift_locks(key,closed_at,actor) VALUES(?,?,?)').bind(key,Date.now(),identity.name||'Supervisor').run();
+     const snapshot=await getBootstrap(env.DB),check=pbShiftCloseCheck(snapshot.state,date,shift,Date.now());
+     if(!check.ok)return respond({error:'Dienst kan nog niet definitief worden afgesloten. Los eerst de controlepunten op.',issues:check.issues},409);
+     const current=await env.DB.prepare('SELECT version FROM planner_data WHERE key=?').bind(key).first();
+     if(!current)return respond({error:'Dienstregistratie niet gevonden. Sla de dienst eerst op.'},409);
+     const inserted=await env.DB.prepare('INSERT INTO pb_shift_locks(key,closed_at,actor) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM planner_data WHERE key=? AND version=?)').bind(key,Date.now(),identity.name||'Supervisor',key,Number(current.version)).run();
+     if(!inserted.meta?.changes)return respond({error:'De dienst is ondertussen gewijzigd. Vernieuw de dienstcontrole en probeer opnieuw.'},409);
      await pbLog(env.DB,identity,'Dienst definitief afgesloten',key);
     }else if(action==='open'){
      if(!permit('dienst.heropenen'))return respond({error:'Je hebt geen recht om deze dienst te heropenen.'},403);
