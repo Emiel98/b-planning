@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reportPrintCss } from '../report-renderer.js';
+import { readFileSync } from 'node:fs';
+const rendererSource = readFileSync(new URL('../report-renderer.js', import.meta.url), 'utf8');
 
 test('A4 portrait includes page numbering and footer', () => {
   const css = reportPrintCss('portrait');
@@ -25,4 +27,10 @@ test('Server-side PDF leaves page numbering to the PDF header and footer templat
   assert.match(css, /@page\{size:A4 portrait/);
   assert.doesNotMatch(css, /counter\(page\)/);
   assert.doesNotMatch(css, /PLOEG B PLANNING/);
+});
+
+test('Managementrapport toont of een dienst definitief is afgesloten en door wie', () => {
+  assert.match(rendererSource, /state\.shiftLocks\?\.\[date\+'_\'+shift\]/);
+  assert.match(rendererSource, /Definitief afgesloten door/);
+  assert.match(rendererSource, /Niet definitief afgesloten/);
 });
