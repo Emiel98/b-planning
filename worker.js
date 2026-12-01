@@ -947,8 +947,8 @@ function pbValidateReport(state,dates,now=Date.now(),closedKeys=new Set()){
     issues.push(date+': dienst is nog niet definitief afgesloten');
     continue;
    }
-   let end,duration;
-   try{end=pbReportEnd(state,date,shift);duration=pbReportShiftDuration(state,shift);}
+   let end;
+   try{end=pbReportEnd(state,date,shift);pbReportShiftDuration(state,shift);}
    catch{issues.push(date+': diensttijden ontbreken of zijn ongeldig');continue;}
    if(end>now){issues.push(date+': dienst is nog niet afgelopen');continue;}
    const record=state.sessions?.[date+'_'+shift];
