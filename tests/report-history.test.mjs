@@ -36,3 +36,12 @@ test('Rapportagedashboard voert maandcontrole uit via servervalidatie', () => {
   assert.match(ui, /Toekomstige diensten worden pas gecontroleerd/);
   assert.match(source, /pb-report-readiness-check/);
 });
+
+test('Automatische rapportage logt ongeldige diensttijden en herstelt de status na correctie', () => {
+  const start = source.indexOf('async function pbMailTick(');
+  const end = source.indexOf('function pbMailTestLabel(', start);
+  const tick = source.slice(start, end);
+  assert.match(tick, /Diensttijden:/);
+  assert.match(tick, /status='Geblokkeerd'/);
+  assert.match(tick, /status='Opgelost'/);
+});
