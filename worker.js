@@ -1220,13 +1220,15 @@ export default {async fetch(request,env,ctx){
    const passkey=device&&bound?.active?await env.DB.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,device.user_id).first():null;if(!device&&url.searchParams.has('launch')&&!url.searchParams.has('retry'))return page(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ploeg B · Verbinden</title></head><body><p>Apparaatkoppeling controleren…</p><script>location.replace('/login?launch=1&retry=1');</script><noscript><a href="/login?launch=1&retry=1">Verder</a></noscript></body></html>`);const r=loginPage(message,bound?.active?bound.name:null,!!passkey);if(device)r.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return r;
   }
   if(path==='/login'&&request.method==='POST'){
+   if(request.headers.get('Origin')!==url.origin)return respond({error:'Ongeldige herkomst.'},403);
    await initDb(env.DB);
    const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
    const now=Date.now(),previous=await env.DB.prepare('SELECT count,since FROM auth_attempts WHERE ip=?').bind(ip).first();
    if(previous&&now-previous.since<900000&&previous.count>=10)return loginPage('Te veel pogingen. Probeer het over 15 minuten opnieuw.');
-   const form=await request.formData();const pin=String(form.get('pin')||'');
+   const fail=async(message,name=null)=>{await env.DB.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,1,?) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN auth_attempts.since>? THEN auth_attempts.count+1 ELSE 1 END,since=CASE WHEN auth_attempts.since>? THEN auth_attempts.since ELSE excluded.since END').bind(ip,now,now-900000,now-900000).run();return loginPage(message,name);};
+   let form;try{form=await request.formData();}catch{return fail('Toegangscode onjuist.');}const pin=String(form.get('pin')||'');
    // Op de inlogpagina is uitsluitend een 6-cijferige PIN nodig.
-   if(!/^[0-9]{6}$/.test(pin))return loginPage('Toegangscode onjuist.');
+   if(!/^[0-9]{6}$/.test(pin))return fail('Toegangscode onjuist.');
    const legacyAdmin=pin===String(env.LOGIN_PIN);
    const lookup=await pinLookup(pin,env);
    const account=legacyAdmin?null:await env.DB.prepare('SELECT * FROM user_accounts WHERE pin_lookup=? AND active=1').bind(lookup).first();
@@ -1237,17 +1239,15 @@ export default {async fetch(request,env,ctx){
    if(!legacyAdmin){
     if(device){
      const bound=await env.DB.prepare('SELECT name,active FROM user_accounts WHERE id=?').bind(device.user_id).first();
-     if(!bound||!Number(bound.active))return loginPage('Dit account is niet meer actief. Vraag de supervisor om nieuwe toegang.');
-     if(!account||account.id!==device.user_id)return loginPage('Dit apparaat is gekoppeld aan '+bound.name+'. Alleen de eigen pincode is toegestaan.',bound.name);
-    }else return loginPage('Dit apparaat is nog niet gekoppeld. Gebruik een eenmalige activatiecode.');
+     if(!bound||!Number(bound.active))return fail('Dit account is niet meer actief. Vraag de supervisor om nieuwe toegang.');
+     if(!account||account.id!==device.user_id)return fail('Dit apparaat is gekoppeld aan '+bound.name+'. Alleen de eigen pincode is toegestaan.',bound.name);
+    }else return fail('Dit apparaat is nog niet gekoppeld. Gebruik een eenmalige activatiecode.');
    }
-   if(account?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===account.person_id&&pbStaffOn(p)))return loginPage('Deze operator heeft geen actieve toegang.');}
+   if(account?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===account.person_id&&pbStaffOn(p)))return fail('Deze operator heeft geen actieve toegang.');}
    let ok=legacyAdmin;
    if(account)ok=await verifyPin(pin,account.pin_salt,account.pin_hash);
    if(!ok){
-    const count=previous&&now-previous.since<900000?previous.count+1:1;
-    await env.DB.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,?,?) ON CONFLICT(ip) DO UPDATE SET count=excluded.count,since=excluded.since').bind(ip,count,count===1?now:previous.since).run();
-    return loginPage('Toegangscode onjuist.',device?(await env.DB.prepare('SELECT name FROM user_accounts WHERE id=?').bind(device.user_id).first())?.name:null);
+    return fail('Toegangscode onjuist.',device?(await env.DB.prepare('SELECT name FROM user_accounts WHERE id=?').bind(device.user_id).first())?.name:null);
    }
    await env.DB.prepare('DELETE FROM auth_attempts WHERE ip=?').bind(ip).run();
    if(account)await env.DB.prepare('UPDATE user_accounts SET last_login_at=? WHERE id=?').bind(Date.now(),account.id).run();
