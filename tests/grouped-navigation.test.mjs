@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const html=JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 function setup(){
  const panels={}, calls=[];
- const ctx=vm.createContext({PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
+ const ctx=vm.createContext({state:{},PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
  const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
  const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){',html.indexOf('const pbNavGroups=')));
  const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
@@ -23,6 +23,12 @@ test('Admin groepen openen, onthouden en markeren actieve pagina',()=>{
  assert.match(run("pbAdminNavigation('uren')"),/data-nav-group="medewerkers" aria-expanded="true"/);
  assert.match(run("pbAdminNavigation('uren')"),/data-go="uren" class="active" aria-current="page"/);
  assert.doesNotMatch(run("pbAdminNavigation('uren')"),/data-go="instellingen"/);
+ ctx.state.menuOrder={groups:['overzichten','planning','medewerkers','werkzaamheden','beheer'],items:{planning:['controle','vakantie','rooster','checklists']}};
+ const ordered=run("pbAdminNavigation('controle')");
+ assert.ok(ordered.indexOf('data-nav-group="overzichten"')<ordered.indexOf('data-nav-group="planning"'));
+ assert.ok(ordered.indexOf('data-go="controle"')<ordered.indexOf('data-go="rooster"'));
+ assert.match(ordered,/data-go="controle" class="active" aria-current="page"/);
+ assert.equal(panels['pb-nav-medewerkers'].hidden,false);
 });
 test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt live dienst',()=>{
  const {ctx,run,calls}=setup();

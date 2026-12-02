@@ -57,7 +57,7 @@ test('Een apparaat blijft aan exact een persoonlijk account gekoppeld',()=>{
 test('Oorspronkelijke beheerders-PIN mag op gekoppelde apparaten zonder her-koppeling',()=>{
  assert.ok(source.includes('if(!legacyAdmin){'), 'beheerder is uitgezonderd van de apparaatcheck');
  assert.ok(source.includes("await issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null)"));
- assert.ok(source.includes("if(!account||account.id!==device.user_id)return loginPage"));
+ assert.ok(source.includes("if(!account||account.id!==device.user_id)return fail"));
 });
 
 test('Elke extra apparaatcode kan onafhankelijk en slechts eenmaal worden gebruikt',()=>{
