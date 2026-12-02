@@ -1220,7 +1220,7 @@ export default {async fetch(request,env,ctx){
    const passkey=device&&bound?.active?await env.DB.prepare('SELECT device_id FROM pb_passkeys WHERE device_id=? AND user_id=?').bind(device.id,device.user_id).first():null;if(!device&&url.searchParams.has('launch')&&!url.searchParams.has('retry'))return page(`<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ploeg B · Verbinden</title></head><body><p>Apparaatkoppeling controleren…</p><script>location.replace('/login?launch=1&retry=1');</script><noscript><a href="/login?launch=1&retry=1">Verder</a></noscript></body></html>`);const r=loginPage(message,bound?.active?bound.name:null,!!passkey);if(device)r.headers.append('Set-Cookie',pbDeviceCookie(pbCookie(request,'pb_device')));return r;
   }
   if(path==='/login'&&request.method==='POST'){
-   if(request.headers.get('Origin')!==url.origin)return respond({error:'Ongeldige herkomst.'},403);
+   if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
    await initDb(env.DB);
    const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
    const now=Date.now(),previous=await env.DB.prepare('SELECT count,since FROM auth_attempts WHERE ip=?').bind(ip).first();
