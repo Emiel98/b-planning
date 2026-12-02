@@ -282,6 +282,15 @@ function pbUnpairScreen(message=''){
 const PB_IDLE_CHOICES=[1,2,3,5,10,15,20,30];
 function pbIdleMinutes(value){const n=Number(value);return PB_IDLE_CHOICES.includes(n)?n:5;}
 async function pbGetIdleMinutes(db){const row=await db.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first();return pbIdleMinutes(row?.idle_minutes);}
+async function pbRecordLoginIncident(db,request,ip,now,name=null){
+ try{
+ const current=await db.prepare('SELECT count,since FROM auth_attempts WHERE ip=?').bind(ip).first();
+ if(!current)return;
+ const count=Number(current.count),since=Number(current.since);
+ const browser=String(request.headers.get('User-Agent')||'Onbekend').slice(0,300);
+ await db.prepare('INSERT INTO pb_security_incidents(id,kind,source,first_seen,last_seen,count,account,browser) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(kind,source,first_seen) DO UPDATE SET last_seen=MAX(last_seen,excluded.last_seen),count=MAX(count,excluded.count),account=COALESCE(excluded.account,account),browser=excluded.browser,resolved_at=NULL,resolved_by=NULL').bind(crypto.randomUUID(),'pin',ip,since,now,count,name?String(name).slice(0,100):null,browser).run();
+ }catch(e){console.error('Security incident logging failed',e?.name);}
+}
 async function tokenSession(request,env){const token=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);if(!token)return null;const [expiry,nonce,mac]=token.split('.');if(!expiry||!nonce||!mac||Number(expiry)<Date.now())return null;try{if(!await crypto.subtle.verify('HMAC',await hmacKey(env.SESSION_SECRET),b64ToArray(mac),enc.encode(expiry+'.'+nonce)))return null;const row=await env.DB.prepare('SELECT a.nonce,s.role,u.role AS account_role,u.id AS user_id,su.user_id AS linked_user_id,u.name,u.username,u.active FROM active_sessions a LEFT JOIN session_roles s ON s.nonce=a.nonce LEFT JOIN session_users su ON su.nonce=a.nonce LEFT JOIN user_accounts u ON u.id=su.user_id WHERE a.nonce=? AND a.expires>?').bind(nonce,Date.now()).first();if(!row)return null;const activity=await env.DB.prepare('SELECT last_seen FROM pb_admin_activity WHERE nonce=?').bind(nonce).first();if(activity&&Date.now()-Number(activity.last_seen)>=(await pbGetIdleMinutes(env.DB))*60000){await env.DB.prepare('DELETE FROM active_sessions WHERE nonce=?').bind(nonce).run();return null;}if(!activity)await env.DB.prepare('INSERT OR IGNORE INTO pb_admin_activity(nonce,last_seen) VALUES(?,?)').bind(nonce,Date.now()).run();if(row.linked_user_id&&(!row.user_id||Number(row.active)!==1))return null;
  if(row.linked_user_id){const personRow=await env.DB.prepare('SELECT person_id FROM user_accounts WHERE id=?').bind(row.user_id).first();if(personRow?.person_id){const people=await staffPeople(env.DB);if(!people.some(p=>p.id===personRow.person_id&&pbStaffOn(p)))return null;}}if(row.user_id){
    const paired=await env.DB.prepare('SELECT device_id FROM pb_session_devices WHERE nonce=?').bind(nonce).first();
@@ -855,6 +864,8 @@ async function pbInitDb(db){
   db.prepare('CREATE TABLE IF NOT EXISTS pb_passkey_challenges(ticket TEXT PRIMARY KEY,device_id TEXT NOT NULL,user_id TEXT NOT NULL,kind TEXT NOT NULL,challenge TEXT NOT NULL,expires INTEGER NOT NULL,nonce TEXT NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS planner_data (key TEXT PRIMARY KEY, value TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1)'),
   db.prepare('CREATE TABLE IF NOT EXISTS auth_attempts (ip TEXT PRIMARY KEY, count INTEGER NOT NULL, since INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_security_incidents (id TEXT PRIMARY KEY, kind TEXT NOT NULL, source TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 1, account TEXT, browser TEXT, resolved_at INTEGER, resolved_by TEXT, UNIQUE(kind,source,first_seen))'),
+  db.prepare('CREATE INDEX IF NOT EXISTS pb_security_incidents_recent ON pb_security_incidents(last_seen DESC)'),
   db.prepare('CREATE TABLE IF NOT EXISTS active_sessions (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS session_roles (nonce TEXT PRIMARY KEY, role TEXT NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS user_accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, pin_salt TEXT, pin_hash TEXT, activation_salt TEXT, activation_hash TEXT, failed INTEGER NOT NULL DEFAULT 0, fail_since INTEGER NOT NULL DEFAULT 0)'),
@@ -1356,7 +1367,7 @@ export default {async fetch(request,env,ctx){
    const ip=(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,80);
    const now=Date.now(),previous=await env.DB.prepare('SELECT count,since FROM auth_attempts WHERE ip=?').bind(ip).first();
    if(previous&&now-previous.since<900000&&previous.count>=10)return loginPage('Te veel pogingen. Probeer het over 15 minuten opnieuw.');
-   const fail=async(message,name=null)=>{await env.DB.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,1,?) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN auth_attempts.since>? THEN auth_attempts.count+1 ELSE 1 END,since=CASE WHEN auth_attempts.since>? THEN auth_attempts.since ELSE excluded.since END').bind(ip,now,now-900000,now-900000).run();return loginPage(message,name);};
+   const fail=async(message,name=null)=>{await env.DB.prepare('INSERT INTO auth_attempts(ip,count,since) VALUES(?,1,?) ON CONFLICT(ip) DO UPDATE SET count=CASE WHEN auth_attempts.since>? THEN auth_attempts.count+1 ELSE 1 END,since=CASE WHEN auth_attempts.since>? THEN auth_attempts.since ELSE excluded.since END').bind(ip,now,now-900000,now-900000).run();await pbRecordLoginIncident(env.DB,request,ip,now,name);return loginPage(message,name);};
    let form;try{form=await request.formData();}catch{return fail('Toegangscode onjuist.');}const pin=String(form.get('pin')||'');
    // Op de inlogpagina is uitsluitend een 6-cijferige PIN nodig.
    if(!/^[0-9]{6}$/.test(pin))return fail('Toegangscode onjuist.');
@@ -1601,6 +1612,11 @@ export default {async fetch(request,env,ctx){
      return Response.redirect(url.origin+'/security?section=idle',303);
     }
     if(!/^[a-f0-9-]{36}$/i.test(id))return respond({error:'Ongeldige selectie.'},400);
+    if(path==='/security/incident'){
+     const action=String(f.get('action')||'');if(!['resolve','reopen'].includes(action))return respond({error:'Ongeldige actie.'},400);
+     const result=await db.prepare('UPDATE pb_security_incidents SET resolved_at=?,resolved_by=? WHERE id=?').bind(action==='resolve'?Date.now():null,action==='resolve'?(identity.name||'Supervisor'):null,id).run();if(!result.meta?.changes)return respond({error:'Incident niet gevonden.'},404);
+     await db.prepare('INSERT INTO pb_security_events(id,ts,actor,action) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),identity.name||'Supervisor',(action==='resolve'?'Incident afgehandeld: ':'Incident heropend: ')+id).run();return Response.redirect(url.origin+'/security?section=incidents',303);
+    }
     if(path==='/security/device'&&String(f.get('action')||'')==='rename'){
      const deviceName=String(f.get('device_name')||'').trim();
      if(deviceName.length<2||deviceName.length>60)return respond({error:'De apparaatnaam moet 2 tot 60 tekens bevatten.'},400);
@@ -1628,19 +1644,26 @@ export default {async fetch(request,env,ctx){
    }
    if(path!=='/security'||request.method!=='GET')return respond({error:'Niet gevonden.'},404);
    const now=Date.now(),all=async(q,...args)=>(await db.prepare(q).bind(...args).all()).results;
-   const [accounts,devices,sessions,codes,attempts,backups,events]=await Promise.all([
+   const [accounts,devices,sessions,codes,attempts,backups,events,incidents,incidentCounts]=await Promise.all([
     all('SELECT name,role,active FROM user_accounts ORDER BY name'),
     all('SELECT d.id,d.created_at,u.name,m.custom_name,m.device_name,m.device_type,m.os,m.browser,m.last_seen_at FROM pb_devices d JOIN user_accounts u ON u.id=d.user_id LEFT JOIN pb_device_metadata m ON m.device_id=d.id WHERE d.revoked_at IS NULL ORDER BY d.created_at DESC'),
     all("SELECT a.nonce,a.expires,COALESCE(u.name,'Oorspronkelijke supervisor') AS name FROM active_sessions a LEFT JOIN session_users su ON su.nonce=a.nonce LEFT JOIN user_accounts u ON u.id=su.user_id WHERE a.expires>? ORDER BY a.expires DESC",now),
     all('SELECT u.id,u.name,COUNT(*) AS amount FROM pb_device_codes d JOIN user_accounts u ON u.id=d.user_id WHERE d.expires_at>? GROUP BY u.id,u.name',now),
     all('SELECT count,since FROM auth_attempts WHERE since>? ORDER BY since DESC',now-900000),
     all('SELECT ts,external FROM pb_backups ORDER BY ts DESC LIMIT 1'),
-    all('SELECT ts,actor,action FROM pb_security_events ORDER BY ts DESC LIMIT 50')
+    all('SELECT ts,actor,action FROM pb_security_events ORDER BY ts DESC LIMIT 50'),
+    all('SELECT * FROM pb_security_incidents ORDER BY resolved_at IS NOT NULL,last_seen DESC LIMIT 100'),
+    all('SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN resolved_at IS NULL THEN 1 ELSE 0 END),0) AS open,COALESCE(SUM(CASE WHEN resolved_at IS NULL AND count>=10 THEN 1 ELSE 0 END),0) AS high FROM pb_security_incidents')
    ]);
    const date=v=>new Date(Number(v)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'});
    const list=(rows,render)=>rows.length?rows.map(render).join(''):'<p>Geen gegevens.</p>';
    const item=(name,detail,form='')=>'<div class="person"><strong>'+htmlEsc(name)+'</strong><p>'+htmlEsc(detail)+'</p>'+form+'</div>';
    const act=(path,id,label)=>postForm('/security/'+path,'<input type="hidden" name="id" value="'+htmlEsc(id)+'">',label);
+   const summary=incidentCounts[0]||{total:0,open:0,high:0};
+   const incidentPanel='<style>.si-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}.si-stat,.si-entry{border:1px solid #dbe5df;border-radius:12px;padding:14px;background:#fff}.si-stat strong{display:block;font-size:24px;color:#143d40}.si-entry{margin:10px 0}.si-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.si-level{padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700}.si-low{background:#e8f1ec;color:#28644f}.si-mid{background:#fff1d7;color:#80580d}.si-high{background:#fbe2e2;color:#992c2c}.si-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0;overflow-wrap:anywhere}.si-details small{display:block;color:#60766e}.si-entry form{margin-top:10px}.si-empty{padding:20px;border:1px solid #dbe5df;border-radius:12px;background:#f4f8f6}.si-entry button{width:auto}</style><p>Bekijk en behandel geregistreerde mislukte PIN-inlogpogingen. Een mislukte poging is niet automatisch een aanval.</p><div class="si-stats">'+[['Openstaand',summary.open],['Hoge ernst',summary.high],['Totaal geregistreerd',summary.total]].map(([label,n])=>'<div class="si-stat"><small>'+label+'</small><strong>'+Number(n)+'</strong></div>').join('')+'</div>'+
+    (Number(summary.high)?'<p class="warn">Let op: er zijn openstaande incidenten met minstens 10 mislukte pogingen. Controleer de bron.</p>':'')+
+    (incidents.length?incidents.map(x=>{const level=x.count>=10?'high':x.count>=5?'mid':'low',label=level==='high'?'Hoog':level==='mid'?'Gemiddeld':'Laag';return '<article class="si-entry"><div class="si-head"><strong>Mislukte PIN-inlogpogingen · '+Number(x.count)+'</strong><span class="si-level si-'+level+'">'+label+'</span></div><div class="si-details">'+[['Status',x.resolved_at?'Afgehandeld':'Openstaand'],['Eerste poging',date(x.first_seen)],['Laatste poging',date(x.last_seen)],['Bron (IP)',x.source],['Account',x.account||'Niet vastgesteld'],['Browser / apparaat (user-agent)',x.browser||'Onbekend'],...(x.resolved_at?[['Afgehandeld door',x.resolved_by||'Beheerder'],['Afgehandeld op',date(x.resolved_at)]]:[])].map(([label,value])=>'<div><small>'+htmlEsc(label)+'</small>'+htmlEsc(String(value))+'</div>').join('')+'</div>'+postForm('/security/incident','<input type="hidden" name="id" value="'+htmlEsc(x.id)+'"><input type="hidden" name="action" value="'+(x.resolved_at?'reopen':'resolve')+'">',x.resolved_at?'Heropenen':'Markeer als afgehandeld')+'</article>';}).join(''):'<div class="si-empty"><strong>Geen beveiligingsincidenten geregistreerd</strong><p>Nieuwe mislukte PIN-pogingen verschijnen hier automatisch.</p></div>')+
+    '<p class="muted">Laatste 100 incidenten. Historie wordt opgebouwd vanaf deze update. Accountgegevens zijn alleen zichtbaar als de server het gekoppelde account kon vaststellen. Ernst is gebaseerd op het aantal pogingen.</p><h3>Actuele beveiligingslimieten</h3>'+list(attempts,x=>item(x.count+' pogingen',date(x.since)));
    const idle=await db.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first();
    const idleMinutes=pbIdleMinutes(idle?.idle_minutes);
    const idleForm='<p>Stel in na hoeveel minuten zonder activiteit de app automatisch vergrendelt. Deze instelling geldt voor alle rollen en apparaten. Automatisch verversen houdt een sessie niet actief.</p><p><strong>Huidige instelling: '+idleMinutes+' '+(idleMinutes===1?'minuut':'minuten')+'</strong></p>'+postForm('/security/settings','<label for="idle_minutes">Vergrendelen na</label><select id="idle_minutes" name="idle_minutes" required>'+PB_IDLE_CHOICES.map(n=>'<option value="'+n+'" '+(n===idleMinutes?'selected':'')+'>'+n+' '+(n===1?'minuut':'minuten')+'</option>').join('')+'</select><p class="muted">Voor gedeelde apparaten wordt 5 minuten aanbevolen. De server handhaaft de gekozen tijd.</p>','Instelling opslaan');
@@ -1661,7 +1684,7 @@ export default {async fetch(request,env,ctx){
     })],
     ['sessions','Actieve sessies','Ingelogde gebruikers beheren','monitor',list(sessions,x=>item(x.name,'Geldig tot '+date(x.expires),x.nonce===identity.nonce?'<p>Huidige sessie</p>':act('session',x.nonce,'Sessie beëindigen')))],
     ['codes','Activatiecodes','Geldigheid en openstaande apparaatcodes','key','<a class="btn" href="/accounts">Activatiecodes beheren</a>'+list(codes,x=>item(x.name,x.amount+' geldige codes',act('codes',x.id,'Alle extra codes intrekken')))],
-    ['incidents','Beveiligingsincidenten','Mislukte inlogpogingen bekijken','shield',list(attempts,x=>item(x.count+' pogingen',date(x.since)))],
+    ['incidents','Beveiligingsincidenten','Incidenten onderzoeken en afhandelen','shield',incidentPanel],
     ['log','Beveiligingslogboek','Account- en beveiligingswijzigingen','history',list(events,x=>item(x.action,x.actor+' · '+date(x.ts)))],
     ['mfa','Tweestapsverificatie','Authenticator en herstelcodes','lock','<p>Beveilig je account met een authenticator-app en eenmalige herstelcodes.</p><a class="btn" href="/account/mfa">Tweestapsverificatie beheren</a>'],
     ['idle','Sessievergrendeling','Automatische vergrendeling instellen','clock',idleForm],
