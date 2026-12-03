@@ -623,7 +623,7 @@ async function pbPushToUser(db,env,userId,body,deviceId=null,title='Ploeg B · N
   try{
    const delivered=await sendPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},
     {id,receipt,title,body,url:'/notifications'},
-    {publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY,subject:env.VAPID_SUBJECT||'https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev'});
+    {publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY,subject:env.VAPID_SUBJECT||'https://ploeg-b-planning.planningb.workers.dev'});
    if(delivered===false){
     result.expired++;await db.prepare("UPDATE pb_push_deliveries SET status='expired' WHERE id=?").bind(id).run();
     await db.prepare('DELETE FROM pb_push_subscriptions WHERE endpoint=? AND user_id=?').bind(sub.endpoint,userId).run();
