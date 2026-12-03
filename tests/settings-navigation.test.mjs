@@ -7,17 +7,20 @@ test('Medewerker kan Instellingen via de echte menuklik openen',()=>{
   vm.runInContext(handler,ctx);assert.equal(ctx.view,target==='medewerkers'?'viewer':target);
  }
 });
-test('Profielmenu toont Instellingen en directe Meldingen voor beide rollen',()=>{
+test('Profielmenu heeft geen dubbele instellingenknop, maar behoudt persoonlijke acties',()=>{
+ assert(!h.includes('id="accountSettings"'));
+ assert(!h.includes("closest('#accountSettings')"));
  assert(h.includes('class="account-lock account-notifications" href="/notifications"'));
- const begin=h.indexOf('function pbApplyIdentity('),end=h.indexOf('// Persoonlijk accountbeheer',begin),fn=h.slice(begin,end);
- for(const role of ['viewer','admin']){const elements={};const ctx=vm.createContext({document:{getElementById:id=>elements[id]??=(id==='accountSettings'?{hidden:true}:{}),querySelector:()=>({})}});vm.runInContext(fn+';pbApplyIdentity({name:"Thijs",role:"'+role+'"})',ctx);assert.equal(elements.accountSettings.hidden,false);}
- const beginClick=h.indexOf("if(!event.target.closest('#accountSettings'))return;");const endClick=h.indexOf('\n});',beginClick);let route;const ctx=vm.createContext({event:{target:{closest:()=>true}},document:{getElementById:()=>({setAttribute(){}})},navigate:v=>route=v});vm.runInContext('(()=>{'+h.slice(beginClick,endClick)+'})()',ctx);assert.equal(route,'instellingen');
+ assert(h.includes("link.href='/account'"));
+ assert(h.includes('id="accountLock"'));
+ assert(h.includes('class="account-logout" href="/logout"'));
 });
 
-test('Instellingen staat bij Beheer & beveiliging en blijft via profiel bereikbaar',()=>{
+test('Algemene instellingen staan bij Beheer & beveiliging; operators behouden Meldingen',()=>{
  const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>true});
  assert(!nav('viewer').includes('Instellingen'));
  assert(h.includes("pbAdminNavigation(view==='shift-history'?'controle':view)"));
  assert(h.includes("['beheer','Beheer & beveiliging','shield',['instellingen','notifications',...Object.keys(PB_MANAGEMENT_PATHS)"));
- assert(h.includes('id="accountSettings"'));
+ assert(!h.includes('id="accountSettings"'));
+ assert(nav('notifications').includes('data-go="notifications" class="active"'));
 });
