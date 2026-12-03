@@ -782,25 +782,55 @@ async function pbManualNotificationPage(db,notice=''){
  const js='<script>(()=>{const f=document.getElementById("pb-manual-message"),t=document.getElementById("pb-message"),c=document.getElementById("pb-message-count"),r=document.getElementById("pb-recipient");t.addEventListener("input",()=>c.textContent=t.value.length);f.addEventListener("submit",e=>{if(!f.reportValidity()){e.preventDefault();return;}const who=r.value==="all"?"alle operators":"de gekozen operator";if(!confirm("Deze melding versturen naar "+who+"?")){e.preventDefault();return;}f.querySelector("button[type=submit]").disabled=true;});})();</script>';
  return screen('Melding versturen','<div data-pb-manual-content>'+style+(notice?'<div class="pb-send-result">'+htmlEsc(notice)+'</div>':'')+form+'<section data-pb-manual-history><h2>Recent verstuurd</h2>'+history+'</section>'+js+'</div>','admin','notifications');
 }
+const PB_BACKUP_TABLES=['pb_external_overtime','pb_duty_rules','pb_duty_tasks','pb_duty_removed','pb_duty_config','pb_shift_locks','pb_shift_history','pb_change_log','pb_ui_preferences'];
+async function pbBackupDigest(items){
+ const canonical=JSON.stringify(items.map(x=>[x.key,x.value,Number(x.version)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)));
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function pbSnapshot(db,env,origin='Automatisch'){
- await initDb(db);const id=crypto.randomUUID(),items=(await db.prepare('SELECT key,value,version FROM planner_data ORDER BY key').all()).results;const external=(await db.prepare('SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name').all()).results;items.push({key:'externalOvertime',value:JSON.stringify(external),version:1});
- await db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,Date.now(),origin).run();
+ await initDb(db);const id=crypto.randomUUID(),ts=Date.now();
+ // One D1 batch provides a consistent read of the planning and selected operational tables.
+ const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare('SELECT * FROM '+t+' ORDER BY rowid'))]);
+ const items=captured[0].results;
+ for(let i=0;i<PB_BACKUP_TABLES.length;i++)items.push({key:'backup/'+PB_BACKUP_TABLES[i],value:JSON.stringify(captured[i+1].results),version:1});
+ items.push({key:'externalOvertime',value:JSON.stringify(captured[1].results),version:1});
+ const manifest={schema:2,created:ts,origin,entries:items.length,tables:PB_BACKUP_TABLES,digest:await pbBackupDigest(items)};
+ items.push({key:'backup/manifest',value:JSON.stringify(manifest),version:1});
+ const externalKey='ploeg-b/'+new Date(ts).toISOString().slice(0,10)+'/'+id+'.json';
  try{
-  for(let n=0;n<items.length;n+=30)await db.batch(items.slice(n,n+30).map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version)));
+  // Metadata and all values commit together: incomplete snapshots never become visible.
+  await db.batch([db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,ts,origin),...items.map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version))]);
   if(env.BACKUPS){
-   await env.BACKUPS.put('ploeg-b/'+new Date().toISOString().slice(0,10)+'/'+id+'.json',JSON.stringify({items}),{httpMetadata:{contentType:'application/json'}});
-   await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
+   try{
+    await env.BACKUPS.put(externalKey,JSON.stringify({items}),{httpMetadata:{contentType:'application/json'}});
+    const object=await env.BACKUPS.get(externalKey);if(!object)throw Error('Externe kopie ontbreekt');
+    const copy=JSON.parse(await object.text());const m=copy.items.find(x=>x.key==='backup/manifest');
+    if(!m||JSON.parse(m.value).digest!==manifest.digest||await pbBackupDigest(copy.items.filter(x=>x.key!=='backup/manifest'))!==manifest.digest)throw Error('Externe kopie niet intact');
+    await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
+   }catch(e){console.error('Externe back-up mislukt',e?.name);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
   }
   const old=(await db.prepare('SELECT id FROM pb_backups ORDER BY ts DESC LIMIT -1 OFFSET 14').all()).results;
-  for(const item of old){await db.prepare('DELETE FROM pb_backup_values WHERE id=?').bind(item.id).run();await db.prepare('DELETE FROM pb_backups WHERE id=?').bind(item.id).run();}
+  for(const item of old)await db.batch([db.prepare('DELETE FROM pb_backup_values WHERE id=?').bind(item.id),db.prepare('DELETE FROM pb_backups WHERE id=?').bind(item.id)]);
   return id;
- }catch(e){await db.prepare('DELETE FROM pb_backup_values WHERE id=?').bind(id).run();await db.prepare('DELETE FROM pb_backups WHERE id=?').bind(id).run();throw e;}
+ }catch(e){console.error('Herstelpunt mislukt',e?.name);throw e;}
+}
+async function pbBackupInspect(db,id){
+ const meta=await db.prepare('SELECT id,ts,origin,external FROM pb_backups WHERE id=?').bind(id).first();if(!meta)return null;
+ const items=(await db.prepare('SELECT key,value,version FROM pb_backup_values WHERE id=?').bind(id).all()).results;
+ const entry=items.find(x=>x.key==='backup/manifest');
+ if(!entry)return {meta,items,status:'legacy'};
+ try{const manifest=JSON.parse(entry.value),data=items.filter(x=>x.key!=='backup/manifest');
+ const valid=manifest.schema===2&&manifest.entries===data.length&&PB_BACKUP_TABLES.every(t=>data.some(x=>x.key==='backup/'+t&&Array.isArray(JSON.parse(x.value))))&&await pbBackupDigest(data)===manifest.digest;
+ return {meta,items,manifest,status:valid?'verified':'invalid'};
+ }catch{return {meta,items,status:'invalid'};}
 }
 async function pbSnapshotState(db,id){
- if(!await db.prepare('SELECT 1 FROM pb_backups WHERE id=?').bind(id).first())return null;
- const rows=(await db.prepare('SELECT key,value FROM pb_backup_values WHERE id=?').bind(id).all()).results;
+ const check=await pbBackupInspect(db,id);if(!check)return null;if(check.status==='invalid')throw Error('Integriteitscontrole herstelpunt mislukt');
  const state={people:[],tasks:[],taskDefaults:[],qualificationTasks:null,qualifications:[],minimum:[],settings:{},sessions:{},demand:{},checklists:{},vacations:[],externalOvertime:[]};
- for(const row of rows){const v=JSON.parse(row.value);if(row.key.startsWith('session/'))state.sessions[row.key.slice(8)]=v;else if(Object.hasOwn(state,row.key))state[row.key]=v;}
+ for(const row of check.items){const v=JSON.parse(row.value);if(row.key.startsWith('session/'))state.sessions[row.key.slice(8)]=v;else if(Object.hasOwn(state,row.key))state[row.key]=v;}
+ // Preserve the existing planning JSON shape; additional operational tables are exported separately within the same document.
+ if(check.manifest)state.backupArchive={manifest:check.manifest,tables:Object.fromEntries(check.items.filter(x=>x.key.startsWith('backup/')&&x.key!=='backup/manifest').map(x=>[x.key.slice(7),JSON.parse(x.value)]))};
  return state;
 }
 function pbForm(action,body){return '<form method="POST" action="'+action+'">'+body+'</form>';}
@@ -1234,7 +1264,16 @@ async function pbMailPdf(env,state,dates,title,orientation,parts){
  const externalOvertime=(await env.DB.prepare('SELECT id,person_id,employee_name,work_date,other_team,start_time,end_time,break_minutes,net_minutes,notes FROM pb_external_overtime WHERE work_date>=? AND work_date<=?').bind(dates[0],dates[dates.length-1]).all()).results;
  const core=pbReportCore,fmt=(d,opts={day:'numeric',month:'long'})=>new Intl.DateTimeFormat('nl-NL',{timeZone:'UTC',...opts}).format(new Date(d+'T12:00Z'));
  const renderer=createReportRenderer({state,externalOvertime,monthFilter:dates[0].slice(0,7),pbCycleDate:dates[0],pbReportDate:dates[0],year:Number(dates[0].slice(0,4)),REPORT_OPTIONS:[],scheduled:scheduledServer,pbEmployedOn:pbStaffOn,groupEmployees:core.groupEmployees,pbControlCheck:(d,s,r)=>core.pbControlCheck(state,d,s,r),employeeTotals:core.employeeTotals,num:core.num,has:core.has,hours:core.hours,isAbsence:t=>['Ziek','Verlof','Overig afwezig'].includes(t),isOvertime:t=>t==='Overwerk',addDays:pbMailAdd,pDate:d=>d.split('-').reverse().join('-'),fmt,today:pbEmploymentToday,esc:htmlEsc,names:['Ochtend','Middag','Nacht','Vrij']});
- const content=renderer.printDocument('custom',{dates,title,parts:parts||PB_REPORT_PARTS.map(x=>x[0]).concat(['names','reasons'])});
+ const selectedParts=parts||PB_REPORT_PARTS.map(x=>x[0]).concat(['names','reasons']);
+ let content=renderer.printDocument('custom',{dates,title,parts:selectedParts});
+ if(selectedParts.includes('checks')){
+  const duty=(await env.DB.prepare('SELECT shift_key,title,person_id,done,done_by,done_at FROM pb_duty_tasks WHERE shift_key>=? AND shift_key<=? ORDER BY shift_key,title,id').bind(dates[0]+'_0',dates[dates.length-1]+'_3').all()).results.filter(x=>dates.includes(x.shift_key.slice(0,10)));
+  const removed=(await env.DB.prepare('SELECT shift_key,title,actor,removed_at FROM pb_duty_removed WHERE shift_key>=? AND shift_key<=? ORDER BY shift_key,title').bind(dates[0]+'_0',dates[dates.length-1]+'_3').all()).results.filter(x=>dates.includes(x.shift_key.slice(0,10)));
+  const staffName=id=>state.people.find(p=>p.id===id)?.name||(id?'Onbekende medewerker':'Niet toegewezen');
+  const label=(key)=>key.slice(0,10)+' · '+(['Ochtend','Middag','Nacht','Vrij'][Number(key.slice(11))]||'—');
+  const table=pbRows(['Dienst','Diensttaak','Toegewezen aan','Status','Uitgevoerd door','Moment'],duty.map(x=>[label(x.shift_key),x.title,staffName(x.person_id),x.done?'Afgerond':'Open',x.done_by||'—',x.done_at?pbDate(x.done_at):'—']));
+  content+='<section><h2>Diensttaken en uitvoering</h2><p>'+duty.filter(x=>x.done).length+' van '+duty.length+' taken afgerond.</p>'+(duty.length?table:'<p>Geen diensttaken geregistreerd.</p>')+(removed.length?'<h3>Verwijderde diensttaken</h3>'+pbRows(['Dienst','Taak','Verwijderd door','Moment'],removed.map(x=>[label(x.shift_key),x.title,x.actor,pbDate(x.removed_at)])):'')+'</section>';
+ }
  const styles=reportPrintCss(orientation,false,false);
  const html='<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'"><style>'+PB_REPORT_BASE_CSS+styles+'</style></head><body class="printing-report"><main><section id="report-print" class="card pad">'+content+'</section></main><script>'+pbReportBrowserScript([prepareReportTables,renderer.printTable,htmlEsc])+'\nconst esc=htmlEsc;prepareReportTables(document.getElementById("report-print"),'+JSON.stringify(orientation)+',false,printTable);</'+'script></body></html>';
  const response=await pbBrowserPdf(env,{html,pdfOptions:{format:'a4',landscape:orientation==='landscape',printBackground:true,preferCSSPageSize:true,displayHeaderFooter:true,headerTemplate:'<span></span>',footerTemplate:'<div style="font:8px Arial;color:#526e67;width:100%;display:flex;justify-content:space-between;padding:0 12mm"><span>PLOEG B PLANNING</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>'},rejectRequestPattern:['^https?://']});
@@ -2017,8 +2056,15 @@ export default {async fetch(request,env,ctx){
   if(path==='/backups'&&request.method==='GET'){
    if(!permit('backups.bekijken'))return respond({error:'Geen toegang.'},403);
    const rows=(await env.DB.prepare('SELECT id,ts,origin,external FROM pb_backups ORDER BY ts DESC LIMIT 14').all()).results;
-   const items=rows.map(x=>'<tr><td>'+pbEscape(pbDate(x.ts))+'</td><td>'+pbEscape(x.origin)+'</td><td>'+(x.external?'D1 + externe opslag':'Alleen D1')+'</td><td>'+(permit('backups.download')?'<a href="/backups/download?id='+encodeURIComponent(x.id)+'">Download JSON</a>':'—')+'</td></tr>').join('');
+   const items=rows.map(x=>'<tr><td>'+pbEscape(pbDate(x.ts))+'</td><td>'+pbEscape(x.origin)+'</td><td>'+(x.external?'D1 + externe opslag':'Alleen D1')+'</td><td>'+(permit('backups.download')?'<a href="/backups/download?id='+encodeURIComponent(x.id)+'">Download JSON</a>':'—')+' · <a href="/backups/verify?id='+encodeURIComponent(x.id)+'">Controleren</a></td></tr>').join('');
    return screen('Automatische herstelpunten','<p>Dagelijkse automatische kopie van de planning. Herstelpunten in D1 zijn geen onafhankelijke back-up. Voor een externe kopie is een privé Cloudflare R2-bucket met binding BACKUPS nodig.</p>'+(permit('backups.beheren')?pbForm('/backups/create','<button type="submit">Nu herstelpunt maken</button>'):'')+'<h2>Beschikbare herstelpunten</h2><p>Laatste herstelpunt: '+(rows.length?pbEscape(pbDate(rows[0].ts)):'Geen')+' · Externe opslag: '+(env.BACKUPS?'Geconfigureerd':'Niet geconfigureerd')+'</p><div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Moment</th><th>Type</th><th>Opslag</th><th>Actie</th></tr></thead><tbody>'+(items||'<tr><td colspan="4">Geen herstelpunten beschikbaar.</td></tr>')+'</tbody></table></div>');
+  }
+  if(path==='/backups/verify'&&request.method==='GET'){
+   if(!permit('backups.bekijken'))return respond({error:'Geen toegang.'},403);
+   const id=url.searchParams.get('id')||'';if(!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Ongeldig ID.'},400);
+   const check=await pbBackupInspect(env.DB,id);if(!check)return respond({error:'Niet gevonden.'},404);
+   const status=check.status==='verified'?'Integriteit bevestigd':check.status==='legacy'?'Ouder herstelpunt zonder manifest':'Integriteitscontrole mislukt';
+   return screen('Automatische herstelpunten','<p><strong>'+htmlEsc(status)+'</strong></p><p>'+check.items.length+' opgeslagen onderdelen. Alleen-lezen controle; er zijn geen gegevens hersteld of gewijzigd.</p><p><a href="/backups">Terug naar herstelpunten</a></p>');
   }
   if(path==='/backups/create'&&request.method==='POST'){
    if(!permit('backups.beheren')||!csrfOK(request,url))return respond({error:'Geen toegang.'},403);
