@@ -27,7 +27,7 @@ De GitHub-workflow `Android release APK` doet dezelfde controles. De output is b
 ```sh
 zipalign -P 16 -f -v 4 app-release-unsigned.apk app-aligned.apk
 apksigner sign --ks /private/ploeg-b-android.jks --ks-key-alias ploeg-b-android \
-  --ks-pass file:/private/keystore-password.txt --key-pass file:/private/keystore-password.txt \
+  --ks-pass file:/private/keystore-password.txt \
   --out Ploeg-B-Planning-1.2.apk app-aligned.apk
 apksigner verify --verbose --print-certs Ploeg-B-Planning-1.2.apk
 ```
