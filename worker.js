@@ -1258,9 +1258,12 @@ async function pbRenameTask(db,body){
  if(!catalog||String(catalog.version)!==String(body.version))return respond({error:'Werkzaamheden zijn tussentijds gewijzigd.'},409);
  const tasks=JSON.parse(catalog.value);
  if(!tasks.includes(old)||tasks.some(x=>x!==old&&norm(x)===norm(name)))return respond({error:'Werkzaamheid bestaat niet of de nieuwe naam is al in gebruik.'},400);
+ const locked=new Set((await db.prepare('SELECT key FROM pb_shift_locks').all()).results.map(r=>r.key));
  const changes=[];let collision=false;
  const renameField=(row,field)=>{if(!row||typeof row[field]!=='string')return;if(row[field]===old)row[field]=name;else if(norm(row[field])===norm(name)&&norm(old)!==norm(name))collision=true;};
  for(const r of results){
+  // Historical closed services are immutable; renaming the catalog must not rewrite them.
+  if(r.key.startsWith('session/')&&locked.has(r.key))continue;
   const val=JSON.parse(r.value);let next=val;
   if(r.key==='tasks')next=val.map(x=>x===old?name:x);
   else if(r.key==='people')val.forEach(x=>renameField(x,'role'));
@@ -1277,7 +1280,7 @@ async function pbRenameTask(db,body){
  const snapshot=JSON.stringify(results.map(r=>({key:r.key,version:r.version})));
  const payload=JSON.stringify(changes);
  const sql="WITH expected AS MATERIALIZED (SELECT json_extract(value,'$.key') AS k,json_extract(value,'$.version') AS v FROM json_each(?)), guard AS MATERIALIZED (SELECT 1 AS ok WHERE (SELECT count(*) FROM planner_data)=(SELECT count(*) FROM expected) AND NOT EXISTS (SELECT 1 FROM expected e LEFT JOIN planner_data p ON p.key=e.k WHERE p.key IS NULL OR p.version<>e.v)), changes AS MATERIALIZED (SELECT json_extract(value,'$.key') AS k,json_extract(value,'$.value') AS v FROM json_each(?)) UPDATE planner_data SET value=(SELECT v FROM changes WHERE k=planner_data.key),version=version+1 WHERE key IN (SELECT k FROM changes) AND EXISTS (SELECT 1 FROM guard)";
- const result=await db.prepare(sql).bind(snapshot,payload).run();
+ let result;try{result=await db.prepare(sql).bind(snapshot,payload).run();}catch(e){if(String(e?.message||'').includes('PB_SHIFT_LOCKED'))return respond({error:'Een dienst is tijdens de wijziging afgesloten. Probeer de naamwijziging opnieuw.'},409);throw e;}
  if(Number(result.meta.changes)!==changes.length)return respond({error:'Planning is tussentijds gewijzigd. Vernieuw de pagina.'},409);
  return respond(await getBootstrap(db));
 }
@@ -2094,7 +2097,7 @@ if(path==='/api/bootstrap'&&request.method==='GET'){
    return respond({ok:true,version:String(nextVersion)});
   }
   if(path==='/api/tasks/rename'&&request.method==='POST'){if(!permit('werkzaamheden.hernoemen'))return respond({error:'Geen rechten.'},403);
-   const body=await parseBody(request);const result=await pbRenameTask(env.DB,body);if(result.ok)await pbLog(env.DB,identity,'Werkzaamheid overal hernoemd',body.old+' → '+body.name);return result;
+   const body=await parseBody(request);const result=await pbRenameTask(env.DB,body);if(result.ok)await pbLog(env.DB,identity,'Werkzaamheid hernoemd (afgesloten diensten behouden)',body.old+' → '+body.name);return result;
   }
   if(path==='/api/restore'&&request.method==='POST'){if(identity.userId!==null)return respond({error:'Alleen beheerder.'},403);
    await initDb(env.DB);await pbSnapshot(env.DB,env,'Vóór herstel');const result=await restore(env.DB,await parseBody(request));if(result.ok)await pbLog(env.DB,identity,'Back-up hersteld','Planning');return result;
