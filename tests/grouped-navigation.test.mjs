@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const html=JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 function setup(){
  const panels={}, calls=[];
- const ctx=vm.createContext({pbFlushShiftDraft:async()=>true,state:{},PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
+ const ctx=vm.createContext({pbFlushPending:async()=>!ctx.dirty,state:{},PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
  const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
  const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){',html.indexOf('const pbNavGroups=')));
  const navigate=html.slice(html.indexOf('async function navigate(v)'),html.indexOf('async function openDate(d)'));
