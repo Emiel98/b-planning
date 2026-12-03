@@ -791,10 +791,10 @@ async function pbBackupDigest(items){
 async function pbSnapshot(db,env,origin='Automatisch'){
  await initDb(db);const id=crypto.randomUUID(),ts=Date.now();
  // One D1 batch provides a consistent read of the planning and selected operational tables.
- const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare('SELECT * FROM '+t+' ORDER BY rowid'))]);
+ const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare(t==='pb_external_overtime'?'SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name':'SELECT * FROM '+t+' ORDER BY rowid'))]);
  const items=captured[0].results;
  for(let i=0;i<PB_BACKUP_TABLES.length;i++)items.push({key:'backup/'+PB_BACKUP_TABLES[i],value:JSON.stringify(captured[i+1].results),version:1});
- items.push({key:'externalOvertime',value:JSON.stringify(captured[1].results),version:1});
+ const external=captured[1].results;items.push({key:'externalOvertime',value:JSON.stringify(external),version:1});
  const manifest={schema:2,created:ts,origin,entries:items.length,tables:PB_BACKUP_TABLES,digest:await pbBackupDigest(items)};
  items.push({key:'backup/manifest',value:JSON.stringify(manifest),version:1});
  const externalKey='ploeg-b/'+new Date(ts).toISOString().slice(0,10)+'/'+id+'.json';
