@@ -70,16 +70,9 @@ test('Elke extra apparaatcode kan onafhankelijk en slechts eenmaal worden gebrui
 });
 
 
-test('Meldingenpagina laadt een apart geldig script en vraagt geen toestemming bij openen', () => {
- const marker="const script=identity.userId?";
- const start=source.indexOf(marker,source.indexOf("if(path==='/notifications'"));
- assert.ok(start>=0);
- const strStart=start+marker.length;
- const strStop=source.indexOf(".replace('__PB_DEVICE_LINKED__'",strStart);
- assert.ok(strStop>strStart,'ingebedde meldingen-JS gevonden');
- const script=JSON.parse(source.slice(strStart,strStop));
- assert.ok(script.startsWith('<script>')&&script.endsWith('</script>'));
- const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__',JSON.stringify('Test'));
+const pushClient=()=>{const a=embedded.indexOf('function pbInitPushControls(root)'),b=embedded.indexOf('let pbNotificationAutoOpened',a);assert.ok(a>=0&&b>a);return embedded.slice(a,b);};
+test('Meldingenpagina laadt geldig script en vraagt geen toestemming bij openen', () => {
+ const js=pushClient();
  new vm.Script(js,{filename:'meldingen.js'});
  assert.ok(js.includes('Notification.requestPermission()'),'toestemming uitsluitend na gebruikersactie');
  assert.ok(js.includes("on.addEventListener('click'"),'toestemming pas na klik');
@@ -87,11 +80,7 @@ test('Meldingenpagina laadt een apart geldig script en vraagt geen toestemming b
  assert.ok(!js.slice(0,js.indexOf("on.addEventListener('click'")).includes('Notification.requestPermission()'),'geen toestemmingspopup bij automatisch ophalen');
 });
 test('Meldingenstatus onderscheidt browsertoestemming en serverregistratie',async () => {
- const marker="const script=identity.userId?";
- const start=source.indexOf(marker,source.indexOf("if(path==='/notifications'"))+marker.length;
- const end=source.indexOf(".replace('__PB_DEVICE_LINKED__'",start);
- const script=JSON.parse(source.slice(start,end));
- const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__',JSON.stringify('Medewerker'));
+ const js=pushClient();
  async function testState(permission,subscribed,serverRegistered){
   const map=new Map();
   const el=id=>{
@@ -106,8 +95,8 @@ test('Meldingenstatus onderscheidt browsertoestemming en serverregistratie',asyn
    fetch:async url=>({ok:true,json:async()=>String(url).includes('/api/push/config')?{enabled:true,publicKey:'test'}:{registered:serverRegistered}}),
    Uint8Array,atob,
   };
-  vm.runInNewContext(js.replace('})();','globalThis.__testStatus=status;})();'),context,{timeout:1000});
-  await context.__testStatus();
+  context.root={dataset:{pbLinked:'1',pbAccount:'Medewerker'},querySelector:selector=>el(selector.replace(/^\[id="|"\]$|^#/g,''))};
+  await vm.runInNewContext(js.replace('status().catch(reportError);\n}','return status().catch(reportError);\n}')+'\npbInitPushControls(root);',context,{timeout:1000});
   return {overall:el('pb-push-overall').textContent,permission:el('pb-push-permission').textContent,registration:el('pb-push-registration').textContent,onHidden:el('pb-push-on').hidden,offHidden:el('pb-push-off').hidden};
  }
  const ok=await testState('granted',true,true);
@@ -171,21 +160,15 @@ test('Meldingenpagina heeft een werkende persoonlijke testknop',()=>{
  const start=source.indexOf('const controls=identity.userId?',route)+'const controls=identity.userId?'.length;
  const end=source.indexOf(":'<p class=\"notice\">",start);
  const html=JSON.parse(source.slice(start,end));
- const startJs=source.indexOf('const script=identity.userId?',route)+'const script=identity.userId?'.length;
- const endJs=source.indexOf(".replace('__PB_DEVICE_LINKED__'",startJs);
- const script=JSON.parse(source.slice(startJs,endJs));
+ const script=pushClient();
  assert.ok(html.includes('id="pb-push-test"'));
  assert.ok(script.includes("test.addEventListener('click'"));
  assert.ok(script.includes("api('/api/push/test'"));
- new vm.Script(script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__','"Medewerker"'));
+ new vm.Script(script);
 });
 
 test('Een verlopen of ontbrekende pushregistratie wordt bij inschakelen vervangen',()=>{
- const marker="const script=identity.userId?",route=source.indexOf("if(path==='/notifications'");
- const start=source.indexOf(marker,route)+marker.length;
- const end=source.indexOf(".replace('__PB_DEVICE_LINKED__'",start);
- const script=JSON.parse(source.slice(start,end));
- const js=script.slice(8,-9).replace('__PB_DEVICE_LINKED__','true').replace('__PB_ACCOUNT_NAME__','"Thijs"');
+ const js=pushClient();
  new vm.Script(js,{filename:'push-herstel.js'});
  assert.ok(js.includes("mustRenew=!server.registered||!sameKey"));
  assert.ok(js.includes('await sub.unsubscribe()'));
