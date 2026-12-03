@@ -6,20 +6,20 @@ const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const html=JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 function setup(){
  const panels={}, calls=[];
- const ctx=vm.createContext({state:{},PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
+ const ctx=vm.createContext({pbFlushShiftDraft:async()=>true,state:{},PB_MANAGEMENT_PATHS:{},icon:()=>'',esc:x=>String(x),USER_ROLE:'admin',pbCanOpen:()=>true,busy:false,document:{getElementById:id=>panels[id]??={hidden:true}},window:{scrollTo(){}},dirty:false,override:true,selectedShift:2,view:'dienst',confirm:()=>false,discardChanges:()=>calls.push('discard'),saved(){},pbCloseSidebar:()=>calls.push('close'),render:()=>calls.push('render')});
  const nav=html.slice(html.indexOf('const nav='),html.indexOf('const names='));
  const grouped=html.slice(html.indexOf('const pbNavGroups='),html.indexOf('function render(){',html.indexOf('const pbNavGroups=')));
- const navigate=html.slice(html.indexOf('function navigate(v)'),html.indexOf('function openDate(d)'));
+ const navigate=html.slice(html.indexOf('async function navigate(v)'),html.indexOf('async function openDate(d)'));
  const click=html.slice(html.indexOf("const go=e.target.closest('[data-go]')"),html.indexOf('const vd='));
  vm.runInContext('const PB_MANAGEMENT_PATHS={};'+nav+grouped+navigate+';globalThis.click=async()=>{'+click+'};',ctx);
  return {ctx,panels,calls,run:code=>vm.runInContext(code,ctx)};
 }
-test('Admin groepen openen, onthouden en markeren actieve pagina',()=>{
+test('Admin groepen openen, onthouden en markeren actieve pagina',async()=>{
  const {ctx,run,panels,calls}=setup();
  assert.match(run("pbAdminNavigation('controle')"),/data-nav-group="planning" aria-expanded="true"/);
  const btn={dataset:{navGroup:'medewerkers'},setAttribute(k,v){this[k]=v;}};
  ctx.e={target:{closest:s=>s==='[data-nav-group]'?btn:null}};
- run('click()');assert.equal(btn['aria-expanded'],'true');assert.equal(panels['pb-nav-medewerkers'].hidden,false);assert.deepEqual(calls,[]);
+ await run('click()');assert.equal(btn['aria-expanded'],'true');assert.equal(panels['pb-nav-medewerkers'].hidden,false);assert.deepEqual(calls,[]);
  assert.match(run("pbAdminNavigation('uren')"),/data-nav-group="medewerkers" aria-expanded="true"/);
  assert.match(run("pbAdminNavigation('uren')"),/data-go="uren" class="active" aria-current="page"/);
  assert.doesNotMatch(run("pbAdminNavigation('uren')"),/data-go="instellingen"/);
@@ -30,15 +30,15 @@ test('Admin groepen openen, onthouden en markeren actieve pagina',()=>{
  assert.match(ordered,/data-go="controle" class="active" aria-current="page"/);
  assert.equal(panels['pb-nav-medewerkers'].hidden,false);
 });
-test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt live dienst',()=>{
+test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt live dienst',async()=>{
  const {ctx,run,calls}=setup();
  for(const key of ['rooster','controle','vakantie']){
  assert.ok(run('pbShiftQuickLinks()').includes('data-go="'+key+'"'));
  ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:key}}:null}};
- ctx.dirty=true;run('click()');assert.equal(calls.length,0);
- ctx.dirty=false;run('click()');assert.equal(ctx.view,key);
+ ctx.dirty=true;await run('click()');assert.equal(calls.length,0);
+ ctx.dirty=false;await run('click()');assert.equal(ctx.view,key);
  calls.length=0;
  }
  ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:'dienst'}}:null}};
- run('click()');assert.equal(ctx.override,false);assert.equal(ctx.selectedShift,null);assert.deepEqual(calls,['close','render']);
+ await run('click()');assert.equal(ctx.override,false);assert.equal(ctx.selectedShift,null);assert.deepEqual(calls,['close','render']);
 });
