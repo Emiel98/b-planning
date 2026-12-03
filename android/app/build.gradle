@@ -1,11 +1,17 @@
 plugins { id 'com.android.application' }
 def signing = new Properties()
-signing.load(rootProject.file('signing.properties').newInputStream())
+def signingFile = rootProject.file('signing.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+def hasReleaseKey = signingFile.exists() && rootProject.file('ploeg-b.jks').exists() && signing['password']
 android {
  namespace 'nl.ploegb.planning'
  compileSdk 35
- defaultConfig { applicationId 'nl.ploegb.planning'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
- signingConfigs { release { storeFile rootProject.file('ploeg-b.jks'); storePassword signing['password']; keyAlias 'ploeg-b'; keyPassword signing['password'] } }
- buildTypes { release { signingConfig signingConfigs.release } }
+ defaultConfig { applicationId 'nl.ploegb.planning'; minSdk 23; targetSdk 35; versionCode 2; versionName '1.1' }
+ signingConfigs { if (hasReleaseKey) { release { storeFile rootProject.file('ploeg-b.jks'); storePassword signing['password']; keyAlias 'ploeg-b'; keyPassword signing['password'] } } }
+ buildTypes {
+  debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+  release { if (hasReleaseKey) signingConfig signingConfigs.release }
+ }
+ gradle.taskGraph.whenReady { graph -> if (!hasReleaseKey && graph.allTasks.any { it.name.toLowerCase().contains('release') }) throw new GradleException('Release signing key ontbreekt. Gebruik de originele sleutel of een nieuwe dedicated sleutel.') }
 }
 dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
