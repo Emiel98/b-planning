@@ -12,8 +12,14 @@ test('Medewerkersscherm volgt lopende nachtdienst, handmatige datum blijft bewer
  vm.runInContext(segment('function renderViewer(){','function renderViewerCalendar(){'),ctx);vm.runInContext('renderViewer()',ctx);assert(app.innerHTML.includes('2026-11-24'));assert.equal(ctx.selectedDate,'2026-11-24');assert(app.innerHTML.includes('data-duty-date="2026-11-24"'));assert(app.innerHTML.includes('data-action="viewer-live"'));
  ctx.override=true;ctx.selectedDate='2026-11-26';vm.runInContext('renderViewer()',ctx);assert(app.innerHTML.includes('2026-11-26'));
 });
-test('Instellingen voor medewerkers toont uitsluitend persoonlijke meldingen',()=>{
- const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}};const ctx=vm.createContext({app,document:{querySelector:k=>nodes[k]},USER_ROLE:'viewer',pbMay:()=>false,icon:()=>'',pagehead:()=>'',footer:()=>''});vm.runInContext(segment('function pbNotificationSettingsCard(', 'function renderSettings('),ctx);vm.runInContext('pbViewerSettings()',ctx);
- assert(app.innerHTML.includes('/notifications'));assert(!app.innerHTML.includes('/accounts'));assert(!app.innerHTML.includes('/backups'));assert(!app.innerHTML.includes('/notifications/manage'));assert(!nodes['#nav'].innerHTML.includes('Instellingen'));assert(!nodes['#nav'].innerHTML.includes('/notifications'));
+test('Oude instellingenlink opent persoonlijke meldingen zonder beheeronderdelen',()=>{
+ const location={pathname:'/',search:'?view=instellingen'};
+ const init=vm.runInNewContext(segment('function pbInitialView()','function render(){')+';pbInitialView;', {location,URLSearchParams,PB_MANAGEMENT_PATHS:{}});
+ assert.equal(init(),'notifications');
+ const nav=vm.runInNewContext(segment('function pbViewerNavigation(','function pbViewerSettings(')+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>false});
+ const menu=nav('notifications');assert.match(menu,/data-go="notifications" class="active"/);assert.ok(!menu.includes('Instellingen'));assert.ok(!menu.includes('accounts'));assert.ok(!menu.includes('backups'));
+ const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}},target={isConnected:true,replaceChildren(){},querySelectorAll(){return []}};
+ const ctx=vm.createContext({app,document:{querySelector:k=>nodes[k],getElementById:()=>target},USER_ROLE:'viewer',pbMay:()=>false,icon:()=>'',pagehead:(title,desc,action)=>title+(action||''),footer:()=>'',pbViewerNavigation:nav,pbNotificationFetch:async()=>({content:{}}),pbInitPushControls:()=>{}});
+ app.querySelector=()=>null;vm.runInContext(segment('function pbRenderNotifications(){','async function pbOpenCompose('),ctx);vm.runInContext('pbRenderNotifications()',ctx);
+ assert.ok(app.innerHTML.includes('Mijn meldingen'));assert.ok(!app.innerHTML.includes('data-pb-compose'));assert.ok(!app.innerHTML.includes('pb-sent-history'));
 });
-
