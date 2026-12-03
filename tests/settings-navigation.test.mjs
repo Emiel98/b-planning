@@ -14,10 +14,10 @@ test('Profielmenu toont Instellingen en directe Meldingen voor beide rollen',()=
  const beginClick=h.indexOf("if(!event.target.closest('#accountSettings'))return;");const endClick=h.indexOf('\n});',beginClick);let route;const ctx=vm.createContext({event:{target:{closest:()=>true}},document:{getElementById:()=>({setAttribute(){}})},navigate:v=>route=v});vm.runInContext('(()=>{'+h.slice(beginClick,endClick)+'})()',ctx);assert.equal(route,'instellingen');
 });
 
-test('Instellingen staat niet in linkermenu maar blijft via profiel bereikbaar',()=>{
+test('Instellingen staat bij Beheer & beveiliging en blijft via profiel bereikbaar',()=>{
  const a=h.indexOf('function pbViewerNavigation('),b=h.indexOf('function pbViewerSettings(',a);const nav=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>true});
  assert(!nav('viewer').includes('Instellingen'));
  assert(h.includes("pbAdminNavigation(view==='shift-history'?'controle':view)"));
- assert(h.includes("nav.filter(([key])=>key!=='instellingen').map"));
+ assert(h.includes("['beheer','Beheer & beveiliging','shield',['instellingen','notifications',...Object.keys(PB_MANAGEMENT_PATHS)"));
  assert(h.includes('id="accountSettings"'));
 });
