@@ -788,7 +788,41 @@ async function pbBackupDigest(items){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)));
  return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
+async function pbBackupWarning(env,kind,reference=''){
+ const db=env.DB,now=Date.now(),date=pbEmploymentToday(),key='backup-warning:'+date+':'+kind;
+ const messages={local:'Het aanmaken of controleren van een herstelpunt is mislukt. Controleer Beheer & beveiliging → Herstelpunten.',external:'De externe back-up is mislukt of kon niet worden gecontroleerd. De lokale D1-kopie blijft behouden. Controleer de R2-opslag.',missing:'Er is geen recent automatisch herstelpunt gevonden. Controleer de geplande back-uptaak.',binding:'De externe back-upopslag is niet gekoppeld. Controleer de BACKUPS-binding.',test:'TEST: gesimuleerde back-upwaarschuwing; er zijn geen gegevens gewijzigd.'};
+ const message=messages[kind];if(!message)return;
+ const claim=await db.prepare('INSERT OR IGNORE INTO pb_report_alerts(id,created,detail) VALUES(?,?,?)').bind(key,now,message).run();
+ if(!claim.meta?.changes)return;
+ const summary=[];
+ try{
+  const c=await pbMailSettings(db);
+  if(c.verified&&c.email&&env.GOOGLE_MAIL_SECRET&&env.GOOGLE_MAIL_URL){try{await pbMailSend(env,c.email,'Ploeg B - back-upwaarschuwing',message,null,key);summary.push('E-mail aangeboden');}catch{summary.push('E-mail mislukt of onzeker');}}
+  else summary.push('Geen geverifieerde mailontvanger');
+ }catch{summary.push('Mailcontrole mislukt');}
+ try{
+  const users=(await db.prepare("SELECT id,role FROM user_accounts WHERE active=1 AND role IN ('admin','supervisor')").all()).results;
+  let stored=0,accepted=0,failed=0;
+  for(const u of users){try{if(!(await pbCurrentRights(db,{userId:u.id,staffRole:pbNormalizeStaffRole(u.role)})).has('backups.bekijken'))continue;
+   await db.prepare('INSERT INTO pb_messages(user_id,ts,message) VALUES(?,?,?)').bind(u.id,now,message).run();stored++;
+   const result=await pbPushToUser(db,env,u.id,message,null,'Ploeg B · Back-upwaarschuwing');accepted+=Number(result.sent||0);failed+=Number(result.failed||0);
+  }catch{failed++;}}
+  summary.push('Interne meldingen: '+stored+'; push aangeboden: '+accepted+'; fouten: '+failed);
+ }catch{summary.push('Meldingencontrole mislukt');}
+ await db.prepare('UPDATE pb_report_alerts SET detail=? WHERE id=?').bind(message+' | '+summary.join(' | '),key).run();
+}
+async function pbBackupWarnSafe(env,kind,reference=''){try{await pbBackupWarning(env,kind,reference);}catch(e){console.error('Back-upwaarschuwing mislukt',kind,e?.name);}}
+async function pbBackupWatch(env){
+ if(env.PB_TEST_MODE===true)return;
+ const now=Date.now(),hour=new Date(now).getUTCHours();if(hour<3)return;
+ const latest=await env.DB.prepare("SELECT ts FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();
+ if(!latest||now-Number(latest.ts)>26*3600000)await pbBackupWarnSafe(env,'missing');
+ if(!env.BACKUPS)await pbBackupWarnSafe(env,'binding');
+}
 async function pbSnapshot(db,env,origin='Automatisch'){
+ try{return await pbSnapshotCreate(db,env,origin);}catch(e){await pbBackupWarnSafe(env,'local');throw e;}
+}
+async function pbSnapshotCreate(db,env,origin='Automatisch'){
  await initDb(db);const id=crypto.randomUUID(),ts=Date.now();
  // One D1 batch provides a consistent read of the planning and selected operational tables.
  const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare(t==='pb_external_overtime'?'SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name':'SELECT * FROM '+t+' ORDER BY rowid'))]);
@@ -808,8 +842,9 @@ async function pbSnapshot(db,env,origin='Automatisch'){
     const copy=JSON.parse(await object.text());const m=copy.items.find(x=>x.key==='backup/manifest');
     if(!m||JSON.parse(m.value).digest!==manifest.digest||await pbBackupDigest(copy.items.filter(x=>x.key!=='backup/manifest'))!==manifest.digest)throw Error('Externe kopie niet intact');
     await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
-   }catch(e){console.error('Externe back-up mislukt',e?.name);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
+   }catch(e){console.error('Externe back-up mislukt',e?.name);await pbBackupWarnSafe(env,'external',id);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
   }
+  if(!env.BACKUPS&&env.PB_TEST_MODE!==true)await pbBackupWarnSafe(env,'binding');
   const old=(await db.prepare('SELECT id FROM pb_backups ORDER BY ts DESC LIMIT -1 OFFSET 14').all()).results;
   for(const item of old)await db.batch([db.prepare('DELETE FROM pb_backup_values WHERE id=?').bind(item.id),db.prepare('DELETE FROM pb_backups WHERE id=?').bind(item.id)]);
   return id;
@@ -2056,17 +2091,24 @@ export default {async fetch(request,env,ctx){
   if(path==='/backups'&&request.method==='GET'){
    if(!permit('backups.bekijken'))return respond({error:'Geen toegang.'},403);
    const rows=(await env.DB.prepare('SELECT id,ts,origin,external FROM pb_backups ORDER BY ts DESC LIMIT 14').all()).results;
+   const warnings=(await env.DB.prepare("SELECT created,detail FROM pb_report_alerts WHERE id LIKE 'backup-warning:%' ORDER BY created DESC LIMIT 10").all()).results;
+   const warningPanel='<section style="margin-top:24px;padding:18px;border:1px solid #dce7e2;border-radius:12px"><h2>Back-upwaarschuwingen</h2><p>Automatische controle op mislukte herstelpunten, externe opslag en ontbrekende dagelijkse back-ups. Maximaal één waarschuwing per soort per dag.</p>'+(env.PB_TEST_MODE===true&&permit('backups.beheren')?pbForm('/backups/test-warning','<button type="submit">Testwaarschuwing simuleren</button>'):'')+(warnings.length?pbRows(['Moment','Waarschuwing en verzending'],warnings.map(w=>[pbDate(w.created),w.detail])):'<p>Geen back-upwaarschuwingen geregistreerd.</p>')+'</section>';
    const items=rows.map(x=>'<tr><td>'+pbEscape(pbDate(x.ts))+'</td><td>'+pbEscape(x.origin)+'</td><td>'+(x.external?'D1 + externe opslag':'Alleen D1')+'</td><td>'+(permit('backups.download')?'<a href="/backups/download?id='+encodeURIComponent(x.id)+'">Download JSON</a>':'—')+' · <a href="/backups/verify?id='+encodeURIComponent(x.id)+'">Controleren</a></td></tr>').join('');
-   return screen('Automatische herstelpunten','<p>Dagelijkse automatische kopie van de planning. Herstelpunten in D1 zijn geen onafhankelijke back-up. Voor een externe kopie is een privé Cloudflare R2-bucket met binding BACKUPS nodig.</p>'+(permit('backups.beheren')?pbForm('/backups/create','<button type="submit">Nu herstelpunt maken</button>'):'')+'<h2>Beschikbare herstelpunten</h2><p>Laatste herstelpunt: '+(rows.length?pbEscape(pbDate(rows[0].ts)):'Geen')+' · Externe opslag: '+(env.BACKUPS?'Geconfigureerd':'Niet geconfigureerd')+'</p><div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Moment</th><th>Type</th><th>Opslag</th><th>Actie</th></tr></thead><tbody>'+(items||'<tr><td colspan="4">Geen herstelpunten beschikbaar.</td></tr>')+'</tbody></table></div>');
+   return screen('Automatische herstelpunten','<p>Dagelijkse automatische kopie van de planning. Herstelpunten in D1 zijn geen onafhankelijke back-up. Voor een externe kopie is een privé Cloudflare R2-bucket met binding BACKUPS nodig.</p>'+(permit('backups.beheren')?pbForm('/backups/create','<button type="submit">Nu herstelpunt maken</button>'):'')+'<h2>Beschikbare herstelpunten</h2><p>Laatste herstelpunt: '+(rows.length?pbEscape(pbDate(rows[0].ts)):'Geen')+' · Externe opslag: '+(env.BACKUPS?'Geconfigureerd':'Niet geconfigureerd')+'</p><div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Moment</th><th>Type</th><th>Opslag</th><th>Actie</th></tr></thead><tbody>'+(items||'<tr><td colspan="4">Geen herstelpunten beschikbaar.</td></tr>')+'</tbody></table></div>'+warningPanel);
   }
   if(path==='/backups/verify'&&request.method==='GET'){
    if(!permit('backups.bekijken'))return respond({error:'Geen toegang.'},403);
    const id=url.searchParams.get('id')||'';if(!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Ongeldig ID.'},400);
    const check=await pbBackupInspect(env.DB,id);if(!check)return respond({error:'Niet gevonden.'},404);
    const status=check.status==='verified'?'Integriteit bevestigd':check.status==='legacy'?'Ouder herstelpunt zonder manifest':'Integriteitscontrole mislukt';
+   if(check.status==='invalid')await pbBackupWarnSafe(env,'local',id);
    if(request.headers.get('Accept')?.includes('application/json'))return respond({status:check.status,created:pbDate(check.meta.ts),origin:check.meta.origin,external:!!check.meta.external,entries:check.items.length});
    if(!request.headers.get('X-PB-Embedded'))return Response.redirect(url.origin+'/?view=backups',302);
    return screen('Automatische herstelpunten','<p><strong>'+htmlEsc(status)+'</strong></p><p>'+check.items.length+' opgeslagen onderdelen. Alleen-lezen controle; er zijn geen gegevens hersteld of gewijzigd.</p><p><a href="/backups">Terug naar herstelpunten</a></p>');
+  }
+  if(path==='/backups/test-warning'&&request.method==='POST'){
+   if(!permit('backups.beheren')||!csrfOK(request,url)||env.PB_TEST_MODE!==true)return respond({error:'Geen toegang.'},403);
+   await pbBackupWarning(env,'test');return Response.redirect(url.origin+'/backups',303);
   }
   if(path==='/backups/create'&&request.method==='POST'){
    if(!permit('backups.beheren')||!csrfOK(request,url))return respond({error:'Geen toegang.'},403);
@@ -2295,6 +2337,6 @@ if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);
   }
   return respond({error:'Niet gevonden.'},404);
  }catch(error){if([400,413,415].includes(error?.httpStatus))return respond({error:error.message},error.httpStatus);if(String(error?.message||'').includes('PB_SHIFT_LOCKED'))return respond({error:'Dienst definitief afgesloten. Heropen deze eerst als Supervisor.'},423);const path=new URL(request.url).pathname;const reference=crypto.randomUUID().slice(0,8);console.error('[Ploeg B] Serverfout',reference,request.method,path,error?.name,error?.message);const message='Er is een serverfout opgetreden. Referentie: '+reference;if(path.startsWith('/api/'))return respond({error:message,reference},500);return page('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serverfout · Ploeg B</title><style>@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");body{font:16px "DM Sans",sans-serif;background:#f4f7f6;color:#183b3e;padding:24px}main{max-width:480px;margin:10vh auto;background:white;padding:24px;border-radius:16px}a{display:inline-block;background:#16756b;color:white;padding:12px 16px;border-radius:8px;text-decoration:none}</style></head><body><main><h1>Er ging iets mis</h1><p>De aanvraag kon niet worden afgerond. Controleer eerst of je wijziging is opgeslagen voordat je deze opnieuw uitvoert.</p><p>Foutreferentie: <strong>'+htmlEsc(reference)+'</strong></p><a href="/">Terug naar Ploeg B</a></main></body></html>',500);}
-},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{if(!env.DB)return;await initDb(env.DB);if(event.cron==='0 2 * * *'){await reconcileStaffAccounts(env.DB,await staffPeople(env.DB));await pbSnapshot(env.DB,env,'Automatisch');}else {await Promise.allSettled([pbMailTick(env),pbDutyTick(env)]);}})());}};
+},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{if(!env.DB)return;await initDb(env.DB);if(event.cron==='0 2 * * *'){await reconcileStaffAccounts(env.DB,await staffPeople(env.DB));await pbSnapshot(env.DB,env,'Automatisch');}else {await Promise.allSettled([pbMailTick(env),pbDutyTick(env),pbBackupWatch(env)]);}})());}};
 
 export {initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore,pbAtomicChanges};
