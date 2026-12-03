@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 
 const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 
-test('Operator verwijderen is alleen zichtbaar voor het hoofdbeheerdersaccount', () => {
+test('Operator verwijderen vereist het expliciete verwijderrecht', () => {
  assert.ok(source.includes('data-person-delete='));
- assert.ok(source.includes('PB_OWNER?'));
- assert.ok(source.includes('if(!PB_OWNER||busy)return'));
- assert.ok(source.includes("identity.userId!==null||!permit('operators.verwijderen')"));
+ assert.ok(source.includes("pbMay('operators.verwijderen')?"));
+ assert.ok(source.includes('if(!pbMay(\'operators.verwijderen\')||busy)return'));
+ assert.ok(source.includes("if(!permit('operators.verwijderen'))"));
 });
 
 test('Definitieve verwijdering vraagt expliciete bevestiging met de exacte operatornaam', () => {
