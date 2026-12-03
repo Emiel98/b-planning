@@ -52,7 +52,10 @@ test('Server-side afsluiten gebruikt controle en versiecontrole', () => {
 });
 
 test('PDF-validatie leest afgesloten diensten uit D1', () => {
-  const route = source.slice(source.indexOf("if(path==='/api/report-validation'"), source.indexOf("if(path==='/report-mail'"));
+  const start = source.indexOf("if(path==='/api/report-validation'");
+  const end = source.indexOf("if(path==='/report-mail'", start);
+  assert.ok(start >= 0 && end > start, 'PDF-validatieroute moet aanwezig zijn');
+  const route = source.slice(start, end);
   assert.match(route, /SELECT key FROM pb_shift_locks/);
   assert.match(route, /pbValidateReport\(state,\[\.\.\.new Set\(b\.dates\)\]\.sort\(\),Date\.now\(\),closedKeys\)/);
 });
