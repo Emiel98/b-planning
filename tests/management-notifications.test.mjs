@@ -9,9 +9,10 @@ const slice=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 test('Nieuwe beheeronderdelen behouden de opgeslagen menuvolgorde',()=>{
  const code=slice(source,'const PB_MENU_GROUPS=','async function pbMenuOrder(');
  const normalize=vm.runInNewContext(code+';pbNormalizeMenuOrder;');
- const actual=normalize({groups:['beheer','planning'],items:{beheer:['roles','security','changes']}});
+ const actual=normalize({groups:['beheer','planning'],items:{beheer:['roles','instellingen','security','changes']}});
  assert.equal(actual.groups[0],'beheer');assert.deepEqual(Array.from(actual.items.beheer.slice(0,3)),['roles','security','changes']);
- for(const key of ['instellingen','notifications','report-mail','backups','menu-order','diensttijden','gegevens'])assert.ok(actual.items.beheer.includes(key));
+ assert.ok(!actual.items.beheer.includes('instellingen'));
+ for(const key of ['notifications','report-mail','backups','menu-order','diensttijden','gegevens'])assert.ok(actual.items.beheer.includes(key));
  assert.equal(new Set(actual.items.beheer).size,actual.items.beheer.length);
 });
 test('Meldingen openen in de hoofdapp en de verzendknop opent een native dialoog',()=>{
