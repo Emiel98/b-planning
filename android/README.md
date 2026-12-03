@@ -1,9 +1,39 @@
-# Ploeg B Android
+# Ploeg B Planning voor Android — 1.2
 
-Android Trusted Web Activity voor de bestaande Cloudflare-webapp. Online verbinding en een geschikte actuele browser (bijvoorbeeld Chrome) zijn vereist. Websitegegevens en accounts blijven op de bestaande server. De app bevat geen personeelsgegevens of toegangscodes.
+Een installeerbare Android-app (Trusted Web Activity) voor de bestaande productieomgeving:
+https://ploeg-b-planning.planningb.workers.dev/
 
-Bouwen: Java 17 of 21, Android SDK 35, Gradle 8.9. Stel sdk.dir in local.properties in. Kopieer de afzonderlijk bewaarde ploeg-b.jks en signing.properties naar de projectmap. Voer gradle assembleRelease uit.
+De app gebruikt de actuele website, bestaande accounts en het bestaande webpushsysteem. Een internetverbinding en een actuele browser met TWA-ondersteuning (bijvoorbeeld Chrome) zijn nodig. Er worden geen accountcodes, personeelsgegevens of servergeheimen in de APK opgenomen.
 
-De ondertekeningssleutel moet voor elke volgende versie dezelfde blijven. Verhoog versionCode bij updates. Deel de sleutel en het bijbehorende wachtwoord niet. De website moet de bijbehorende openbare certificaatvingerafdruk aanbieden op /.well-known/assetlinks.json.
+## Identiteit en ondertekening
 
-Pushmeldingen gebruiken het bestaande webpushsysteem. Toestemming, browserondersteuning en Android-achtergrondinstellingen blijven bepalend. Deze build is niet op een fysiek Android-apparaat getest.
+- Application ID: `nl.ploegb.planning.android`
+- Versie: `1.2`, versionCode `3`; Android 6.0 en hoger, target SDK 35.
+- Dit is een afzonderlijke release-identiteit; de eerdere `nl.ploegb.planning`-sleutel was niet beschikbaar en de `.test`-build gebruikt een andere sleutel.
+- Gebruik bij alle volgende updates dezelfde privéondertekeningssleutel en een hogere versionCode.
+- De privéondertekeningssleutel en het wachtwoord zijn afzonderlijk opgeslagen; ze horen nooit in Git of CI-artifacts.
+- De publieke certificaatvingerafdruk staat in `release-certificate.json` en moet terugkomen in `/.well-known/assetlinks.json` op het productiedomein.
+
+## Bouwen
+
+Vereist: JDK 17, Android SDK 35, Gradle 8.9.
+
+```sh
+gradle -p android :app:assembleRelease :app:lintRelease --no-daemon
+```
+
+De GitHub-workflow `Android release APK` doet dezelfde controles. De output is bewust **niet ondertekend**. Onderteken die lokaal met Android Build Tools 35:
+
+```sh
+zipalign -P 16 -f -v 4 app-release-unsigned.apk app-aligned.apk
+apksigner sign --ks /private/ploeg-b-android.jks --ks-key-alias ploeg-b-android \
+  --ks-pass file:/private/keystore-password.txt --key-pass file:/private/keystore-password.txt \
+  --out Ploeg-B-Planning-1.2.apk app-aligned.apk
+apksigner verify --verbose --print-certs Ploeg-B-Planning-1.2.apk
+```
+
+## Gebruik en controle
+
+Open de APK op Android en geef de download-app zo nodig toestemming om dit bestand te installeren. Open **Ploeg B Planning** en gebruik je bestaande account of apparaatkoppeling. Houd het app-icoon ingedrukt voor Mijn dienst, Rooster en Meldingen.
+
+Meldingstoestemming en Android-instellingen bepalen of pushmeldingen en pop-ups zichtbaar zijn. De delegatieservice levert een eigen monochroom B-icoon. Zonder geldige domeinverificatie kan de browser een adresbalk tonen. De build en ondertekening worden gecontroleerd; installatie, inloggen, biometrie, PDF-downloads en pushmeldingen moeten ook op een fysiek Android-apparaat worden gecontroleerd.
