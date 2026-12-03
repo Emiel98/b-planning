@@ -1,6 +1,5 @@
-import {appHtml} from './app-html.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8'),h=appHtml(s);
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8'),h=JSON.parse(s.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 test('Eerste HTML bevat geen vooraf ingevulde medewerker en houdt accountmenu uit beeld',()=>{
  const initial=h.slice(h.indexOf('<body'),h.indexOf('<script>',h.indexOf('<body')));
  assert(initial.includes('class="pb-booting" aria-busy="true"'));

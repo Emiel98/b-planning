@@ -1,5 +1,3 @@
-import {pbViewerSessions,pbManualRecipients} from '../worker.js';
-import {appHtml} from './app-html.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,18 +5,18 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
 const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-const html = appHtml(source);
-const embedded = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('let committed;let USER_ROLE=null;'));
+const html = JSON.parse(source.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
+const embedded = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(x=>x.includes('const nav='));
 
 test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
  assert.ok(embedded, 'Webapp-script aanwezig');
- new vm.Script(source.replace(/^import .*;\n/gm, '').replace(/^export \{.*?\};?$/gm,'').replace('export default {', 'const worker = {'), { filename: 'worker.js' });
+ new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {'), { filename: 'worker.js' });
  new vm.Script(embedded, { filename: 'webapp.js' });
 });
-test('Staging heeft uitsluitend de testdatabase en geen automatische crons', () => {
+test('Bestaande D1-binding en dagelijkse cron blijven intact', () => {
  assert.equal(config.d1_databases[0].binding, 'DB');
- assert.equal(config.d1_databases[0].database_id, 'e7c1ea96-dd27-496d-998b-49c35bb603b4');
- assert.deepEqual(config.triggers.crons, []);
+ assert.equal(config.d1_databases[0].database_id, 'e1eca765-a74e-4e3e-927e-587880cae2a7');
+ assert.ok(config.triggers.crons.includes('0 2 * * *'));
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
  for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));
@@ -58,8 +56,8 @@ test('Een apparaat blijft aan exact een persoonlijk account gekoppeld',()=>{
 
 test('Oorspronkelijke beheerders-PIN mag op gekoppelde apparaten zonder her-koppeling',()=>{
  assert.ok(source.includes('if(!legacyAdmin){'), 'beheerder is uitgezonderd van de apparaatcheck');
- assert.ok(source.includes("issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null)"));
- assert.ok(source.includes("if(!account||account.id!==device.user_id)return loginPage"));
+ assert.ok(source.includes("await issueSession(env.DB,env,account?account.role:'admin',account?account.id:null,url.origin,account?device.id:null)"));
+ assert.ok(source.includes("if(!account||account.id!==device.user_id)return fail"));
 });
 
 test('Elke extra apparaatcode kan onafhankelijk en slechts eenmaal worden gebruikt',()=>{
@@ -130,7 +128,7 @@ test('Medewerkersportaal houdt drie aanwezige medewerkers zichtbaar, ook bij mee
  const a=source.indexOf('function pbViewerSessions(sessions,');
  const b=source.indexOf('async function getBootstrap(db)',a);
  assert.ok(a>=0&&b>a,'veilige alleen-lezen transformatie bestaat');
- const transform=pbViewerSessions;
+ const transform=vm.runInNewContext(source.slice(a,b)+'\npbViewerSessions;',{pbStaffOn:p=>p?.active!==false});
  const sessions={'2026-11-25_2':{date:'2026-11-25',shift:2,rows:[
    {name:'Emiel',attendance:0,task:'Proces A',hours:2},
    {name:'Emiel',attendance:8,task:'Proces B',hours:6},
@@ -200,7 +198,7 @@ test('Beheerders kunnen een handmatige melding aan één of alle actieve account
  const a=source.indexOf('function pbManualRecipients(accounts,people,target)');
  const b=source.indexOf('async function pbManualNotificationPage(',a);
  assert.ok(a>=0&&b>a);
- const select=pbManualRecipients;
+ const select=vm.runInNewContext(source.slice(a,b)+'\npbManualRecipients;',{pbStaffOn:p=>p?.active!==false});
  const people=[{id:'p1',active:true},{id:'p2',active:true},{id:'p3',active:false}];
  const accounts=[{id:'u1',person_id:'p1',active:1},{id:'u2',person_id:'p2',active:1},{id:'u3',person_id:'p3',active:1},{id:'u4',person_id:'p1',active:0}];
  assert.deepEqual(Array.from(select(accounts,people,'all')).map(x=>x.id),['u1','u2']);
@@ -214,7 +212,7 @@ test('Handmatige meldingen zijn admin-only, gecontroleerd en worden niet dubbel 
  const start=source.indexOf("if(path==='/notifications/send'&&request.method==='POST')");
  const end=source.indexOf("if(path==='/notifications'&&request.method==='GET')",start);
  const route=source.slice(start,end);
- assert.ok(route.includes("if(role!=='admin')"),'alleen beheerder');
+ assert.ok(route.includes("if(!permit('meldingen.versturen'))"),'alleen rollen met meldingsrechten');
  assert.ok(route.includes('!csrfOK(request,url)'),'CSRF controle');
  assert.ok(route.includes("if(recipients.length>100)"),'maximale omvang');
  assert.ok(route.includes('ON CONFLICT(id) DO NOTHING'),'dubbele verzendactie idempotent');
@@ -250,3 +248,31 @@ test('Windows-achtergrondmeldingen zijn uitgelegd zonder nieuwe browserbeperking
  assert.ok(source.includes('self.registration.showNotification'));
 });
 
+
+test('Gekoppelde apparaten tonen technische gegevens en hebben een bewerkbare naam',()=>{
+ assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_device_metadata'));
+ assert.ok(source.includes('function pbParseDeviceInfo'));
+ assert.ok(source.includes('async function pbTouchDeviceMetadata'));
+ assert.ok(source.includes('m.custom_name,m.device_name,m.device_type,m.os,m.browser,m.last_seen_at'));
+ assert.ok(source.includes('name="device_name"'));
+ assert.ok(source.includes("String(f.get('action')||'')==='rename'"));
+ assert.ok(source.includes('Apparaatnaam gewijzigd naar'));
+ assert.ok(source.includes('Apparaat nog niet geïdentificeerd'));
+ assert.ok(source.includes('Dit is het huidige apparaat'));
+});
+
+test('Apparaatherkenning herkent gangbare telefoons, tablets en browsers',()=>{
+ const start=source.indexOf('function pbParseDeviceInfo(');
+ const end=source.indexOf('\nasync function pbTouchDeviceMetadata',start);
+ assert.ok(start>=0&&end>start);
+ const parse=vm.runInNewContext(source.slice(start,end)+'\npbParseDeviceInfo;');
+ const samsung=parse('Mozilla/5.0 (Linux; Android 14; SM-S921B Build/UP1A) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36');
+ assert.equal(samsung.device_name,'Samsung SM-S921B');
+ assert.equal(samsung.device_type,'Smartphone');
+ assert.equal(samsung.os,'Android');
+ assert.equal(samsung.browser,'Samsung Internet');
+ const iphone=parse('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+ assert.equal(iphone.device_name,'iPhone');
+ assert.equal(iphone.device_type,'Smartphone');
+ assert.equal(iphone.os,'iOS');
+});

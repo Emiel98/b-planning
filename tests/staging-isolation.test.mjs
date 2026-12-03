@@ -10,5 +10,5 @@ test('Testentry weigert onjuiste databaseverklaring, host of modus',()=>{
 });
 test('Werkelijke push- en mailsecrets en backupbindings worden niet doorgegeven',()=>{
  const secret='must-not-survive';const safe=isolatedEnv({...base,LOGIN_PIN:'unused',SESSION_SECRET:'unused',GOOGLE_MAIL_URL:'https://real.invalid',GOOGLE_MAIL_SECRET:secret,VAPID_PRIVATE_KEY:secret,VAPID_PUBLIC_KEY:secret,BACKUPS:{},EXTRA_SERVICE:{}});
- assert.equal(safe.PB_TEST_MODE,true);assert.equal(safe.VAPID_PRIVATE_KEY,undefined);assert.equal(safe.VAPID_PUBLIC_KEY,undefined);assert.equal(safe.BACKUPS,undefined);assert.equal(safe.EXTRA_SERVICE,undefined);assert.notEqual(safe.GOOGLE_MAIL_SECRET,secret);assert.equal(safe.GOOGLE_MAIL_URL,'https://script.google.com/macros/s/SIMULATION/exec');
+ assert.equal(safe.PB_TEST_MODE,true);assert.equal(safe.VAPID_PRIVATE_KEY,undefined);assert.equal(safe.VAPID_PUBLIC_KEY,undefined);assert.equal(safe.BACKUPS,undefined);assert.equal(safe.EXTRA_SERVICE,undefined);assert.notEqual(safe.GOOGLE_MAIL_SECRET,secret);assert.equal(safe.GOOGLE_MAIL_URL,'https://simulation.invalid/blocked');
 });

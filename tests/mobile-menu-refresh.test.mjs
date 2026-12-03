@@ -1,4 +1,3 @@
-import {appHtml} from './app-html.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const p=appHtml(s);
+const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');const p=JSON.parse(s.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 test('Menuverzoek wordt eenmalig verwerkt en verdwijnt uit URL',()=>{let href='https://example.com/?view=rooster&menu=1#test',opened=0;const window={location:{get href(){return href}},history:{state:null,replaceState(a,b,path){href=new URL(path,href).href}},matchMedia:()=>({matches:true})};const f=vm.runInNewContext(p.slice(p.indexOf('function pbConsumeMenuRequest'),p.indexOf('function pbInitialView'))+';pbConsumeMenuRequest',{window,URL,pbToggleSidebar:()=>opened++});f();f();assert.equal(opened,1);assert.equal(href,'https://example.com/?view=rooster#test');});

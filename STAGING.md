@@ -1,6 +1,6 @@
 # Geïsoleerde testomgeving
 
-Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 3aa0e91df9fa630f7b126574bf7fbdacbba21711. Merge staging niet rechtstreeks naar productie: de fixture-import en testentry zijn bewust alleen voor staging.
+Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 24eae37a71787d5fed568446855dafc0a176ec6c. Merge staging niet rechtstreeks naar productie: de fixture-import en testentry zijn bewust alleen voor staging.
 
 - D1: ploeg-b-planning-test, e7c1ea96-dd27-496d-998b-49c35bb603b4.
 - Eigen LOGIN_PIN en SESSION_SECRET worden in Cloudflare als secrets beheerd. Er staan geen codes in de repository.
@@ -12,3 +12,5 @@ Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 3a
 - Automatische cronjobs zijn uitgeschakeld. De rapportagecontrole is handmatig vanuit het testcentrum te starten met dezelfde serverfunctie en gesimuleerde verzending.
 - npm run check voert syntaxis-, regressie- en lokale D1-integratietests uit. De gepinde lokale workerd ondersteunt compatibility date 2026-08-06; wrangler behoudt 2026-11-24. Controleer nieuwere platformdetails daarnaast op de gepubliceerde testsite.
 - Gebruik uitsluitend fictieve gegevens. Deze omgeving is geen kopie van de productiedatabase.
+
+Synchronisatie: alle productiecode overgenomen met aparte testentry, fictieve seed, gesimuleerde verzending en atomaire vakantieopslag. De daadwerkelijke Cloudflare-bindingen blijven onafhankelijk te controleren.

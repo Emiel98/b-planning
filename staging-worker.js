@@ -9,7 +9,7 @@ export function isolatedEnv(env){
  const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
  // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
  return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,
- GOOGLE_MAIL_URL:'https://script.google.com/macros/s/SIMULATION/exec',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
+ GOOGLE_MAIL_URL:'https://simulation.invalid/blocked',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
 }
 async function resetPlanning(db){
  const state=buildTestState();await pbShiftLocks(db);
@@ -26,7 +26,7 @@ async function centre(request,env,ctx){
  if(!checked.ok)return checked;
  const identity=await tokenSession(request,env);
  if(!identity)return Response.redirect(new URL('/login',request.url).href,303);
- if(identity.role!=='admin')return new Response('Alleen de Supervisor mag het testcentrum gebruiken.',{status:403});
+ if(identity.userId!==null&&identity.staffRole!=='supervisor')return new Response('Alleen de Supervisor mag het testcentrum gebruiken.',{status:403});
  await env.DB.prepare('INSERT INTO pb_admin_activity(nonce,last_seen) VALUES(?,?) ON CONFLICT(nonce) DO UPDATE SET last_seen=excluded.last_seen').bind(identity.nonce,Date.now()).run();
  await testTables(env.DB);const url=new URL(request.url);
  if(request.method==='GET'&&url.searchParams.has('attachment')){const id=url.searchParams.get('attachment');if(!/^[a-z0-9-]{36}$/.test(id))return new Response('Ongeldige bijlage',{status:400});const row=await env.DB.prepare('SELECT payload FROM pb_test_events WHERE id=?').bind(id).first();const file=row?JSON.parse(row.payload).attachment:null;if(!file?.content)return new Response('Bijlage niet gevonden',{status:404});const raw=atob(file.content),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));return new Response(bytes,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="Ploeg-B-testvoorbeeld.pdf"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
