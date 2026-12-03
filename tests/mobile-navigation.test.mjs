@@ -17,9 +17,9 @@ test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
 });
 test('Mobiele externe routes beschermen invoer en blokkeren onjuiste rollen',async()=>{
  let toggled=0;const c=vm.createContext({icon:()=>'',USER_ROLE:'admin',dirty:true,pbFlushPending:async()=>!c.dirty,confirm:()=>false,window:{location:{href:''}},pbToggleSidebar:()=>toggled++});
- vm.runInContext(code,c);await await vm.runInContext("pbMobileAction('notifications')",c);await vm.runInContext("pbMobileAction('menu')",c);
+ vm.runInContext(code,c);await vm.runInContext("pbMobileAction('notifications')",c);await vm.runInContext("pbMobileAction('menu')",c);
  assert.equal(c.window.location.href,'');assert.equal(toggled,1);
  c.dirty=false;await vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'');
- vm.runInContext("pbMobileAction('notifications')",c);assert.equal(c.window.location.href,'/notifications');
+ await vm.runInContext("pbMobileAction('notifications')",c);assert.equal(c.window.location.href,'/notifications');
  c.USER_ROLE='viewer';await vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'/my-year');
 });
