@@ -10,13 +10,14 @@ const embedded = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]
 
 test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
  assert.ok(embedded, 'Webapp-script aanwezig');
- new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {'), { filename: 'worker.js' });
+ new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {').replace(/^export \{.*\};$/gm,''), { filename: 'worker.js' });
  new vm.Script(embedded, { filename: 'webapp.js' });
 });
-test('Bestaande D1-binding en dagelijkse cron blijven intact', () => {
+test('Staging gebruikt uitsluitend de testdatabase en geen automatische cron', () => {
  assert.equal(config.d1_databases[0].binding, 'DB');
- assert.equal(config.d1_databases[0].database_id, 'e1eca765-a74e-4e3e-927e-587880cae2a7');
- assert.ok(config.triggers.crons.includes('0 2 * * *'));
+ assert.equal(config.d1_databases[0].database_id, 'e7c1ea96-dd27-496d-998b-49c35bb603b4');
+ assert.equal(config.main,'staging-worker.js');assert.equal(config.vars.STAGING_MODE,'isolated');assert.equal(config.r2_buckets,undefined);
+ assert.deepEqual(config.triggers.crons,[]);
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
  for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));
