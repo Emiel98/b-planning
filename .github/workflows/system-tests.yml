@@ -17,25 +17,27 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm install --prefix tests --no-package-lock --ignore-scripts --no-audit --no-fund
-      - name: Validate targeted dependency security updates
-        run: |
-          npm install --ignore-scripts --no-audit --no-fund --save-exact @simplewebauthn/server@13.3.3
-          npm pkg set --prefix tests 'overrides.sharp=latest' 'overrides.undici=latest' 'overrides.ws=latest'
-          npm install --prefix tests --ignore-scripts --no-audit --no-fund
-          npm audit --omit=dev --audit-level=low
-          npm audit --prefix tests --audit-level=low
-      - name: Export candidate dependency manifests
-        if: always()
-        run: |
-          node -e "for(const p of ['package.json','package-lock.json','tests/package.json','tests/package-lock.json']) { const fs=require('fs'); if(fs.existsSync(p)) console.log('DEPENDENCY_MANIFEST '+p+' '+Buffer.from(fs.readFileSync(p)).toString('base64')); }"
+      - run: npm run check
+      - name: Test D1-compatible permissions migration
+        run: python -m unittest discover -s tests -p 'test_d1*.py'
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=low
-        continue-on-error: true
+  test-dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+      - name: Inspect registry versions
+        run: |
+          for package in miniflare sharp undici ws; do
+            echo "Registry versions for $package"
+            npm view "$package" dist-tags --json
+            npm view "$package" versions --json | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>console.log(JSON.parse(s).slice(-20)))"
+          done
       - name: Audit test dependencies
         run: |
           npm install --prefix tests --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --prefix tests --audit-level=low
-        continue-on-error: true
-      - run: npm run check
-      - name: Test D1-compatible permissions migration
-        run: python -m unittest discover -s tests -p 'test_d1*.py'
