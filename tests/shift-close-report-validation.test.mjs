@@ -45,7 +45,7 @@ test('Server-side afsluiten gebruikt controle en versiecontrole', () => {
   const route = source.slice(source.indexOf("if(path==='/shift-lock')"), source.indexOf("if(path==='/account'"));
   assert.match(route, /pbShiftCloseCheck\(snapshot\.state,date,shift,Date\.now\(\)\)/);
   assert.ok(route.includes('Number(current.version)!==Number(before.version)'));
-  assert.ok(route.includes('AND version=?)\').bind(key,Date.now(),identity.name||\'Supervisor\',key,Number(current.version)).run()'));
+  assert.ok(route.includes('AND version=?) AND NOT EXISTS (SELECT 1 FROM pb_shift_drafts WHERE key=?)\').bind(key,Date.now(),identity.name||\'Supervisor\',key,Number(current.version),key.slice(8)).run()'));
   assert.match(route, /inserted\.meta\?\.changes/);
 });
 
