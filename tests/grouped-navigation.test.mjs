@@ -22,7 +22,7 @@ test('Admin groepen openen, onthouden en markeren actieve pagina',async()=>{
  await run('click()');assert.equal(btn['aria-expanded'],'true');assert.equal(panels['pb-nav-medewerkers'].hidden,false);assert.deepEqual(calls,[]);
  assert.match(run("pbAdminNavigation('uren')"),/data-nav-group="medewerkers" aria-expanded="true"/);
  assert.match(run("pbAdminNavigation('uren')"),/data-go="uren" class="active" aria-current="page"/);
- assert.match(run("pbAdminNavigation('uren')"),/id="pb-nav-beheer"[^>]*>[\s\S]*?data-go="instellingen"/);
+ assert.match(run("pbAdminNavigation('uren')"),/id="pb-nav-beheer"[^>]*>[\s\S]*?data-go="notifications"/);
  ctx.state.menuOrder={groups:['overzichten','planning','medewerkers','werkzaamheden','beheer'],items:{planning:['controle','vakantie','rooster','checklists']}};
  const ordered=run("pbAdminNavigation('controle')");
  assert.ok(ordered.indexOf('data-nav-group="overzichten"')<ordered.indexOf('data-nav-group="planning"'));
