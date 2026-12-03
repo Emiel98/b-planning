@@ -8,7 +8,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-const root=fileURLToPath(new URL('../',import.meta.url)),origin='https://ploeg-b-planning-test.emiel-lothar-verhagen.workers.dev';
+const root=fileURLToPath(new URL('../',import.meta.url)),origin='https://ploeg-b-planning-test.planningb.workers.dev';
 const cookies=r=>r.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ');
 test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120000},async t=>{
  const dir=await mkdtemp(join(tmpdir(),'pb-staging-'));let mf,outbound=0;

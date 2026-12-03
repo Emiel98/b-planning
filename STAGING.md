@@ -1,5 +1,7 @@
 # Geïsoleerde testomgeving
 
+Testsite: https://ploeg-b-planning-test.planningb.workers.dev/.
+
 Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 24eae37a71787d5fed568446855dafc0a176ec6c. Merge staging niet rechtstreeks naar productie: de fixture-import en testentry zijn bewust alleen voor staging.
 
 - D1: ploeg-b-planning-test, e7c1ea96-dd27-496d-998b-49c35bb603b4.

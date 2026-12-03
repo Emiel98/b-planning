@@ -1,6 +1,6 @@
 import app,{initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,scheduledServer} from './worker.js';
 import {buildTestState} from './staging-fixtures.js';
-const TEST_HOST='ploeg-b-planning-test.emiel-lothar-verhagen.workers.dev';
+const TEST_HOST='ploeg-b-planning-test.planningb.workers.dev';
 const TEST_ID='e7c1ea96-dd27-496d-998b-49c35bb603b4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function testEnvironmentAllowed(request,env){const host=new URL(request.url).hostname;return env.STAGING_MODE==='isolated'&&env.TEST_DATABASE_ID===TEST_ID&&!!env.DB&&[TEST_HOST,'localhost','127.0.0.1'].includes(host);}
