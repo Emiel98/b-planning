@@ -4,11 +4,11 @@
 <application android:label="Ploeg B" android:icon="@drawable/icon" android:allowBackup="false" android:supportsRtl="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
 <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
 <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" android:exported="true">
-<meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev/"/>
+<meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://ploeg-b-planning.planningb.workers.dev/"/>
 <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/green"/>
 <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/green"/>
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-<intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="ploeg-b-planning.emiel-lothar-verhagen.workers.dev"/></intent-filter>
+<intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="ploeg-b-planning.planningb.workers.dev"/></intent-filter>
 </activity>
 <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"/>
 <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:exported="true"><intent-filter><action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></service>
