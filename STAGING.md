@@ -16,3 +16,6 @@ Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 24
 - Gebruik uitsluitend fictieve gegevens. Deze omgeving is geen kopie van de productiedatabase.
 
 Synchronisatie: alle productiecode overgenomen met aparte testentry, fictieve seed, gesimuleerde verzending en atomaire vakantieopslag. De daadwerkelijke Cloudflare-bindingen blijven onafhankelijk te controleren.
+
+## Dependencies
+Cloudflare gebruikt `npm ci` in de repositoryroot, uitsluitend voor de applicatieafhankelijkheden. De staging-testtools zijn apart vastgelegd in `tests/package.json` en worden geïnstalleerd met `npm install --prefix tests --no-package-lock --ignore-scripts --no-audit --no-fund` vóór `npm run check`. Dit houdt testtools buiten de productiebuild; transitieve testdependencies hebben nog geen eigen lockbestand.

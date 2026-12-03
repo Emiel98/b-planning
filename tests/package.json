@@ -1,0 +1,9 @@
+{
+  "name": "ploeg-b-planning-staging-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "4.20260730.0"
+  }
+}
