@@ -35,5 +35,11 @@
   },
   "compatibility_flags": [
     "global_fetch_strictly_public"
+  ],
+  "services": [
+    {
+      "binding": "STAGING_HEALTH",
+      "service": "ploeg-b-planning-test"
+    }
   ]
 }
