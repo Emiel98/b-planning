@@ -1,0 +1,101 @@
+// Technical monitoring stores only fixed diagnostic codes and aggregate measurements.
+const schema = new WeakMap();
+const labels={production:'Productieomgeving',staging:'Testomgeving',database:'D1-database',integrity:'Database-integriteit',r2:'R2-back-upopslag',backups:'Automatische back-ups',push:'Pushmeldingen',mail:'E-mailservice',deployments:'GitHub-deployments'};
+const states={ok:'In orde',warning:'Aandacht nodig',error:'Fout',unknown:'Niet gemeten',simulation:'Simulatie'};
+export async function systemSchema(db){
+ if(!schema.has(db))schema.set(db,db.batch([
+ db.prepare('CREATE TABLE IF NOT EXISTS pb_system_checks(component TEXT PRIMARY KEY,status TEXT NOT NULL,detail TEXT NOT NULL,checked_at INTEGER NOT NULL,duration_ms INTEGER)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS pb_system_errors(id TEXT PRIMARY KEY,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL,source TEXT NOT NULL,code TEXT NOT NULL,occurrences INTEGER NOT NULL DEFAULT 1,resolved_at INTEGER)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS pb_system_samples(id TEXT PRIMARY KEY,component TEXT NOT NULL,checked_at INTEGER NOT NULL,ok INTEGER NOT NULL,duration_ms INTEGER NOT NULL)'),
+ db.prepare('CREATE INDEX IF NOT EXISTS pb_system_samples_time ON pb_system_samples(checked_at)'),
+ db.prepare('CREATE INDEX IF NOT EXISTS pb_system_errors_time ON pb_system_errors(last_seen)'),
+ db.prepare('CREATE TABLE IF NOT EXISTS pb_system_leases(name TEXT PRIMARY KEY,until_ms INTEGER NOT NULL)')
+ ]).catch(e=>{schema.delete(db);throw e;}));
+ return schema.get(db);
+}
+export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID()){
+ // Never persist exception text, URLs, credentials, request bodies or employee data.
+ const safeSource=['request','cron','monitor','backup','mail','duty'].includes(source)?source:'request';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','WARNING_FAILED'].includes(code)?code:'UNEXPECTED';
+ const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
+ console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
+ try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
+ return id;
+}
+export async function publicHealth(env){
+ const start=Date.now();try{await env.DB.prepare('SELECT 1 AS ok').first();return Response.json({ok:true,environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',checkedAt:Date.now(),databaseMs:Date.now()-start},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({ok:false},{status:503,headers:{'Cache-Control':'no-store'}});}
+}
+export async function inspectIntegrity(db){
+ const quick=(await db.prepare('PRAGMA quick_check').all()).results;
+ const foreign=(await db.prepare('PRAGMA foreign_key_check').all()).results;
+ const invalid=await db.prepare('SELECT COUNT(*) AS n FROM planner_data WHERE NOT json_valid(value)').first();
+ const orphan=await db.prepare('SELECT COUNT(*) AS n FROM pb_backup_values v LEFT JOIN pb_backups b ON b.id=v.id WHERE b.id IS NULL').first();
+ const overtime=await db.prepare("SELECT COUNT(*) AS n FROM pb_external_overtime WHERE net_minutes<=0 OR net_minutes>1440 OR break_minutes<0 OR other_team NOT IN ('A','B','C','D','E')").first();
+ const good=quick.length===1&&Object.values(quick[0])[0]==='ok'&&!foreign.length&&!invalid.n&&!orphan.n&&!overtime.n;
+ return {status:good?'ok':'error',detail:`SQLite: ${quick.length===1&&Object.values(quick[0])[0]==='ok'?'ok':'afwijking'}; foreign keys: ${foreign.length}; ongeldige JSON: ${invalid.n}; losse back-upregels: ${orphan.n}; ongeldige overuren: ${overtime.n}`};
+}
+export async function runSystemChecks(env,{inspectBackup,fetcher=fetch,force=false}={}){
+ await systemSchema(env.DB);const now=Date.now();
+ const claim=await env.DB.prepare("INSERT INTO pb_system_leases(name,until_ms) VALUES('checks',?) ON CONFLICT(name) DO UPDATE SET until_ms=excluded.until_ms WHERE pb_system_leases.until_ms<=?").bind(now+(force?60000:300000),now).run();
+ if(!claim.meta?.changes)return {busy:true};
+ const save=async(component,fn)=>{const start=Date.now();let result;try{result=await fn();}catch{result={status:'error',detail:'Controle mislukt; zie technisch foutenlogboek.'};await recordSystemError(env,'monitor','CHECK_FAILED');}
+ const elapsed=Date.now()-start;
+ await env.DB.prepare('INSERT INTO pb_system_checks(component,status,detail,checked_at,duration_ms) VALUES(?,?,?,?,?) ON CONFLICT(component) DO UPDATE SET status=excluded.status,detail=excluded.detail,checked_at=excluded.checked_at,duration_ms=excluded.duration_ms').bind(component,result.status,result.detail,Date.now(),elapsed).run();
+ if(['production','staging'].includes(component)&&result.status!=='unknown')await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
+ };
+ await save('database',async()=>{await env.DB.prepare('SELECT 1').first();return {status:'ok',detail:'Leesquery uitgevoerd via de D1-binding van deze omgeving.'};});
+ await save('integrity',()=>inspectIntegrity(env.DB));
+ await save('backups',async()=>{const row=await env.DB.prepare("SELECT ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();return env.PB_TEST_MODE?{status:'simulation',detail:'Automatische productiecron staat uit in staging.'}:!row?{status:'error',detail:'Geen automatisch herstelpunt gevonden.'}:{status:now-Number(row.ts)>26*3600000?'error':row.external?'ok':'warning',detail:`Laatste automatische back-up: ${new Date(Number(row.ts)).toISOString()}; extern bevestigd: ${row.external?'ja':'nee'}.`};});
+ await save('r2',async()=>{
+ if(!env.BACKUPS)return {status:env.PB_TEST_MODE?'unknown':'error',detail:'Geen R2-binding voor deze omgeving.'};
+ if(!inspectBackup)return {status:'unknown',detail:'Inhoudelijke verificatie niet beschikbaar.'};
+ const latest=await env.DB.prepare('SELECT id,ts,external FROM pb_backups WHERE external=1 ORDER BY ts DESC LIMIT 1').first();
+ if(!latest)return {status:'warning',detail:'R2 gekoppeld, maar nog geen extern bevestigd herstelpunt.'};
+ const local=await inspectBackup(env.DB,latest.id);if(local?.status!=='verified')return {status:'error',detail:'Lokale back-upmanifestcontrole mislukt of verouderd formaat.'};
+ const key='ploeg-b/'+new Date(Number(latest.ts)).toISOString().slice(0,10)+'/'+latest.id+'.json';
+ const object=await env.BACKUPS.get(key);if(!object)return {status:'error',detail:'Extern herstelpunt ontbreekt in R2.'};
+ if(object.size>16*1024*1024)return {status:'warning',detail:'Herstelpunt groter dan veilige controlelimiet van 16 MiB.'};
+ const copy=JSON.parse(await object.text());const items=copy.items.filter(x=>x.key!=='backup/manifest');
+ const canonical=JSON.stringify(items.map(x=>[x.key,x.value,Number(x.version)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical))),b=>b.toString(16).padStart(2,'0')).join('');
+ return {status:digest===local.manifest.digest?'ok':'error',detail:digest===local.manifest.digest?'R2 teruggelezen; SHA-256 komt overeen met het D1-manifest.':'SHA-256 van R2 wijkt af van het D1-manifest.'};
+ });
+ await save('push',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'Testuitvoer wordt lokaal vastgelegd; geen echte aflevering.'};if(!env.VAPID_PRIVATE_KEY||!env.VAPID_PUBLIC_KEY)return {status:'warning',detail:'Pushsleutels ontbreken.'};const row=await env.DB.prepare('SELECT MAX(provider_accepted_at) AS accepted,MAX(received_at) AS received,MAX(shown_at) AS shown FROM pb_push_deliveries').first();return {status:row.shown&&now-row.shown<86400000?'ok':'unknown',detail:`Laatste bevestigde weergave: ${row.shown?new Date(row.shown).toISOString():'geen'}. Providers accepteren is geen afleverbevestiging.`};});
+ await save('mail',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'E-mail wordt gesimuleerd en niet verstuurd.'};if(!env.GOOGLE_MAIL_URL||!env.GOOGLE_MAIL_SECRET)return {status:'warning',detail:'E-mailkoppeling ontbreekt.'};const row=await env.DB.prepare('SELECT status,updated FROM pb_report_jobs ORDER BY updated DESC LIMIT 1').first();return {status:row?.status==='Verzonden'&&now-row.updated<86400000?'ok':row?.status==='Mislukt'?'error':'unknown',detail:row?`Laatste rapportagetaak: ${row.status}; ${new Date(row.updated).toISOString()}. Geen controle van de inbox.`:'Geconfigureerd; nog geen rapportagetaak waargenomen.'};});
+ for(const component of ['production','staging'])await save(component,async()=>{
+ if(env.PB_TEST_MODE)return {status:'unknown',detail:'Externe beschikbaarheidsmeting is uitgeschakeld in geïsoleerde staging.'};
+ const host=component==='production'?'ploeg-b-planning.planningb.workers.dev':'ploeg-b-planning-test.planningb.workers.dev';
+ const response=await fetcher('https://'+host+'/api/health',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});
+ if(!response.ok)return {status:'error',detail:`Healthcheck HTTP ${response.status}.`};const data=await response.json();return {status:data.ok===true&&data.environment===component?'ok':'error',detail:data.ok===true&&data.environment===component?'Worker en D1 bereikbaar via onafhankelijke HTTP-aanvraag.':'Onverwachte healthcheckrespons.'};
+ });
+ await save('deployments',async()=>{
+ if(!env.GITHUB_STATUS_TOKEN||env.PB_TEST_MODE)return {status:'unknown',detail:'Geen live GitHub-koppeling voor deze privérepository. Bekijk Actions voor de actuele uitslag.'};
+ const response=await fetcher('https://api.github.com/repos/emiellotharverhagen-cpu/b-planning/actions/runs?branch=main&per_page=1',{headers:{Authorization:'Bearer '+env.GITHUB_STATUS_TOKEN,Accept:'application/vnd.github+json','User-Agent':'PloegB-SystemStatus'},signal:AbortSignal.timeout(8000)});
+ if(!response.ok)return {status:'unknown',detail:`GitHub-status niet beschikbaar (HTTP ${response.status}).`};const run=(await response.json()).workflow_runs?.[0];return run?{status:run.conclusion==='success'?'ok':run.conclusion==='failure'?'error':'warning',detail:`Laatste workflow: ${run.status}; resultaat: ${run.conclusion||'nog niet bekend'}; commit: ${String(run.head_sha).slice(0,12)}. Dit is geen bewijs van een Cloudflare-deployment.`}:{status:'unknown',detail:'Geen workflow gevonden.'};
+ });
+ // Retain monitoring samples only; planning and production records are never pruned here.
+ await env.DB.prepare('DELETE FROM pb_system_samples WHERE checked_at<?').bind(now-30*86400000).run();
+ return {busy:false};
+}
+export async function systemStatus(env){
+ await systemSchema(env.DB);
+ const checks=(await env.DB.prepare('SELECT * FROM pb_system_checks ORDER BY component').all()).results;
+ const errors=(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
+ const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? GROUP BY component').bind(Date.now()-86400000).all()).results;
+ return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt:Date.now(),checks,errors,availability};
+}
+export function renderSystemStatus(data){
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const date=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet gecontroleerd';
+ const stale=c=>data.generatedAt-c.checked_at>15*60000;
+ const checks=Object.keys(labels).map(component=>data.checks.find(c=>c.component===component)||{component,status:'unknown',detail:'Nog niet gemeten.'});
+ const issues=checks.filter(c=>['error','warning'].includes(c.status)||!c.checked_at||stale(c));
+ return `<style>.pb-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.pb-status-card{padding:20px;border:1px solid #dce7e2;border-radius:14px;background:white}.pb-status-card p{overflow-wrap:anywhere}.pb-status-pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf1f0;font-weight:700;font-size:13px}.pb-status-pill.ok{background:#e2f2e7;color:#235d39}.pb-status-pill.error{background:#fbe4e4;color:#9b2525}.pb-status-pill.warning{background:#fff1d2;color:#805000}.pb-status-pill.simulation{background:#e9e5fa;color:#584189}.pb-status-card small{color:#607773;display:block;margin-top:12px}.pb-status-list{padding:18px;border:1px solid #dce7e2;border-radius:14px;margin-top:20px}.pb-status-list li{margin:8px 0}</style>
+ <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Controles ouder dan 15 minuten zijn verouderd. Een onbekende status is geen geslaagde test.</p>
+ <form method="POST" action="/system-status/check"><button type="submit" class="btn">Controles uitvoeren</button> <a class="btn secondary" href="/system-status">Verversen</a></form>
+ <div class="pb-status-grid" style="margin-top:20px">${checks.map(c=>`<article class="pb-status-card"><h2>${esc(labels[c.component])}</h2><span class="pb-status-pill ${esc(c.status)}">${esc(c.checked_at&&stale(c)?'Verouderde meting':states[c.status])}</span><p>${esc(c.detail)}</p><small>${esc(date(c.checked_at))}${c.duration_ms!=null?' · '+esc(c.duration_ms)+' ms':''}</small></article>`).join('')}</div>
+ <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde steekproeven, geen continue uptimegarantie. Storing van deze monitor zelf kan ontbrekende metingen veroorzaken.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>
+ <section class="pb-status-list"><h2>Openstaande technische problemen</h2>${issues.length?'<ul>'+issues.map(c=>'<li>'+esc(labels[c.component])+': '+esc(c.checked_at&&stale(c)?'Controle verouderd':c.detail)+'</li>').join('')+'</ul>':'<p>Geen afwijkingen in de beschikbare controles.</p>'}</section>
+ <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
+ <p><a href="https://github.com/emiellotharverhagen-cpu/b-planning/actions" target="_blank" rel="noopener">GitHub Actions openen</a> · <a href="/backups">Herstelpunten bekijken</a></p>`;
+}

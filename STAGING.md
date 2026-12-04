@@ -19,3 +19,7 @@ Synchronisatie: alle productiecode overgenomen met aparte testentry, fictieve se
 
 ## Dependencies
 Cloudflare gebruikt `npm ci` in de repositoryroot, uitsluitend voor de applicatieafhankelijkheden. De staging-testtools zijn apart vastgelegd in `tests/package.json` en worden geïnstalleerd met `npm install --prefix tests --no-package-lock --ignore-scripts --no-audit --no-fund` vóór `npm run check`. Dit houdt testtools buiten de productiebuild; transitieve testdependencies hebben nog geen eigen lockbestand.
+
+## Technische bewaking (4 december 2026)
+
+De monitoringcron draait iedere vijf minuten. Deze start uitsluitend systeemcontroles, geen rapportage-, bericht- of back-uptaken. STAGING_BACKUPS koppelt uitsluitend ploeg-b-backups-test; productie BACKUPS wordt nog altijd weggefilterd. E-mail en push blijven simulaties. Het dashboard staat onder Beheer & beveiliging > Systeemstatus en is uitsluitend voor de eigenaar. Tests zijn reproduceerbaar met tests/package-lock.json. De releasecontrole vereist Node.js 24.

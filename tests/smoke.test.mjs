@@ -13,11 +13,11 @@ test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
  new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {').replace(/^export \{.*\};$/gm,''), { filename: 'worker.js' });
  new vm.Script(embedded, { filename: 'webapp.js' });
 });
-test('Staging gebruikt uitsluitend de testdatabase en geen automatische cron', () => {
+test('Staging gebruikt eigen D1 en R2 met uitsluitend monitoringcron', () => {
  assert.equal(config.d1_databases[0].binding, 'DB');
  assert.equal(config.d1_databases[0].database_id, 'e7c1ea96-dd27-496d-998b-49c35bb603b4');
- assert.equal(config.main,'staging-worker.js');assert.equal(config.vars.STAGING_MODE,'isolated');assert.equal(config.r2_buckets,undefined);
- assert.deepEqual(config.triggers.crons,[]);
+ assert.equal(config.main,'staging-worker.js');assert.equal(config.vars.STAGING_MODE,'isolated');assert.deepEqual(config.r2_buckets,[{binding:'STAGING_BACKUPS',bucket_name:'ploeg-b-backups-test'}]);
+ assert.deepEqual(config.triggers.crons,['*/5 * * * *']);
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
  for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));

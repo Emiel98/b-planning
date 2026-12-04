@@ -5,7 +5,8 @@
   "keep_vars": false,
   "vars": {
     "STAGING_MODE": "isolated",
-    "TEST_DATABASE_ID": "e7c1ea96-dd27-496d-998b-49c35bb603b4"
+    "TEST_DATABASE_ID": "e7c1ea96-dd27-496d-998b-49c35bb603b4",
+    "APP_VERSION": "system-status-2026-12-04"
   },
   "d1_databases": [
     {
@@ -15,9 +16,23 @@
     }
   ],
   "triggers": {
-    "crons": []
+    "crons": [
+      "*/5 * * * *"
+    ]
   },
   "browser": {
     "binding": "BROWSER"
-  }
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "r2_buckets": [
+    {
+      "binding": "STAGING_BACKUPS",
+      "bucket_name": "ploeg-b-backups-test"
+    }
+  ]
 }

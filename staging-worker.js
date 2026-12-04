@@ -1,4 +1,6 @@
 import app,{initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,scheduledServer} from './worker.js';
+import {runSystemChecks} from './system-status.js';
+import {pbBackupInspect} from './worker.js';
 import {buildTestState} from './staging-fixtures.js';
 const TEST_HOST='ploeg-b-planning-test.planningb.workers.dev';
 const TEST_ID='e7c1ea96-dd27-496d-998b-49c35bb603b4';
@@ -8,7 +10,7 @@ async function testTables(db){await db.batch([db.prepare('CREATE TABLE IF NOT EX
 export function isolatedEnv(env){
  const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
  // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
- return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,
+ return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,APP_VERSION:env.APP_VERSION,
  GOOGLE_MAIL_URL:'https://simulation.invalid/blocked',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
 }
 async function resetPlanning(db){
@@ -74,5 +76,5 @@ export default {
   try{return await mark(path==='/test-centre'?await centre(request,safe,ctx):await app.fetch(request,safe,ctx));}
   catch(e){console.error('Testomgeving fout',e.name,e.message);return mark(testPage('<p>Testcentrumfout. Controleer het testlogboek.</p>',500));}
  },
- async scheduled(event,env,ctx){if(!env.DB||env.STAGING_MODE!=='isolated'||env.TEST_DATABASE_ID!==TEST_ID)return;return app.scheduled(event,isolatedEnv(env),ctx);}
+ async scheduled(event,env,ctx){if(!env.DB||env.STAGING_MODE!=='isolated'||env.TEST_DATABASE_ID!==TEST_ID)return;if(event.cron==='*/5 * * * *'){ctx.waitUntil((async()=>{await initDb(env.DB);await runSystemChecks(isolatedEnv(env),{inspectBackup:pbBackupInspect});})());return;}return app.scheduled(event,isolatedEnv(env),ctx);}
 };

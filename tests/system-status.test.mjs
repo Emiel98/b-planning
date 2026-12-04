@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {app} from './helpers/app.mjs';
+import {runSystemChecks,systemStatus,recordSystemError,renderSystemStatus,inspectIntegrity} from '../system-status.js';
+test('System status requires owner and same-origin POST; health exposes no identity',async()=>{
+ const a=await app();try{
+ assert.equal((await a.request('/api/system-status')).status,401);
+ for(const role of ['operator','second','supervisor'])assert.equal((await a.request('/api/system-status',{cookie:a.cookies[role]})).status,403);
+ assert.equal((await a.request('/system-status/check',{cookie:a.cookies.owner,method:'POST',headers:{Origin:'https://evil.invalid'}})).status,403);
+ const health=await(await a.request('/api/health')).json();assert.equal(health.ok,true);assert.equal(health.environment,'production');assert.ok(!JSON.stringify(health).includes(a.env.SESSION_SECRET));
+ a.env.PB_TEST_MODE=true;
+ const r=await a.request('/system-status/check',{cookie:a.cookies.owner,method:'POST'});assert.equal(r.status,303);
+ const data=await(await a.request('/api/system-status',{cookie:a.cookies.owner})).json();assert.equal(data.checks.length,9);assert.equal(data.checks.find(c=>c.component==='integrity').status,'ok');assert.equal(data.checks.find(c=>c.component==='push').status,'simulation');
+ const page=await(await a.request('/system-status',{cookie:a.cookies.owner})).text();assert.match(page,/Centraal technisch foutenlogboek/);
+ }finally{await a.close();}
+});
+test('Integrity flags corrupt JSON and invalid overtime without modifying business data',async()=>{
+ const a=await app();try{await a.DB.prepare("UPDATE planner_data SET value='invalid-json' WHERE key='tasks'").run();const r=await inspectIntegrity(a.DB);assert.equal(r.status,'error');assert.match(r.detail,/ongeldige JSON: 1/);assert.equal((await a.DB.prepare("SELECT value FROM planner_data WHERE key='tasks'").first()).value,'invalid-json');}finally{await a.close();}
+});
+test('Monitoring isolates failing dependencies, deduplicates concurrent checks and does not invent delivery',async()=>{
+ const a=await app();try{let calls=0;const fetcher=async url=>{calls++;return Response.json({ok:true,environment:url.includes('-test.')?'staging':'production'});};
+ await Promise.all([runSystemChecks(a.env,{fetcher}),runSystemChecks(a.env,{fetcher})]);assert.equal(calls,2);
+ const data=await systemStatus(a.env);assert.equal(data.checks.find(c=>c.component==='r2').status,'error');assert.equal(data.checks.find(c=>c.component==='deployments').status,'unknown');assert.equal(data.availability.length,2);
+ await recordSystemError(a.env,'password=secret','person@example.com','malicious-secret-reference');const after=await systemStatus(a.env);assert.equal(after.errors[0].source,'request');assert.equal(after.errors[0].code,'UNEXPECTED');assert.ok(!JSON.stringify(after).includes('person@example'));
+ const rendered=renderSystemStatus({...after,generatedAt:Date.now()+3600000});assert.match(rendered,/Verouderde meting/);
+ }finally{await a.close();}
+});
+test('Dashboard escapes stored diagnostics',()=>{const html=renderSystemStatus({generatedAt:Date.now(),environment:'staging',checks:[{component:'r2',status:'error',detail:'<script>alert(1)</script>',checked_at:Date.now()}],errors:[],availability:[]});assert.ok(!html.includes('<script>'));assert.match(html,/&lt;script&gt;/);});
