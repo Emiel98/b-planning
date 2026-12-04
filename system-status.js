@@ -16,7 +16,7 @@ export async function systemSchema(db){
 export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID()){
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty'].includes(source)?source:'request';
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','WARNING_FAILED'].includes(code)?code:'UNEXPECTED';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED'].includes(code)?code:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
@@ -71,8 +71,13 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=fetch,force=fal
  for(const component of ['production','staging'])await save(component,async()=>{
  if(env.PB_TEST_MODE)return {status:'unknown',detail:'Externe beschikbaarheidsmeting is uitgeschakeld in geïsoleerde staging.'};
  const host=component==='production'?'ploeg-b-planning.planningb.workers.dev':'ploeg-b-planning-test.planningb.workers.dev';
- const response=await fetcher('https://'+host+'/api/health',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});
- if(!response.ok)return {status:'error',detail:`Healthcheck HTTP ${response.status}.`};const data=await response.json();return {status:data.ok===true&&data.environment===component?'ok':'error',detail:data.ok===true&&data.environment===component?'Worker en D1 bereikbaar via onafhankelijke HTTP-aanvraag.':'Onverwachte healthcheckrespons.'};
+ let response;
+ try{response=await fetcher('https://'+host+'/api/health',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});}
+ catch(e){const code=e?.name==='TimeoutError'||e?.name==='AbortError'?'HEALTH_TIMEOUT':'HEALTH_FETCH_FAILED';const reference=await recordSystemError(env,'monitor',code);return {status:'error',detail:`${labels[component]}: ${code==='HEALTH_TIMEOUT'?'healthcheck heeft de tijdslimiet bereikt':'HTTP-aanvraag mislukt (netwerk, routing of redirect)'}. Referentie: ${reference}.`};}
+ if(!response.ok)return {status:'error',detail:`Healthcheck HTTP ${response.status}.`};
+ let data;try{data=await response.json();}catch{return {status:'error',detail:'Healthcheck gaf geen geldige JSON-respons.'};}
+ const ok=data?.ok===true&&data?.environment===component;
+ return {status:ok?'ok':'error',detail:ok?'Worker en D1 bereikbaar via HTTP-aanvraag vanaf de monitor.':'Onverwachte healthcheckrespons of verkeerde omgeving.'};
  });
  await save('deployments',async()=>{
  if(!env.GITHUB_STATUS_TOKEN||env.PB_TEST_MODE)return {status:'unknown',detail:'Geen live GitHub-koppeling voor deze privérepository. Bekijk Actions voor de actuele uitslag.'};
