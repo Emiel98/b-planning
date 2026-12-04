@@ -33,3 +33,17 @@ test('Search updates results without rebuilding search input; operators have no 
  assert.match(nodes.get('#pb-doc-results').innerHTML,/Geen documenten gevonden/);
  assert.equal(nodes.get('#pb-doc-count').textContent,'0 documenten gevonden');
 });
+
+test('Upload dialog has scoped checkbox alignment, file picker and sticky actions',()=>{
+ const source=html.slice(html.indexOf('function pbDocumentDialog('),html.indexOf('async function renderReleaseHistory'));
+ const dialog={innerHTML:'',setAttribute(){},addEventListener(){},showModal(){},querySelector(){return {};},close(){}};
+ const context=vm.createContext({document:{createElement:()=>dialog,body:{appendChild(){}}},esc:s=>String(s??''),pbMay:()=>true,data:{categories:['Werkinstructies'],roles:['supervisor','second','operator']}});
+ vm.runInContext(source+';pbDocumentDialog(data);',context);
+ assert.equal(dialog.className,'pq-dialog pb-doc-dialog');
+ assert.equal((dialog.innerHTML.match(/class="pb-doc-checkrow"/g)||[]).length,5);
+ assert.match(dialog.innerHTML,/name="file" accept="\.pdf,\.docx,\.xlsx" required/);
+ assert.match(dialog.innerHTML,/name="required" value="1"/);
+ assert.match(dialog.innerHTML,/name="notify" value="1"/);
+ assert.match(dialog.innerHTML,/class="pb-doc-footer"/);
+ assert.match(html,/label\.pb-doc-checkrow\{display:flex!important/);
+});
