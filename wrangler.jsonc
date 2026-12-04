@@ -6,7 +6,7 @@
   "vars": {
     "STAGING_MODE": "isolated",
     "TEST_DATABASE_ID": "e7c1ea96-dd27-496d-998b-49c35bb603b4",
-    "APP_VERSION": "system-status-2026-12-04"
+    "APP_VERSION": "2026-12-04-centre"
   },
   "d1_databases": [
     {
@@ -33,6 +33,10 @@
     {
       "binding": "STAGING_BACKUPS",
       "bucket_name": "ploeg-b-backups-test"
+    },
+    {
+      "binding": "STAGING_DOCUMENTS",
+      "bucket_name": "ploeg-b-documents-test"
     }
   ]
 }
