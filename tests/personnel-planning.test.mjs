@@ -43,3 +43,18 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  assert.match(block,/attendance:'',absenceType:'geen'/);
  assert.match(block,/e\.tasks=\[\{task:a\.task,hours:''\}\]/);
 });
+
+test('forecast renders a responsive dashboard with six chart bars and expandable days',()=>{
+ const c=fixture();const controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[]};
+ Object.assign(c,{app,today:()=> '2026-12-01',names:['Ochtend','Middag','Nacht','Vrij'],fmt:d=>d,esc:v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),pagehead:t=>'<h1>'+t+'</h1>',footer:()=>'',document:{getElementById:id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);}}});
+ c.renderPersonnelForecast();
+ assert.match(app.innerHTML,/class="pb-fc-kpis"/);
+ assert.match(app.innerHTML,/Verwachte bezetting/);
+ assert.equal((app.innerHTML.match(/<rect /g)||[]).length,6);
+ assert.equal((app.innerHTML.match(/<details class="pb-fc-day/g)||[]).length,30);
+ assert.doesNotMatch(app.innerHTML,/<table|tablewrap/);
+ assert.match(app.innerHTML,/0 bevestigd/);
+ assert.match(app.innerHTML,/2 \/ 2 beschikbaar\/norm/);
+ controls.get('pb-fc-next').onclick();assert.match(app.innerHTML,/Dienst 7–12 van 30/);
+ assert.match(html,/\.pb-fc-kpis\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
