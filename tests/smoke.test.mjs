@@ -16,7 +16,7 @@ test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
 test('Staging gebruikt eigen D1 en R2 met uitsluitend monitoringcron', () => {
  assert.equal(config.d1_databases[0].binding, 'DB');
  assert.equal(config.d1_databases[0].database_id, 'e7c1ea96-dd27-496d-998b-49c35bb603b4');
- assert.equal(config.main,'staging-worker.js');assert.equal(config.vars.STAGING_MODE,'isolated');assert.deepEqual(config.r2_buckets,[{binding:'STAGING_BACKUPS',bucket_name:'ploeg-b-backups-test'}]);
+ assert.equal(config.main,'staging-worker.js');assert.equal(config.vars.STAGING_MODE,'isolated');assert.deepEqual(config.r2_buckets,[{binding:'STAGING_BACKUPS',bucket_name:'ploeg-b-backups-test'},{binding:'STAGING_DOCUMENTS',bucket_name:'ploeg-b-documents-test'}]);
  assert.deepEqual(config.triggers.crons,['*/5 * * * *']);
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
