@@ -23,3 +23,22 @@ test('Supervisor-dashboard groups forecast and action centre, without detailed s
  assert.ok(html.includes('.pb-supervisor-panels:not(.pb-supervisor-single){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}'));
  assert.ok(html.includes('.pb-supervisor-compact .pb-centre-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}'));
 });
+
+test('Supervisor forecast uses the six scheduled days of one cycle, including past days and midnight shift identity',()=>{
+ const ctx=vm.createContext({today:()=> '2026-12-05',names:['Ochtend','Middag','Nacht','Vrij'],esc:String,pbForecastColor:()=> '#23915b'});
+ vm.runInContext(slice('function scheduled(d){','function shiftDate()')+slice('function addDays(d,n){','\n')+slice('function pbCycleStart(date){','\n')+
+ 'function pbPersonnelPlan(date){return {date,k:scheduled(date),people:Array(5).fill({}),required:2,status:"Voldoende"};}'+slice('function pbSupervisorCycleKey(next){','async function renderSupervisorCentre(){'),ctx);
+ const cycle=vm.runInContext("pbSupervisorCycle('2026-12-04',{active:true,date:'2026-12-04',shift:2})",ctx);
+ assert.equal(cycle.start,'2026-11-30');assert.equal(cycle.end,'2026-12-09');
+ assert.equal(Array.from(cycle.plans,p=>p.date).join(','),'2026-11-30,2026-12-01,2026-12-02,2026-12-03,2026-12-04,2026-12-05');
+ assert.equal(Array.from(cycle.plans,p=>p.k).join(','),'0,0,1,1,2,2');
+ const graph=vm.runInContext("pbSupervisorCycleGraph(pbSupervisorCycle('2026-12-04',{active:true,date:'2026-12-04',shift:2}))",ctx);
+ assert.equal((graph.match(/aria-current="true"/g)||[]).length,1);
+ assert.match(graph,/aria-current="true"[^>]*aria-label="2026-12-04/);
+ assert.equal(vm.runInContext("pbSupervisorCycleKey({active:true,date:'2026-12-04',shift:2})",ctx),'2026-12-04_2');
+ const free=vm.runInContext("pbSupervisorCycle('2026-12-08',null)",ctx);
+ assert.equal(free.start,cycle.start);
+ assert.doesNotMatch(vm.runInContext("pbSupervisorCycleGraph(pbSupervisorCycle('2026-12-08',null))",ctx),/aria-current="true"/);
+ assert.equal(vm.runInContext("pbSupervisorCycle('2026-12-10',null).start",ctx),'2026-12-10');
+ assert.ok(html.includes('grid-template-columns:repeat(var(--pb-cycle-count),minmax(0,1fr))'));
+});
