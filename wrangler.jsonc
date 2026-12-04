@@ -25,8 +25,16 @@
   },
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "persist": true,
+      "head_sampling_rate": 1
+    },
     "traces": {
-      "enabled": true
+      "enabled": false
     }
   },
   "r2_buckets": [
@@ -38,5 +46,7 @@
       "binding": "STAGING_DOCUMENTS",
       "bucket_name": "ploeg-b-documents-test"
     }
-  ]
+  ],
+  "workers_dev": true,
+  "preview_urls": false
 }
