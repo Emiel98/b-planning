@@ -42,3 +42,44 @@ test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt liv
  ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:'dienst'}}:null}};
  await run('click()');assert.equal(ctx.override,false);assert.equal(ctx.selectedShift,null);assert.deepEqual(calls,['close','render']);
 });
+
+test('Documentencentrum en versiegeschiedenis staan uitsluitend in hun eigen groepen',()=>{
+ const {ctx,run}=setup();
+ for(const [key,group] of [['documentencentrum','overzichten'],['versiegeschiedenis','beheer']]){
+  const output=run("pbAdminNavigation('"+key+"')");
+  const panel=output.split('id="pb-nav-'+group+'"')[1].split('</div>')[0];
+  assert.ok(panel.includes('data-go="'+key+'" class="active" aria-current="page"'));
+  assert.equal(output.split('data-go="'+key+'"').length,2);
+  assert.ok(output.includes('data-nav-group="'+group+'" aria-expanded="true"'));
+ }
+ ctx.pbCanOpen=key=>key!=='documentencentrum';
+ assert.doesNotMatch(run("pbAdminNavigation('dienst')"),/data-go="documentencentrum"/);
+});
+
+test('Desktop icon rail opens the permitted submenu and closes without changing navigation',()=>{
+ const attributes={},style={},focus=[];
+ const group={dataset:{navGroup:'planning'},isConnected:true,title:'Planning',textContent:'Planning',querySelector:()=>({textContent:'Planning'}),setAttribute(k,v){attributes[k]=v},getAttribute:k=>attributes[k],getBoundingClientRect:()=>({top:100}),focus:()=>focus.push('group')};
+ const panel={hidden:false,innerHTML:'<button data-go="rooster">Rooster</button>'};
+ const label={},items={},toggle={setAttribute(){},querySelector:()=>({}),addEventListener(){}};
+ const flyout={hidden:true,offsetHeight:120,style:{setProperty(k,v){style[k]=v}},querySelector:()=>({focus:()=>focus.push('item')})};
+ const body={classList:{contains:()=>true,toggle(){return true}}};
+ const nodes={nav:{querySelectorAll:()=>[group]},pbSidebarCompact:toggle,pbCompactFlyout:flyout,pbCompactFlyoutLabel:label,pbCompactFlyoutItems:items,'pb-nav-planning':panel};
+ const ctx=vm.createContext({document:{body,getElementById:id=>nodes[id],addEventListener(){}},window:{matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){},innerHeight:800,innerWidth:1280},localStorage:{getItem:()=> '1'},MutationObserver:class{observe(){}}});
+ const js=html.slice(html.indexOf('const pbRailMedia='),html.indexOf('// End desktop navigation rail.'));
+ vm.runInContext(js,ctx);
+ assert.equal(attributes['aria-expanded'],'false');
+ vm.runInContext('pbRailOpen(pbRailNav.querySelectorAll()[0])',ctx);
+ assert.equal(flyout.hidden,false);assert.equal(items.innerHTML,panel.innerHTML);assert.equal(label.textContent,'Planning');assert.equal(attributes['aria-expanded'],'true');assert.equal(style['--pb-flyout-top'],'100px');
+ assert.equal(style['--pb-flyout-max'],'784px');
+ vm.runInContext('pbRailClose(true)',ctx);
+ assert.equal(flyout.hidden,true);assert.equal(attributes['aria-expanded'],'false');assert.deepEqual(focus,['item','group']);
+ nodes['pb-test-banner']={getBoundingClientRect:()=>({bottom:48})};flyout.offsetHeight=736;
+ vm.runInContext('pbRailOpen(pbRailNav.querySelectorAll()[0])',ctx);
+ assert.equal(style['--pb-flyout-top'],'56px');assert.equal(style['--pb-flyout-max'],'736px');assert.equal(flyout.scrollTop,0);
+ vm.runInContext('pbRailClose()',ctx);
+ const fallback=vm.createContext({document:{body,getElementById:id=>nodes[id],addEventListener(){}},window:{innerWidth:1280,innerHeight:800,addEventListener(){}},localStorage:{getItem:()=> '1'},MutationObserver:class{observe(){}}});
+ vm.runInContext(js,fallback);assert.equal(vm.runInContext('pbRailActive()',fallback),true);fallback.window.innerWidth=500;assert.equal(vm.runInContext('pbRailActive()',fallback),false);
+ assert.match(html,/@media\(min-width:761px\)\{[\s\S]*?body\.pb-sidebar-compact \.sidebar\{width:76px/);
+});
+
+test('Desktop toggle uses only an icon and retains an accessible label',()=>{const markup=html.match(/<button[^>]*id="pbSidebarCompact"[^>]*>[\s\S]*?<\/button>/)[0];assert.match(markup,/aria-label="Menu inklappen"/);assert.match(markup,/<svg/);assert.doesNotMatch(markup,/<span>/);});
