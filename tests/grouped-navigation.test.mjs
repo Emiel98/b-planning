@@ -42,3 +42,16 @@ test('Snelknoppen delen klikroute en beschermen invoer; Mijn dienst herstelt liv
  ctx.e={target:{closest:s=>s==='[data-go]'?{dataset:{go:'dienst'}}:null}};
  await run('click()');assert.equal(ctx.override,false);assert.equal(ctx.selectedShift,null);assert.deepEqual(calls,['close','render']);
 });
+
+test('Documentencentrum en versiegeschiedenis staan uitsluitend in hun eigen groepen',()=>{
+ const {ctx,run}=setup();
+ for(const [key,group] of [['documentencentrum','overzichten'],['versiegeschiedenis','beheer']]){
+  const output=run("pbAdminNavigation('"+key+"')");
+  const panel=output.split('id="pb-nav-'+group+'"')[1].split('</div>')[0];
+  assert.ok(panel.includes('data-go="'+key+'" class="active" aria-current="page"'));
+  assert.equal(output.split('data-go="'+key+'"').length,2);
+  assert.ok(output.includes('data-nav-group="'+group+'" aria-expanded="true"'));
+ }
+ ctx.pbCanOpen=key=>key!=='documentencentrum';
+ assert.doesNotMatch(run("pbAdminNavigation('dienst')"),/data-go="documentencentrum"/);
+});
