@@ -14,7 +14,7 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  const dir=await mkdtemp(join(tmpdir(),'pb-staging-'));let mf,outbound=0;
  try{
  const bundle=join(dir,'worker.mjs');await build({entryPoints:[join(root,'staging-worker.js')],outfile:bundle,bundle:true,format:'esm',platform:'browser',target:'es2022',keepNames:true});
- const pin=String(randomInt(100000,999999));mf=new Miniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
+ const pin=String(randomInt(100000,999999));mf=new Miniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},r2Buckets:['STAGING_DOCUMENTS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
  const req=(path,method='GET',cookie='',body=null,version=null,from=origin)=>mf.dispatchFetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:from}),...(version?{'If-Match':version}:{}),...(body&&!(body instanceof URLSearchParams)?{'Content-Type':'application/json'}:{})},body:body instanceof URLSearchParams?body:body?JSON.stringify(body):undefined,redirect:'manual'});
  const form=o=>new URLSearchParams(o);
  await t.test('Verkeerde host en ontbrekende sessie worden geweigerd',async()=>{assert.equal((await mf.dispatchFetch('https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev/')).status,503);assert.equal((await req('/api/bootstrap')).status,401);assert.equal((await req('/test-centre')).status,303);});
@@ -31,6 +31,35 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Alle praktijkscenario’s en servercontrole van onvolledigheid',async()=>{for(const scenario of ['volledig','ziek','verlof','opleiding','andereploeg','nokd','telaat','overwerk','uren','ontbrekend']){assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario}))).status,303,scenario);const closing=await req(lock,'POST',admin,form({action:'close'}));if(['uren','ontbrekend'].includes(scenario)){assert.equal(closing.status,409,scenario);const c=await closing.json();assert.ok(c.issues?.length,scenario);}else{assert.equal(closing.status,303,scenario);const c=await(await req('/api/report-validation','POST',admin,{dates:[session.date]})).json();assert.equal(c.ok,true,JSON.stringify({scenario,c}));assert.equal((await req(lock,'POST',admin,form({action:'open',reason:'Volgende testscenario'}))).status,303);}}});
  let viewer,viewerPin,bravoSession;
  await t.test('Operatoraccount via echte activatiecodepaden',async()=>{const html=await(await req('/accounts/create','POST',admin,form({person_id:'test-operator-0',role:'viewer'}))).text();const code=html.match(/<code[^>]*>(\d{10})<\/code>/)?.[1];assert.ok(code,'Activatiecode uitgegeven');const p=viewerPin=String(randomInt(100000,999999)),r=await req('/activate','POST','',form({code,pin:p,confirm:p}));assert.equal(r.status,303);viewer=cookies(r);assert.ok(viewer.includes('pb_device='));assert.equal((await(await req('/api/bootstrap','GET',viewer)).json()).role,'viewer');});
+
+ await t.test('Documentencentrum: privéupload, rolbeveiliging, versiegebonden bevestiging en archief',async()=>{
+  const send=async(audience,id='',cookie=admin,from=origin,filename='test.pdf',payload='%PDF-1.4\nFictief testdocument')=>{const f=new FormData();f.set('title','Fictief document');f.set('category','Formulieren');f.append('audience',audience);f.set('required','1');f.set('file',new Blob([payload],{type:'application/pdf'}),filename);if(id)f.set('document',id);return mf.dispatchFetch(origin+'/api/documents/upload',{method:'POST',headers:{Cookie:cookie,Origin:from},body:f});};
+  const get=async(cookie)=>{const r=await req('/api/documents','GET',cookie);assert.equal(r.status,200,await r.clone().text());return (await r.json()).documents;};
+  assert.equal((await req('/api/documents')).status,401);
+  assert.equal((await send('operator','',viewer)).status,403);
+  assert.equal((await send('operator','',admin,'https://evil.invalid')).status,403);
+  assert.equal((await send('operator','',admin,origin,'test.html')).status,400);
+  const created=await send('operator');assert.equal(created.status,200,await created.clone().text());const a=await created.json();
+  const download=(id,version)=>'/api/documents/download?id='+id+'&version='+version;
+  const confirmPath=(id,version)=>'/api/documents/confirm?id='+id+'&version='+version;
+  assert.equal((await get(viewer)).find(d=>d.id===a.id).confirmed,false);
+  const file=await req(download(a.id,a.versionId),'GET',viewer);assert.equal(file.status,200,await file.clone().text());assert.match(file.headers.get('content-disposition'),/attachment/);assert.match(await file.text(),/%PDF-1.4/);
+  assert.equal((await req(confirmPath(a.id,a.versionId),'POST',viewer)).status,200);
+  assert.equal((await get(viewer)).find(d=>d.id===a.id).confirmed,true);
+  const updated=await send('operator',a.id);assert.equal(updated.status,200,await updated.clone().text());const v=await updated.json();
+  assert.equal((await get(viewer)).find(d=>d.id===a.id).confirmed,false);
+  assert.equal((await req(download(a.id,a.versionId),'GET',viewer)).status,404);
+  assert.equal((await req(download(a.id,a.versionId),'GET',admin)).status,200);
+  const secret=await send('supervisor');assert.equal(secret.status,200,await secret.clone().text());const hidden=await secret.json();
+  assert.ok(!(await get(viewer)).some(d=>d.id===hidden.id));
+  assert.equal((await req(download(hidden.id,hidden.versionId),'GET',viewer)).status,404);
+  assert.equal((await req('/api/documents/archive?id='+a.id,'POST',admin)).status,200);
+  assert.ok(!(await get(viewer)).some(d=>d.id===a.id));
+  assert.equal((await req(download(a.id,v.versionId),'GET',viewer)).status,404);
+  assert.equal((await req('/api/supervisor-dashboard','GET',viewer)).status,403);
+  const dash=await req('/api/supervisor-dashboard','GET',admin);assert.equal(dash.status,200,await dash.clone().text());assert.ok(Array.isArray((await dash.json()).checks));
+  const history=await(await req('/api/release-history','GET',viewer)).json();assert.equal(history.environment,'staging');assert.ok(history.entries.length>1);
+ });
  await t.test('Operator kan geen beheer of testcentrum gebruiken',async()=>{for(const p of ['/accounts','/security','/changes','/backups',lock,'/test-centre','/test-centre?viewport=android'])assert.equal((await req(p,'GET',viewer)).status,403,p);assert.equal((await req('/api/'+key,'PUT',viewer,session)).status,403);});
  for(const path of ['/','/account','/accounts','/security','/security?section=accounts','/security?section=devices','/security?section=sessions','/security?section=codes','/security?section=incidents','/security?section=log','/security?section=mfa','/security?section=idle','/security?section=backup','/report-mail','/changes','/backups','/notifications','/notifications/manage','/test-centre'])await t.test('Supervisor GET '+path,async()=>assert.equal((await req(path,'GET',admin)).status,200));
  for(const path of ['/','/account','/notifications','/my-year'])await t.test('Operator toegestane pagina '+path,async()=>assert.equal((await req(path,'GET',viewer)).status,200));

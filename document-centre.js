@@ -64,8 +64,8 @@ export async function documentsRoute(request,env,url,identity,permit,deps){
  }
  if(path==='/api/documents/upload'&&method==='POST'){
   if(!bucket)return json({error:'Documentopslag niet gekoppeld.'},503);
-  const length=Number(request.headers.get('Content-Length'));if(!Number.isFinite(length)||length>DOC_LIMIT+65536)return json({error:'Bestand maximaal 10 MB.'},413);
-  let form;try{form=await request.formData();}catch{return json({error:'Ongeldige upload.'},400);}
+  const limit=DOC_LIMIT+65536,length=Number(request.headers.get('Content-Length'));if(!Number.isFinite(length)||length>limit)return json({error:'Bestand maximaal 10 MB.'},413);
+  let form;try{const reader=request.body?.getReader();if(!reader)return json({error:'Geen upload.'},400);const chunks=[];let total=0;for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit){await reader.cancel();return json({error:'Bestand maximaal 10 MB.'},413);}chunks.push(value);}form=await new Response(new Blob(chunks),{headers:{'Content-Type':request.headers.get('Content-Type')||''}}).formData();}catch{return json({error:'Ongeldige upload.'},400);}
   const file=form.get('file'),title=String(form.get('title')||'').trim(),category=String(form.get('category')||''),audience=[...new Set(form.getAll('audience').map(String))],required=form.get('required')==='1'?1:0,note=String(form.get('note')||'').trim().slice(0,500),docId=String(form.get('document')||''),notify=form.get('notify')==='1';
   if(!file||typeof file.arrayBuffer!=='function'||file.size<5||file.size>DOC_LIMIT||!title||title.length>120||!categories.includes(category)||!audience.length||audience.some(r=>!roles.includes(r))||docId&&!validId(docId))return json({error:'Controleer titel, categorie, doelgroep en bestand (max. 10 MB).'},400);
   const bytes=new Uint8Array(await file.arrayBuffer()),filename=String(file.name).replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,150),mime=documentType(filename,bytes);if(!mime)return json({error:'Alleen PDF, DOCX en XLSX met geldig bestandsformaat.'},400);
