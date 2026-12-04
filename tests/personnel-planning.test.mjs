@@ -37,7 +37,9 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  assert.match(source,/personalOverview:permit\('dienst\.bekijken'\)&&ownName/);
  assert.match(source,/filter\(r=>r\.name===ownName\)\.map/);
  assert.match(source,/external\.filter\(x=>x\.person_id===account\?\.person_id\)/);
- assert.match(block,/state\.shiftLocks\?\.\[p\.date\+'_' \+p\.k\]|state\.shiftLocks\?\.\[p\.date\+'_'+p\.k\]/);
+ assert.ok(block.includes("state.shiftLocks?.[p.date+'_'+p.k]"));
+ c.USER_ROLE='admin';c.view='dienst';c.busy=false;c.editorContext={date:'2026-12-01',shift:0,active:true};c.state.shiftLocks={'2026-12-01_0':1};
+ assert.doesNotThrow(()=>c.pbPersonnelDialog());
  assert.match(block,/attendance:'',absenceType:'geen'/);
  assert.match(block,/e\.tasks=\[\{task:a\.task,hours:''\}\]/);
 });
