@@ -113,7 +113,7 @@ export async function systemStatus(env){
  await systemSchema(env.DB);
  const checks=(await env.DB.prepare('SELECT * FROM pb_system_checks ORDER BY component').all()).results;
  const errors=(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
- const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE 'v2-%' GROUP BY component').bind(Date.now()-86400000).all()).results;
+ const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE \'v2-%\' GROUP BY component').bind(Date.now()-86400000).all()).results;
  return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt:Date.now(),checks,errors,availability};
 }
 export function renderSystemStatus(data){
