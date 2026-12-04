@@ -34,14 +34,42 @@ export async function inspectIntegrity(db){
  const good=quick.length===1&&Object.values(quick[0])[0]==='ok'&&!foreign.length&&!invalid.n&&!orphan.n&&!overtime.n;
  return {status:good?'ok':'error',detail:`SQLite: ${quick.length===1&&Object.values(quick[0])[0]==='ok'?'ok':'afwijking'}; foreign keys: ${foreign.length}; ongeldige JSON: ${invalid.n}; losse back-upregels: ${orphan.n}; ongeldige overuren: ${overtime.n}`};
 }
-export async function runSystemChecks(env,{inspectBackup,fetcher=fetch,force=false}={}){
+// Public HTTP measurements are distinct from internal health checks.
+export async function probeEnvironment(env,component,fetcher=(...args)=>globalThis.fetch(...args)){
+ if(env.PB_TEST_MODE)return {status:'unknown',detail:'Externe beschikbaarheidsmeting is uitgeschakeld in geïsoleerde staging.'};
+ const host=component==='production'?'ploeg-b-planning.planningb.workers.dev':'ploeg-b-planning-test.planningb.workers.dev';
+ const url='https://'+host+'/api/health';
+ const validate=async(response,internal=false)=>{
+  if(!response.ok)return {status:'error',detail:`Healthcheck HTTP ${response.status}.`};
+  let data;try{data=await response.json();}catch{return {status:'error',detail:'Healthcheck gaf geen geldige JSON-respons.'};}
+  const ok=data?.ok===true&&data?.environment===component;
+  return {status:ok?'ok':'error',detail:ok?(internal?'Worker en D1 intern bereikbaar.':'Worker en D1 bereikbaar via publieke HTTP-aanvraag vanaf de monitor.'):'Onverwachte healthcheckrespons of verkeerde omgeving.'};
+ };
+ let response;
+ try{response=await fetcher(url,{redirect:'manual',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});}
+ catch(e){
+  const code=e?.name==='TimeoutError'||e?.name==='AbortError'?'HEALTH_TIMEOUT':'HEALTH_FETCH_FAILED';
+  // A routing exception is not evidence that the remote application is down.
+  // Never count a local or service-binding response as a public uptime sample.
+  let internal;
+  try{
+   if(component==='production')internal=await validate(await publicHealth(env),true);
+   else if(env.STAGING_HEALTH)internal=await validate(await env.STAGING_HEALTH.fetch(new Request(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)})),true);
+  }catch{internal={status:'error',detail:'Interne verbinding mislukt.'};}
+  if(internal?.status==='ok')return {status:'warning',detail:'Worker en D1 intern in orde'+(component==='staging'?' via servicekoppeling':' via lokale healthcheck')+'. Publieke beschikbaarheid kon niet worden gemeten vanuit deze monitor.',publicMeasured:false};
+  const reference=await recordSystemError(env,'monitor',code);
+  return {status:'error',detail:`${labels[component]}: ${code==='HEALTH_TIMEOUT'?'healthcheck heeft de tijdslimiet bereikt':'HTTP-aanvraag mislukt (netwerk, routing of redirect)'}. ${internal?.detail||'Interne controle niet beschikbaar.'} Referentie: ${reference}.`,publicMeasured:false};
+ }
+ return validate(response);
+}
+export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>globalThis.fetch(...args),force=false}={}){
  await systemSchema(env.DB);const now=Date.now();
  const claim=await env.DB.prepare("INSERT INTO pb_system_leases(name,until_ms) VALUES('checks',?) ON CONFLICT(name) DO UPDATE SET until_ms=excluded.until_ms WHERE pb_system_leases.until_ms<=?").bind(now+(force?60000:300000),now).run();
  if(!claim.meta?.changes)return {busy:true};
  const save=async(component,fn)=>{const start=Date.now();let result;try{result=await fn();}catch{result={status:'error',detail:'Controle mislukt; zie technisch foutenlogboek.'};await recordSystemError(env,'monitor','CHECK_FAILED');}
  const elapsed=Date.now()-start;
  await env.DB.prepare('INSERT INTO pb_system_checks(component,status,detail,checked_at,duration_ms) VALUES(?,?,?,?,?) ON CONFLICT(component) DO UPDATE SET status=excluded.status,detail=excluded.detail,checked_at=excluded.checked_at,duration_ms=excluded.duration_ms').bind(component,result.status,result.detail,Date.now(),elapsed).run();
- if(['production','staging'].includes(component)&&result.status!=='unknown')await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
+ if(['production','staging'].includes(component)&&result.status!=='unknown'&&result.publicMeasured!==false)await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
  };
  await save('database',async()=>{await env.DB.prepare('SELECT 1').first();return {status:'ok',detail:'Leesquery uitgevoerd via de D1-binding van deze omgeving.'};});
  await save('integrity',()=>inspectIntegrity(env.DB));
@@ -68,17 +96,7 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=fetch,force=fal
  });
  await save('push',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'Testuitvoer wordt lokaal vastgelegd; geen echte aflevering.'};if(!env.VAPID_PRIVATE_KEY||!env.VAPID_PUBLIC_KEY)return {status:'warning',detail:'Pushsleutels ontbreken.'};const row=await env.DB.prepare('SELECT MAX(provider_accepted_at) AS accepted,MAX(received_at) AS received,MAX(shown_at) AS shown FROM pb_push_deliveries').first();return {status:row.shown&&now-row.shown<86400000?'ok':'unknown',detail:`Laatste bevestigde weergave: ${row.shown?new Date(row.shown).toISOString():'geen'}. Providers accepteren is geen afleverbevestiging.`};});
  await save('mail',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'E-mail wordt gesimuleerd en niet verstuurd.'};if(!env.GOOGLE_MAIL_URL||!env.GOOGLE_MAIL_SECRET)return {status:'warning',detail:'E-mailkoppeling ontbreekt.'};const row=await env.DB.prepare('SELECT status,updated FROM pb_report_jobs ORDER BY updated DESC LIMIT 1').first();return {status:row?.status==='Verzonden'&&now-row.updated<86400000?'ok':row?.status==='Mislukt'?'error':'unknown',detail:row?`Laatste rapportagetaak: ${row.status}; ${new Date(row.updated).toISOString()}. Geen controle van de inbox.`:'Geconfigureerd; nog geen rapportagetaak waargenomen.'};});
- for(const component of ['production','staging'])await save(component,async()=>{
- if(env.PB_TEST_MODE)return {status:'unknown',detail:'Externe beschikbaarheidsmeting is uitgeschakeld in geïsoleerde staging.'};
- const host=component==='production'?'ploeg-b-planning.planningb.workers.dev':'ploeg-b-planning-test.planningb.workers.dev';
- let response;
- try{response=await fetcher('https://'+host+'/api/health',{redirect:'error',signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});}
- catch(e){const code=e?.name==='TimeoutError'||e?.name==='AbortError'?'HEALTH_TIMEOUT':'HEALTH_FETCH_FAILED';const reference=await recordSystemError(env,'monitor',code);return {status:'error',detail:`${labels[component]}: ${code==='HEALTH_TIMEOUT'?'healthcheck heeft de tijdslimiet bereikt':'HTTP-aanvraag mislukt (netwerk, routing of redirect)'}. Referentie: ${reference}.`};}
- if(!response.ok)return {status:'error',detail:`Healthcheck HTTP ${response.status}.`};
- let data;try{data=await response.json();}catch{return {status:'error',detail:'Healthcheck gaf geen geldige JSON-respons.'};}
- const ok=data?.ok===true&&data?.environment===component;
- return {status:ok?'ok':'error',detail:ok?'Worker en D1 bereikbaar via HTTP-aanvraag vanaf de monitor.':'Onverwachte healthcheckrespons of verkeerde omgeving.'};
- });
+ for(const component of ['production','staging'])await save(component,()=>probeEnvironment(env,component,fetcher));
  await save('deployments',async()=>{
  if(!env.GITHUB_STATUS_TOKEN||env.PB_TEST_MODE)return {status:'unknown',detail:'Geen live GitHub-koppeling voor deze privérepository. Bekijk Actions voor de actuele uitslag.'};
  const response=await fetcher('https://api.github.com/repos/emiellotharverhagen-cpu/b-planning/actions/runs?branch=main&per_page=1',{headers:{Authorization:'Bearer '+env.GITHUB_STATUS_TOKEN,Accept:'application/vnd.github+json','User-Agent':'PloegB-SystemStatus'},signal:AbortSignal.timeout(8000)});
