@@ -816,7 +816,7 @@ async function pbBackupWarning(env,kind,reference=''){
  }catch{summary.push('Meldingencontrole mislukt');}
  await db.prepare('UPDATE pb_report_alerts SET detail=? WHERE id=?').bind(message+' | '+summary.join(' | '),key).run();
 }
-async function pbBackupWarnSafe(env,kind,reference=''){try{await pbBackupWarning(env,kind,reference);}catch(e){console.error('Back-upwaarschuwing mislukt',kind,e?.name);}}
+async function pbBackupWarnSafe(env,kind,reference=''){try{await pbBackupWarning(env,kind,reference);}catch(e){await recordSystemError(env,'backup','WARNING_FAILED');}}
 async function pbBackupWatch(env){
  if(env.PB_TEST_MODE===true)return;
  const now=Date.now(),hour=new Date(now).getUTCHours();if(hour<3)return;
@@ -828,7 +828,7 @@ async function pbSnapshot(db,env,origin='Automatisch'){
  try{return await pbSnapshotCreate(db,env,origin);}catch(e){await pbBackupWarnSafe(env,'local');throw e;}
 }
 async function pbSnapshotCreate(db,env,origin='Automatisch'){
- await initDb(db);const id=crypto.randomUUID(),ts=Date.now();
+ await initDb(db);await pbShiftLocks(db);const id=crypto.randomUUID(),ts=Date.now();
  // One D1 batch provides a consistent read of the planning and selected operational tables.
  const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare(t==='pb_external_overtime'?'SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name':'SELECT * FROM '+t+' ORDER BY rowid'))]);
  const items=captured[0].results;
@@ -847,7 +847,7 @@ async function pbSnapshotCreate(db,env,origin='Automatisch'){
     const copy=JSON.parse(await object.text());const m=copy.items.find(x=>x.key==='backup/manifest');
     if(!m||JSON.parse(m.value).digest!==manifest.digest||await pbBackupDigest(copy.items.filter(x=>x.key!=='backup/manifest'))!==manifest.digest)throw Error('Externe kopie niet intact');
     await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
-   }catch(e){console.error('Externe back-up mislukt',e?.name);await pbBackupWarnSafe(env,'external',id);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
+   }catch(e){await recordSystemError(env,'backup','R2_FAILED');await pbBackupWarnSafe(env,'external',id);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
   }
   if(!env.BACKUPS&&env.PB_TEST_MODE!==true)await pbBackupWarnSafe(env,'binding');
   const old=(await db.prepare('SELECT id FROM pb_backups ORDER BY ts DESC LIMIT -1 OFFSET 14').all()).results;
@@ -2371,3 +2371,4 @@ if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);
 },async scheduled(event,env,ctx){ctx.waitUntil((async()=>{if(!env.DB)return;try{await initDb(env.DB);if(event.cron==='0 2 * * *'){await reconcileStaffAccounts(env.DB,await staffPeople(env.DB));await pbSnapshot(env.DB,env,'Automatisch');}else {const jobs=[['mail',()=>pbMailTick(env)],['duty',()=>pbDutyTick(env)],['backup',()=>pbBackupWatch(env)],['monitor',()=>runSystemChecks(env,{inspectBackup:pbBackupInspect})]];await Promise.all(jobs.map(async([source,run])=>{try{await run();}catch{await recordSystemError(env,source,'JOB_FAILED');}}));}}catch{await recordSystemError(env,'cron','JOB_FAILED');}})());}};
 
 export {initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore,pbAtomicChanges};
+export {pbSnapshot,pbBackupInspect,pbBackupWarning,pbBackupWatch};
