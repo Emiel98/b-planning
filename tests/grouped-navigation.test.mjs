@@ -55,3 +55,22 @@ test('Documentencentrum en versiegeschiedenis staan uitsluitend in hun eigen gro
  ctx.pbCanOpen=key=>key!=='documentencentrum';
  assert.doesNotMatch(run("pbAdminNavigation('dienst')"),/data-go="documentencentrum"/);
 });
+
+test('Desktop icon rail opens the permitted submenu and closes without changing navigation',()=>{
+ const attributes={},style={},focus=[];
+ const group={dataset:{navGroup:'planning'},isConnected:true,title:'Planning',textContent:'Planning',querySelector:()=>({textContent:'Planning'}),setAttribute(k,v){attributes[k]=v},getAttribute:k=>attributes[k],getBoundingClientRect:()=>({top:100}),focus:()=>focus.push('group')};
+ const panel={hidden:false,innerHTML:'<button data-go="rooster">Rooster</button>'};
+ const label={},items={},toggle={setAttribute(){},querySelector:()=>({}),addEventListener(){}};
+ const flyout={hidden:true,offsetHeight:120,style:{setProperty(k,v){style[k]=v}},querySelector:()=>({focus:()=>focus.push('item')})};
+ const body={classList:{contains:()=>true,toggle(){return true}}};
+ const nodes={nav:{querySelectorAll:()=>[group]},pbSidebarCompact:toggle,pbCompactFlyout:flyout,pbCompactFlyoutLabel:label,pbCompactFlyoutItems:items,'pb-nav-planning':panel};
+ const ctx=vm.createContext({document:{body,getElementById:id=>nodes[id],addEventListener(){}},window:{matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){},innerHeight:800},localStorage:{getItem:()=> '1'},MutationObserver:class{observe(){}}});
+ const js=html.slice(html.indexOf('const pbRailMedia='),html.indexOf('// v14: mobile menu closes'));
+ vm.runInContext(js,ctx);
+ assert.equal(attributes['aria-expanded'],'false');
+ vm.runInContext('pbRailOpen(pbRailNav.querySelectorAll()[0])',ctx);
+ assert.equal(flyout.hidden,false);assert.equal(items.innerHTML,panel.innerHTML);assert.equal(label.textContent,'Planning');assert.equal(attributes['aria-expanded'],'true');assert.equal(style['--pb-flyout-top'],'100px');
+ vm.runInContext('pbRailClose(true)',ctx);
+ assert.equal(flyout.hidden,true);assert.equal(attributes['aria-expanded'],'false');assert.deepEqual(focus,['item','group']);
+ assert.match(html,/@media\(min-width:761px\)\{[\s\S]*?body\.pb-sidebar-compact \.sidebar\{width:76px/);
+});
