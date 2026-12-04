@@ -1,3 +1,4 @@
+import { DUTCH_DATE_FIELDS } from './date-fields.js';
 import {DOCUMENT_RIGHTS,documentSchema,documentsRoute,documentStats,releaseData} from './document-centre.js';
 import {publicHealth,recordSystemError,runSystemChecks,systemStatus,renderSystemStatus} from './system-status.js';
 import {TEST_SEED} from './staging-fixtures.js';
@@ -24,7 +25,7 @@ const security = { 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'
 const enc = new TextEncoder();
 const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const PB_ACTIVITY_SCRIPT='<script>(()=>{let last=0;const touch=e=>{if(!e.isTrusted||Date.now()-last<30000)return;last=Date.now();fetch("/api/activity",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).catch(()=>{});};for(const event of ["pointerdown","keydown","input","wheel","touchstart"])document.addEventListener(event,touch,{capture:true,passive:true});})();</script>';
-function page(html,status=200){html=html.replace('</body>',PB_ACTIVITY_SCRIPT+'</body>');return new Response(html,{status,headers:{...security,'Content-Type':'text/html; charset=utf-8'}});}
+function page(html,status=200){html=html.replace('</body>',PB_ACTIVITY_SCRIPT+DUTCH_DATE_FIELDS+'</body>');return new Response(html,{status,headers:{...security,'Content-Type':'text/html; charset=utf-8'}});}
 const arrayToB64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64ToArray=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function hmacKey(secret){return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
