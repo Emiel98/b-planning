@@ -50,7 +50,13 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=fetch,force=fal
  if(!env.BACKUPS)return {status:env.PB_TEST_MODE?'unknown':'error',detail:'Geen R2-binding voor deze omgeving.'};
  if(!inspectBackup)return {status:'unknown',detail:'Inhoudelijke verificatie niet beschikbaar.'};
  const latest=await env.DB.prepare('SELECT id,ts,external FROM pb_backups WHERE external=1 ORDER BY ts DESC LIMIT 1').first();
- if(!latest)return {status:'warning',detail:'R2 gekoppeld, maar nog geen extern bevestigd herstelpunt.'};
+ if(!latest){
+  if(!env.PB_TEST_MODE)return {status:'warning',detail:'R2 gekoppeld, maar nog geen extern bevestigd herstelpunt.'};
+  const key='technical-check/'+crypto.randomUUID()+'.txt';
+  try{await env.BACKUPS.put(key,'Ploeg B isolated R2 test');const object=await env.BACKUPS.get(key);if(!object||await object.text()!=='Ploeg B isolated R2 test')throw Error('R2_READBACK');}
+  finally{await env.BACKUPS.delete(key);}
+  return {status:'ok',detail:'Afzonderlijke testbucket: schrijven, teruglezen en opruimen geslaagd. Geen productieback-up gebruikt.'};
+ }
  const local=await inspectBackup(env.DB,latest.id);if(local?.status!=='verified')return {status:'error',detail:'Lokale back-upmanifestcontrole mislukt of verouderd formaat.'};
  const key='ploeg-b/'+new Date(Number(latest.ts)).toISOString().slice(0,10)+'/'+latest.id+'.json';
  const object=await env.BACKUPS.get(key);if(!object)return {status:'error',detail:'Extern herstelpunt ontbreekt in R2.'};
@@ -89,7 +95,7 @@ export function renderSystemStatus(data){
  const date=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet gecontroleerd';
  const stale=c=>data.generatedAt-c.checked_at>15*60000;
  const checks=Object.keys(labels).map(component=>data.checks.find(c=>c.component===component)||{component,status:'unknown',detail:'Nog niet gemeten.'});
- const issues=checks.filter(c=>['error','warning'].includes(c.status)||!c.checked_at||stale(c));
+ const issues=checks.filter(c=>['error','warning','unknown'].includes(c.status)||!c.checked_at||stale(c));
  return `<style>.pb-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.pb-status-card{padding:20px;border:1px solid #dce7e2;border-radius:14px;background:white}.pb-status-card p{overflow-wrap:anywhere}.pb-status-pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf1f0;font-weight:700;font-size:13px}.pb-status-pill.ok{background:#e2f2e7;color:#235d39}.pb-status-pill.error{background:#fbe4e4;color:#9b2525}.pb-status-pill.warning{background:#fff1d2;color:#805000}.pb-status-pill.simulation{background:#e9e5fa;color:#584189}.pb-status-card small{color:#607773;display:block;margin-top:12px}.pb-status-list{padding:18px;border:1px solid #dce7e2;border-radius:14px;margin-top:20px}.pb-status-list li{margin:8px 0}</style>
  <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Controles ouder dan 15 minuten zijn verouderd. Een onbekende status is geen geslaagde test.</p>
  <form method="POST" action="/system-status/check"><button type="submit" class="btn">Controles uitvoeren</button> <a class="btn secondary" href="/system-status">Verversen</a></form>
