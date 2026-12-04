@@ -1956,7 +1956,7 @@ export default {async fetch(request,env,ctx){
     }catch(error){
      // Bewaar geen pincodes of activatiecodes in logs.
      const diagnostic='ACCOUNT_CREATE_D1';
-     console.error('[Ploeg B] '+diagnostic, error instanceof Error ? error.message : String(error));
+     console.error('[Ploeg B] '+diagnostic, error?.name||'Error');
      return accountsPage(env.DB,'Accountaanmaak mislukt (foutcode '+diagnostic+'). Open Cloudflare → Observability → Logs en zoek naar '+diagnostic+'. Er zijn geen activatiegegevens opgeslagen wanneer de INSERT niet is geslaagd.');
     }
     await pbLog(env.DB,identity,'Account aangemaakt',person.name);
