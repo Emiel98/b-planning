@@ -32,5 +32,8 @@
   },
   "vars": {
     "APP_VERSION": "2026-12-04-centre"
-  }
+  },
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ]
 }
