@@ -70,9 +70,16 @@ test('Desktop icon rail opens the permitted submenu and closes without changing 
  assert.equal(attributes['aria-expanded'],'false');
  vm.runInContext('pbRailOpen(pbRailNav.querySelectorAll()[0])',ctx);
  assert.equal(flyout.hidden,false);assert.equal(items.innerHTML,panel.innerHTML);assert.equal(label.textContent,'Planning');assert.equal(attributes['aria-expanded'],'true');assert.equal(style['--pb-flyout-top'],'100px');
+ assert.equal(style['--pb-flyout-max'],'784px');
  vm.runInContext('pbRailClose(true)',ctx);
  assert.equal(flyout.hidden,true);assert.equal(attributes['aria-expanded'],'false');assert.deepEqual(focus,['item','group']);
+ nodes['pb-test-banner']={getBoundingClientRect:()=>({bottom:48})};flyout.offsetHeight=736;
+ vm.runInContext('pbRailOpen(pbRailNav.querySelectorAll()[0])',ctx);
+ assert.equal(style['--pb-flyout-top'],'56px');assert.equal(style['--pb-flyout-max'],'736px');assert.equal(flyout.scrollTop,0);
+ vm.runInContext('pbRailClose()',ctx);
  const fallback=vm.createContext({document:{body,getElementById:id=>nodes[id],addEventListener(){}},window:{innerWidth:1280,innerHeight:800,addEventListener(){}},localStorage:{getItem:()=> '1'},MutationObserver:class{observe(){}}});
  vm.runInContext(js,fallback);assert.equal(vm.runInContext('pbRailActive()',fallback),true);fallback.window.innerWidth=500;assert.equal(vm.runInContext('pbRailActive()',fallback),false);
  assert.match(html,/@media\(min-width:761px\)\{[\s\S]*?body\.pb-sidebar-compact \.sidebar\{width:76px/);
 });
+
+test('Desktop toggle uses only an icon and retains an accessible label',()=>{const markup=html.match(/<button[^>]*id="pbSidebarCompact"[^>]*>[\s\S]*?<\/button>/)[0];assert.match(markup,/aria-label="Menu inklappen"/);assert.match(markup,/<svg/);assert.doesNotMatch(markup,/<span>/);});
