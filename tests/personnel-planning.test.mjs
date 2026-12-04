@@ -44,7 +44,7 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  assert.match(block,/e\.tasks=\[\{task:a\.task,hours:''\}\]/);
 });
 
-test('forecast renders a responsive dashboard with six chart bars and expandable days',()=>{
+test('forecast keeps the six-shift cycle and pages calendar ranges by seven days',()=>{
  const c=fixture();const controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[]};
  Object.assign(c,{app,today:()=> '2026-12-01',names:['Ochtend','Middag','Nacht','Vrij'],fmt:d=>d,esc:v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),pagehead:t=>'<h1>'+t+'</h1>',footer:()=>'',document:{getElementById:id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);}}});
  Object.assign(c,{pbShiftCountdown:()=>({active:true,date:'2026-12-01',shift:0}),pbCycleStart:()=> '2026-11-30',pDate:d=>d});
@@ -59,11 +59,39 @@ test('forecast renders a responsive dashboard with six chart bars and expandable
  controls.get('pb-forecast-horizon').onchange({target:{value:'30'}});
  assert.match(app.innerHTML,/class="pb-fc-kpis"/);
  assert.match(app.innerHTML,/Verwachte bezetting/);
- assert.equal((app.innerHTML.match(/class="pb-cycle-column(?: pb-cycle-current)?"/g)||[]).length,6);
+ assert.equal((app.innerHTML.match(/class="pb-cycle-column(?: pb-cycle-current)?"/g)||[]).length,7);
  assert.equal((app.innerHTML.match(/<details class="pb-fc-day/g)||[]).length,30);
  assert.doesNotMatch(app.innerHTML,/<table|tablewrap/);
  assert.match(app.innerHTML,/0 bevestigd/);
  assert.match(app.innerHTML,/2 \/ 2 beschikbaar\/norm/);
- controls.get('pb-fc-next').onclick();assert.match(app.innerHTML,/Dienst 7–12 van 30/);
+ controls.get('pb-fc-next').onclick();assert.match(app.innerHTML,/Dag 8–14 van 30/);
  assert.match(html,/\.pb-fc-kpis\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
+
+test('seven calendar days include four rest days without counting them as staffing shortages',()=>{
+ const c=fixture(),controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[]};
+ Object.assign(c,{app,today:()=> '2026-12-04',names:['Ochtend','Middag','Nacht','Vrij'],fmt:d=>d,esc:String,pagehead:()=>'',footer:()=>'',document:{getElementById:id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);}},pbShiftCountdown:()=>null,pbCycleStart:()=> '2026-12-01',pDate:d=>d,scheduled:d=>['2026-12-04','2026-12-05','2026-12-10'].includes(d)?0:3});
+ vm.runInContext(html.slice(html.indexOf('function pbSupervisorCycleKey(next){'),html.indexOf('async function renderSupervisorCentre(){')),c);
+ vm.runInContext("pbForecastPeriod='range';pbPersonnelHorizon=7;",c);
+ c.renderPersonnelForecast();
+ const plans=c.pbForecastCalendarPlans('2026-12-04',7);
+ assert.equal(plans.length,7);
+ assert.equal(plans.filter(p=>p.free).length,4);
+ assert.equal(plans.filter(p=>p.status==='Krap').length,3);
+ assert.equal(plans.filter(p=>p.status==='Geen norm'||p.status==='Tekort').length,0);
+ assert.equal((app.innerHTML.match(/class="pb-cycle-column(?: pb-cycle-free)?"/g)||[]).length,7);
+ assert.equal((app.innerHTML.match(/class="pb-cycle-column pb-cycle-free"/g)||[]).length,4);
+ assert.match(app.innerHTML,/Dag 1–7 van 7/);
+ assert.match(app.innerHTML,/7 van 7 kalenderdagen/);
+ assert.match(app.innerHTML,/id="pb-fc-next"[^>]*disabled/);
+ assert.match(app.innerHTML,/2026-12-10/);
+ assert.doesNotMatch(app.innerHTML,/undefined|NaN/);
+ controls.get('pb-forecast-horizon').onchange({target:{value:'14'}});
+ controls.get('pb-fc-next').onclick();
+ assert.match(app.innerHTML,/Dag 8–14 van 14/);
+ assert.equal(c.pbForecastCalendarPlans('2026-12-29',7)[6].date,'2027-01-04');
+ assert.equal(c.pbForecastCalendarPlans('2028-02-27',4)[2].date,'2028-02-29');
+ vm.runInContext("pbForecastFilter='Krap';",c);
+ c.renderPersonnelForecast();
+ assert.match(app.innerHTML,/3 van 14 kalenderdagen/);
 });
