@@ -21,9 +21,16 @@
     {
       "binding": "BACKUPS",
       "bucket_name": "ploeg-b-backups"
+    },
+    {
+      "binding": "DOCUMENTS",
+      "bucket_name": "ploeg-b-documents"
     }
   ],
   "browser": {
     "binding": "BROWSER"
+  },
+  "vars": {
+    "APP_VERSION": "2026-12-04-centre"
   }
 }
