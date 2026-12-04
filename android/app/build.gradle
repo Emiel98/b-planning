@@ -1,11 +1,27 @@
 plugins { id 'com.android.application' }
-def signing = new Properties()
-signing.load(rootProject.file('signing.properties').newInputStream())
+
 android {
- namespace 'nl.ploegb.planning'
- compileSdk 35
- defaultConfig { applicationId 'nl.ploegb.planning'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
- signingConfigs { release { storeFile rootProject.file('ploeg-b.jks'); storePassword signing['password']; keyAlias 'ploeg-b'; keyPassword signing['password'] } }
- buildTypes { release { signingConfig signingConfigs.release } }
+    namespace 'nl.ploegb.planning.android'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'nl.ploegb.planning.android'
+        minSdk 23
+        targetSdk 35
+        versionCode 3
+        versionName '1.2'
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }
+        // Release signing is performed locally; private keys never enter CI or Git.
+        release { minifyEnabled false; debuggable false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true; checkReleaseBuilds true }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
