@@ -64,12 +64,14 @@ export async function probeEnvironment(env,component,fetcher=(...args)=>globalTh
 }
 export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>globalThis.fetch(...args),force=false}={}){
  await systemSchema(env.DB);const now=Date.now();
- const claim=await env.DB.prepare("INSERT INTO pb_system_leases(name,until_ms) VALUES('checks',?) ON CONFLICT(name) DO UPDATE SET until_ms=excluded.until_ms WHERE pb_system_leases.until_ms<=?").bind(now+(force?60000:300000),now).run();
+ const leaseUntil=now+300000;
+ const claim=await env.DB.prepare("INSERT INTO pb_system_leases(name,until_ms) VALUES('checks',?) ON CONFLICT(name) DO UPDATE SET until_ms=excluded.until_ms WHERE pb_system_leases.until_ms<=?").bind(leaseUntil,now).run();
  if(!claim.meta?.changes)return {busy:true};
+ try{
  const save=async(component,fn)=>{const start=Date.now();let result;try{result=await fn();}catch{result={status:'error',detail:'Controle mislukt; zie technisch foutenlogboek.'};await recordSystemError(env,'monitor','CHECK_FAILED');}
  const elapsed=Date.now()-start;
  await env.DB.prepare('INSERT INTO pb_system_checks(component,status,detail,checked_at,duration_ms) VALUES(?,?,?,?,?) ON CONFLICT(component) DO UPDATE SET status=excluded.status,detail=excluded.detail,checked_at=excluded.checked_at,duration_ms=excluded.duration_ms').bind(component,result.status,result.detail,Date.now(),elapsed).run();
- if(['production','staging'].includes(component)&&result.status!=='unknown'&&result.publicMeasured!==false)await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
+ if(['production','staging'].includes(component)&&result.status!=='unknown'&&result.publicMeasured!==false)await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind('v2-'+crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
  };
  await save('database',async()=>{await env.DB.prepare('SELECT 1').first();return {status:'ok',detail:'Leesquery uitgevoerd via de D1-binding van deze omgeving.'};});
  await save('integrity',()=>inspectIntegrity(env.DB));
@@ -105,12 +107,13 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  // Retain monitoring samples only; planning and production records are never pruned here.
  await env.DB.prepare('DELETE FROM pb_system_samples WHERE checked_at<?').bind(now-30*86400000).run();
  return {busy:false};
+ }finally{await env.DB.prepare("DELETE FROM pb_system_leases WHERE name='checks' AND until_ms=?").bind(leaseUntil).run();}
 }
 export async function systemStatus(env){
  await systemSchema(env.DB);
  const checks=(await env.DB.prepare('SELECT * FROM pb_system_checks ORDER BY component').all()).results;
  const errors=(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
- const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? GROUP BY component').bind(Date.now()-86400000).all()).results;
+ const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE 'v2-%' GROUP BY component').bind(Date.now()-86400000).all()).results;
  return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt:Date.now(),checks,errors,availability};
 }
 export function renderSystemStatus(data){
@@ -123,7 +126,7 @@ export function renderSystemStatus(data){
  <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Controles ouder dan 15 minuten zijn verouderd. Een onbekende status is geen geslaagde test.</p>
  <form method="POST" action="/system-status/check"><button type="submit" class="btn">Controles uitvoeren</button> <a class="btn secondary" href="/system-status">Verversen</a></form>
  <div class="pb-status-grid" style="margin-top:20px">${checks.map(c=>`<article class="pb-status-card"><h2>${esc(labels[c.component])}</h2><span class="pb-status-pill ${esc(c.status)}">${esc(c.checked_at&&stale(c)?'Verouderde meting':states[c.status])}</span><p>${esc(c.detail)}</p><small>${esc(date(c.checked_at))}${c.duration_ms!=null?' · '+esc(c.duration_ms)+' ms':''}</small></article>`).join('')}</div>
- <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde steekproeven, geen continue uptimegarantie. Storing van deze monitor zelf kan ontbrekende metingen veroorzaken.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>
+ <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde publieke HTTP-steekproeven sinds de correctie van de meetmethode (maximaal 24 uur), geen continue uptimegarantie. Oude metingen blijven bewaard volgens de bestaande bewaartermijn, maar tellen niet mee omdat de monitor zelf foutieve uitval kon registreren. Interne controles tellen niet mee.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>
  <section class="pb-status-list"><h2>Openstaande technische problemen</h2>${issues.length?'<ul>'+issues.map(c=>'<li>'+esc(labels[c.component])+': '+esc(c.checked_at&&stale(c)?'Controle verouderd':c.detail)+'</li>').join('')+'</ul>':'<p>Geen afwijkingen in de beschikbare controles.</p>'}</section>
  <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
  <p><a href="https://github.com/emiellotharverhagen-cpu/b-planning/actions" target="_blank" rel="noopener">GitHub Actions openen</a> · <a href="/backups">Herstelpunten bekijken</a></p>`;
