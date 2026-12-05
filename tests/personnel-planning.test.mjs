@@ -41,7 +41,7 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  c.USER_ROLE='admin';c.view='dienst';c.busy=false;c.editorContext={date:'2026-12-01',shift:0,active:true};c.state.shiftLocks={'2026-12-01_0':1};
  assert.doesNotThrow(()=>c.pbPersonnelDialog());
  assert.match(block,/attendance:'',absenceType:'geen'/);
- assert.match(block,/e\.tasks=\[\{task:a\.task,hours:''\}\]/);
+ assert.match(block,/e\.tasks=a\.tasks\.map\(t=>\(\{task:t\.task,hours:t\.hours\}\)\)/);
 });
 
 test('forecast keeps the six-shift cycle and pages calendar ranges by seven days',()=>{
@@ -94,4 +94,25 @@ test('seven calendar days include four rest days without counting them as staffi
  vm.runInContext("pbForecastFilter='Krap';",c);
  c.renderPersonnelForecast();
  assert.match(app.innerHTML,/3 van 14 kalenderdagen/);
+});
+
+test('shared tasks use configured hours and stagger without reducing minimum coverage',()=>{
+ const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.5},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1},{task:'Schoonmaak',morning:2}]});
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p);
+ assert.equal(p.required,1);assert.equal(plan.rows.length,2);
+ for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
+ for(let minute=0;minute<480;minute++)assert.ok(plan.rows.some(r=>r.segments.some(s=>s.task==='X'&&s.start<=minute&&minute<s.end)));
+});
+test('insufficient relief does not silently sacrifice minimum coverage for breaks',()=>{
+ const c=fixture({tasks:['X','Y','Pauze'],taskDefaults:[{task:'Pauze',hours:.5}]});
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.ok(plan.warnings.some(w=>w.includes('niet automatisch inpasbaar')));
+ assert.ok(plan.rows.every(r=>!r.tasks.some(t=>t.task==='Pauze')));
+});
+test('shared work needs configured duration and preserves existing entries',()=>{
+ const c=fixture({tasks:['X','Y','Schoonmaak','Pauze']});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}]);
+ const plan=c.pbPersonnelHourPlans(p);
+ assert.ok(plan.warnings.some(w=>w.includes('standaarduren')));
+ assert.ok(!plan.rows.some(r=>r.name==='B'));
 });
