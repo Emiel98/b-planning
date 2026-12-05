@@ -143,3 +143,31 @@ test('forecast PDF includes KPI cards and all chart pages, with active shift mar
  const plans=c.pbForecastCalendarPlans('2026-12-01',14),out=c.pbPersonnelForecastPrintBody(plans,{active:true,date:'2026-12-01',shift:0});
  assert.equal((out.match(/class="pb-print-chart"/g)||[]).length,2);assert.equal((out.match(/class="pb-print-kpi /g)||[]).length,5);assert.match(out,/>Nu</);assert.match(out,/stroke-dasharray="5 3"/);assert.match(out,/2026-12-14/);assert.equal((out.match(/<tr>/g)||[]).length,15);
 });
+
+test('actual and proposed planning use identical activity colors and preserve registered hours',()=>{
+ const c=fixture();c.esc=String;
+ const actual=[{name:'A',tasks:[{task:'Autoclaven',hours:2},{task:'Autoclaven',hours:1},{task:'Opleiding/Training',hours:2},{task:'Leiding',hours:2.5},{task:'Pauze',hours:.5}]}];
+ const plan={rows:[{name:'A',tasks:[{task:'X',hours:8}]},{name:'B',tasks:[{task:'Autoclaven',hours:6.5},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]}],warnings:[]};
+ const out=c.pbPersonnelHoursTable({duration:8,existing:actual,assignments:[]},plan);
+ assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
+ assert.match(out,/Actuele registratie/);assert.match(out,/Voorgestelde planning/);
+ assert.match(out,/Autoclaven 3 u, Opleiding\/Training 2 u, Leiding 2,5 u, Pauze 0,5 u/);
+ assert.match(out,/flex:3 1 0%;background:#16756b/);
+ assert.match(out,/flex:6.5 1 0%;background:#16756b/);
+ assert.match(out,/flex:2 1 0%;background:#9361bc/);
+ assert.match(out,/flex:2.5 1 0%;background:#334e79/);
+ assert.match(out,/flex:0.5 1 0%;background:#e5c394/);
+ assert.match(out,/Legenda werkzaamheden/);
+ assert.doesNotMatch(out,/<table>/);assert.equal(actual[0].tasks.length,5);
+ assert.equal(c.pbPersonnelActivityColor('  AUTOCLAVEN '),'#16756b');
+ const named=['Autoclaven','Centrifuges','Mengtanks','Jackering','Noll 1','Noll 2','Ausloos 1','Ausloos 2','Blenden','Lindor','Schoonmaak','Trial',"SOP's lezen",'Afval/TA-proces verwerken','Oplossen (ver)storing','Logistieke werkzaamheden','Pauze','Overwerk','Parels','Leiding','Anders','Opleiding/Training'];
+ assert.equal(new Set(named.map(t=>c.pbPersonnelActivityColor(t))).size,named.length);
+ assert.equal(c.pbPersonnelActivityColor('Nieuwe taak'),c.pbPersonnelActivityColor('nieuwe taak'));
+});
+test('activity cards show missing and excess hours without inventing activities',()=>{
+ const c=fixture();c.esc=String;
+ const p={duration:8,existing:[{name:'A',tasks:[{task:'Autoclaven',hours:3}]},{name:'B',tasks:[{task:'Leiding',hours:9}]}],assignments:[{name:'C',task:'X',reviewOnly:true,reason:'Begeleiding'}]};
+ const out=c.pbPersonnelHoursTable(p,{rows:[],warnings:[]});
+ assert.match(out,/Nog niet geregistreerd: 5 u/);assert.match(out,/flex:5 1 0%;background:#a6afae/);
+ assert.match(out,/Boven dienstduur: 1 u/);assert.match(out,/Handmatige controle/);assert.match(out,/Begeleiding/);
+});
