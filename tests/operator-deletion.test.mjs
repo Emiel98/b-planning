@@ -8,7 +8,7 @@ test('Operator verwijderen vereist het expliciete verwijderrecht', () => {
  assert.ok(source.includes('data-person-delete='));
  assert.ok(source.includes("pbMay('operators.verwijderen')?"));
  assert.ok(source.includes('if(!pbMay(\'operators.verwijderen\')||busy)return'));
- assert.ok(source.includes("if(!permit('operators.verwijderen'))"));
+ assert.ok(source.includes("if(identity.userId||!permit('operators.verwijderen'))"));
 });
 
 test('Definitieve verwijdering vraagt expliciete bevestiging met de exacte operatornaam', () => {
