@@ -29,6 +29,10 @@
                 <data android:scheme="https" android:host="ploeg-b-planning.planningb.workers.dev" />
             </intent-filter>
         </activity>
+        <activity android:name=".NativePushActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <service android:name=".NativeMessagingService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
         <service android:name=".NotificationService" android:exported="true">
             <intent-filter>
