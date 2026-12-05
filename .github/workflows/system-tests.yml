@@ -1,7 +1,7 @@
 name: System tests
 on:
   push:
-    branches: [main, staging]
+    branches: [main, staging, 'integration/**']
   pull_request:
   workflow_dispatch:
 permissions:

@@ -1,6 +1,6 @@
 import app,{initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,scheduledServer} from './worker.js';
 import {runSystemChecks} from './system-status.js';
-import {pbBackupInspect} from './worker.js';
+import {pbBackupInspect,registerIsolatedSeed} from './worker.js';
 import {buildTestState} from './staging-fixtures.js';
 const TEST_HOST='ploeg-b-planning-test.planningb.workers.dev';
 const TEST_ID='e7c1ea96-dd27-496d-998b-49c35bb603b4';
@@ -8,6 +8,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export function testEnvironmentAllowed(request,env){const host=new URL(request.url).hostname;return env.STAGING_MODE==='isolated'&&env.TEST_DATABASE_ID===TEST_ID&&!!env.DB&&[TEST_HOST,'localhost','127.0.0.1'].includes(host);}
 async function testTables(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS pb_test_events(id TEXT PRIMARY KEY,created INTEGER NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL)'),db.prepare('CREATE TABLE IF NOT EXISTS pb_test_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)')]);}
 export function isolatedEnv(env){
+ registerIsolatedSeed(env.DB,buildTestState());
  const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
  // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
  return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,DOCUMENTS:env.STAGING_DOCUMENTS,APP_VERSION:env.APP_VERSION,

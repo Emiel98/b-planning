@@ -1,0 +1,33 @@
+name: Android release APK
+on:
+  push:
+    branches: [android-release-1.2]
+    paths: ['android/**', '.github/workflows/android-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build and lint release APK
+        run: gradle -p android :app:assembleRelease :app:lintRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ploeg-B-Planning-1.2-unsigned
+          path: |
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            android/app/build/outputs/apk/release/output-metadata.json
+            android/app/build/reports/lint-results-release.html
+            android/app/build/reports/lint-results-release.xml
+          if-no-files-found: error
+          retention-days: 30
