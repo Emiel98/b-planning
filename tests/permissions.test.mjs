@@ -39,15 +39,15 @@ test('Historische diensten, uren en ziekmeldingen hebben aparte servercontroles'
  assert.ok(source.includes("!permit('uren.corrigeren')"));
 });
 
-test('Operatorbeheer is opgesplitst en verwijderen is uitsluitend voor de beheerder', () => {
+test('Operatorbeheer is opgesplitst en verwijderen is expliciet instelbaar', () => {
  for (const right of ['operators.toevoegen','operators.wijzigen','operators.verwijderen']) assert.ok(source.includes("permit('"+right+"')"));
  const a=source.indexOf('function pbRoleForbidden('), b=source.indexOf('function pbStaffRoleLabel(',a);
  const allowed=vm.runInNewContext(source.slice(a,b)+';pbRoleForbidden;', {PB_STAFF_ROLES:['supervisor','second','operator'],PB_RIGHTS:[['operators.verwijderen','Verwijderen']]});
- for(const role of ['supervisor','second','operator']) assert.equal(allowed(role,'operators.verwijderen'),true);
+ for(const role of ['supervisor','second','operator']) assert.equal(allowed(role,'operators.verwijderen'),false);
  assert.equal(allowed('owner','operators.verwijderen'),true);
  assert.equal(allowed('operator','unknown'),true);
  assert.ok(source.includes("if(identity.userId!==null||!csrfOK(request,url))"));
- assert.ok(source.includes("if(identity.userId||!permit('operators.verwijderen'))"));
+ assert.ok(source.includes("if(!permit('operators.verwijderen'))"));
 });
 
 test('Eigen en alle vakanties, catalogi en eigen uren worden serverzijdig gefilterd', () => {
@@ -69,9 +69,9 @@ test('Effectieve rechten respecteren toekenning, intrekking en hoofdbeheerder', 
  assert.equal((await current(db,{userId:null})).has(permission),true);
  const user={userId:'operator-1',staffRole:'operator'};
  assert.equal((await current(db,user)).has(permission),false);
- grants=[{permission}];assert.equal((await current(db,user)).has(permission),false);
+ grants=[{permission}];assert.equal((await current(db,user)).has(permission),true);
  exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);
- grants=[];exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),false);
+ grants=[];exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);
 });
 
 test('Nieuwe planningsrechten zijn afzonderlijk geregistreerd',()=>{
