@@ -190,8 +190,8 @@ test('Pushactivering herstelt verlopen abonnementen en geeft knoppen vrij bij va
   const reg={active:stuck?null:{},pushManager:{getSubscription:async()=>current,subscribe:async()=>{calls.push('subscribe');current=fresh;return fresh;}}};
   const context={window:{PushManager:class{},Notification:class{}},navigator:{serviceWorker:{getRegistration:async()=>reg,ready:stuck?new Promise(()=>{}):Promise.resolve(reg)}},Notification:{permission:'granted'},Uint8Array,atob,AbortSignal,setTimeout:(fn,ms)=>setTimeout(fn,Math.min(ms,20)),clearTimeout,
    fetch:async(url,options)=>({ok:true,json:async()=>{if(url==='/api/push/config')return {enabled:true,publicKey:'dGVzdA'};if(url==='/api/push/status')return {registered};if(url==='/api/push/subscribe'){calls.push('register');registered=true;return {ok:true};}return {items:[]};}})};
-  context.root={dataset:{pbLinked:'1',pbAccount:'Medewerker'},querySelector:selector=>el(selector.replace(/^\\[id="|"\\]$|^#/g,'')),setAttribute(){}};
-  await vm.runInNewContext(js.replace('status().catch(reportError);\\n}','return status().catch(reportError);\\n}')+'\\npbInitPushControls(root);',context,{timeout:1000});
+  context.root={dataset:{pbLinked:'1',pbAccount:'Medewerker'},querySelector:selector=>el(selector.replace(/^\[id="|"\]$|^#/g,'')),setAttribute(){}};
+  await vm.runInNewContext(js.replace('status().catch(reportError);\n}','return status().catch(reportError);\n}')+'\npbInitPushControls(root);',context,{timeout:1000});
   await el('pb-push-on').handlers.click();
   assert.equal(el('pb-push-on').disabled,false);
   assert.equal(el('pb-push-refresh').disabled,false);
