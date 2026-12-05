@@ -1707,6 +1707,18 @@ export default {async fetch(request,env,ctx){
    }
    if(destination){const next=new URL('/',url.origin);if(destination==='shift-history'){next.searchParams.set('date',url.searchParams.get('date')||'');next.searchParams.set('shift',url.searchParams.get('shift')||'');}if(destination==='report-mail'&&url.searchParams.has('test'))next.searchParams.set('test',url.searchParams.get('test'));if(destination==='menu-order'&&url.searchParams.has('saved'))next.searchParams.set('saved','1');next.searchParams.set('view',destination);return Response.redirect(next.href,302);}
   }
+  if(path==='/api/personnel-forecast'){
+   if(!permit('planning.prognose')||!['dienst.bekijken','operators.bekijken','vakantie.alle_bekijken','kwalificaties.bekijken','operators.minimum_bekijken','werkzaamheden.bekijken'].every(permit))return respond({error:'Geen toegang tot personeelsprognose.'},403);
+   if(!['GET','POST'].includes(request.method))return respond({error:'Methode niet toegestaan.'},405);
+   if(request.method==='POST'&&(!permit('planning.prognose_genereren')||!csrfOK(request,url)))return respond({error:'Geen recht om prognose op te slaan.'},403);
+   await env.DB.prepare('CREATE TABLE IF NOT EXISTS pb_forecast_snapshot(id INTEGER PRIMARY KEY CHECK(id=1),payload TEXT NOT NULL,generated_at INTEGER NOT NULL,generated_by TEXT NOT NULL)').run();
+   if(request.method==='GET'){const row=await env.DB.prepare('SELECT payload,generated_at,generated_by FROM pb_forecast_snapshot WHERE id=1').first();return respond({snapshot:row?{data:JSON.parse(row.payload),generatedAt:row.generated_at,generatedBy:row.generated_by}:null});}
+   const b=await parseBody(request);if(!b||!Array.isArray(b.plans)||b.plans.length>90||!/^\d{4}-\d{2}-\d{2}$/.test(b.start||'')||!['cycle','range'].includes(b.period)||!b.plans.every(p=>p&&typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)))return respond({error:'Ongeldige prognose.'},400);
+   const payload=JSON.stringify(b);if(payload.length>500000)return respond({error:'Prognose te groot.'},413);
+   const generatedAt=Date.now(),generatedBy=String(identity.userId??'Beheerder');
+   await env.DB.prepare('INSERT INTO pb_forecast_snapshot(id,payload,generated_at,generated_by) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,generated_at=excluded.generated_at,generated_by=excluded.generated_by').bind(payload,generatedAt,generatedBy).run();
+   return respond({ok:true,generatedAt,generatedBy});
+  }
   if(path==='/api/session-idle'&&request.method==='GET')return respond({minutes:await pbGetIdleMinutes(env.DB)});
   if(path==='/api/activity'&&request.method==='POST'){
    if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
