@@ -135,3 +135,5 @@ test('planning and forecast print controls use the selected period and all calen
  const plans=c.pbForecastCalendarPlans('2026-12-01',7),out=c.pbPersonnelForecastPrintBody(plans);
  assert.match(out,/2026-12-07/);assert.match(out,/Vrij: 6/);assert.equal((out.match(/<tr>/g)||[]).length,8);
 });
+
+test('planning cards and print header follow the Ploeg B design',()=>{assert.match(html,/pb-plan-bar-avatar/);assert.match(html,/pb-plan-bar-total/);assert.match(html,/background:#133b3f;color:#fff;border-radius:10px/);});
