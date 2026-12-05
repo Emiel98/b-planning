@@ -93,7 +93,7 @@ test('Meldingenstatus onderscheidt browsertoestemming en serverregistratie',asyn
    navigator:{serviceWorker:{getRegistration:async()=>subscribed?{pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/test'})}}:null}},
    Notification:{permission},
    fetch:async url=>({ok:true,json:async()=>String(url).includes('/api/push/config')?{enabled:true,publicKey:'test'}:{registered:serverRegistered}}),
-   Uint8Array,atob,
+   Uint8Array,atob,setTimeout,clearTimeout,AbortSignal,
   };
   context.root={dataset:{pbLinked:'1',pbAccount:'Medewerker'},querySelector:selector=>el(selector.replace(/^\[id="|"\]$|^#/g,''))};
   await vm.runInNewContext(js.replace('status().catch(reportError);\n}','return status().catch(reportError);\n}')+'\npbInitPushControls(root);',context,{timeout:1000});
@@ -171,12 +171,34 @@ test('Een verlopen of ontbrekende pushregistratie wordt bij inschakelen vervange
  const js=pushClient();
  new vm.Script(js,{filename:'push-herstel.js'});
  assert.ok(js.includes("mustRenew=!server.registered||!sameKey"));
- assert.ok(js.includes('await sub.unsubscribe()'));
+ assert.ok(js.includes('bounded(sub.unsubscribe()'));
+ assert.ok(js.includes("bounded(navigator.serviceWorker.ready"));
  assert.ok(js.includes('reg.pushManager.subscribe'));
  assert.ok(js.includes("api('/api/push/subscribe'"));
  assert.ok(source.includes("DELETE FROM pb_push_test_throttle WHERE device_id=?"));
 });
 
+
+test('Pushactivering herstelt verlopen abonnementen en geeft knoppen vrij bij vastgelopen serviceworker',async()=>{
+ const js=pushClient();
+ for(const stuck of [false,true]){
+  const nodes=new Map(),calls=[];
+  const el=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},hidden:false,disabled:false,handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}});return nodes.get(id);};
+  const old={endpoint:'https://example.test/old',unsubscribe:async()=>{calls.push('unsubscribe');return true;}};
+  const fresh={endpoint:'https://example.test/new',toJSON:()=>({endpoint:'https://example.test/new'})};
+  let current=old,registered=false;
+  const reg={active:stuck?null:{},pushManager:{getSubscription:async()=>current,subscribe:async()=>{calls.push('subscribe');current=fresh;return fresh;}}};
+  const context={window:{PushManager:class{},Notification:class{}},navigator:{serviceWorker:{getRegistration:async()=>reg,ready:stuck?new Promise(()=>{}):Promise.resolve(reg)}},Notification:{permission:'granted'},Uint8Array,atob,AbortSignal,setTimeout:(fn,ms)=>setTimeout(fn,Math.min(ms,20)),clearTimeout,
+   fetch:async(url,options)=>({ok:true,json:async()=>{if(url==='/api/push/config')return {enabled:true,publicKey:'dGVzdA'};if(url==='/api/push/status')return {registered};if(url==='/api/push/subscribe'){calls.push('register');registered=true;return {ok:true};}return {items:[]};}})};
+  context.root={dataset:{pbLinked:'1',pbAccount:'Medewerker'},querySelector:selector=>el(selector.replace(/^\\[id="|"\\]$|^#/g,'')),setAttribute(){}};
+  await vm.runInNewContext(js.replace('status().catch(reportError);\\n}','return status().catch(reportError);\\n}')+'\\npbInitPushControls(root);',context,{timeout:1000});
+  await el('pb-push-on').handlers.click();
+  assert.equal(el('pb-push-on').disabled,false);
+  assert.equal(el('pb-push-refresh').disabled,false);
+  if(stuck){assert.match(el('pb-push-status').textContent,/duurt te lang/);assert.equal(el('pb-push-overall').textContent,'Controle nodig');assert.deepEqual(calls,[]);}
+  else{assert.deepEqual(calls,['unsubscribe','subscribe','register']);assert.equal(el('pb-push-overall').textContent,'Actief');}
+ }
+});
 
 test('Beheerders kunnen een handmatige melding aan één of alle actieve accounts richten',()=>{
  const a=source.indexOf('function pbManualRecipients(accounts,people,target)');
