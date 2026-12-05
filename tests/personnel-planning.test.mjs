@@ -120,3 +120,10 @@ test('general cleaning and breaks are excluded from qualification configuration'
  assert.ok(html.includes('processTasks().filter(t=>t&&!pbPersonnelShared(t))'));
  assert.doesNotMatch(block,/niet gekwalificeerd voor Schoonmaak/);
 });
+
+test('visual hour bars show actual proposed hours and task labels without time slots',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.25}]});c.esc=String;
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),out=c.pbPersonnelHoursTable(p,plan);
+ assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
+ assert.match(out,/7,25 u/);assert.match(out,/0,5 u/);assert.match(out,/0,25 u/);assert.match(out,/pb-plan-bar-main/);assert.doesNotMatch(out,/Voorgestelde tijdvakken/);
+});
