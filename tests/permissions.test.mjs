@@ -39,15 +39,15 @@ test('Historische diensten, uren en ziekmeldingen hebben aparte servercontroles'
  assert.ok(source.includes("!permit('uren.corrigeren')"));
 });
 
-test('Operatorbeheer is opgesplitst en verwijderen is expliciet instelbaar', () => {
+test('Operatorbeheer is opgesplitst en verwijderen is uitsluitend voor de beheerder', () => {
  for (const right of ['operators.toevoegen','operators.wijzigen','operators.verwijderen']) assert.ok(source.includes("permit('"+right+"')"));
  const a=source.indexOf('function pbRoleForbidden('), b=source.indexOf('function pbStaffRoleLabel(',a);
  const allowed=vm.runInNewContext(source.slice(a,b)+';pbRoleForbidden;', {PB_STAFF_ROLES:['supervisor','second','operator'],PB_RIGHTS:[['operators.verwijderen','Verwijderen']]});
- for(const role of ['supervisor','second','operator']) assert.equal(allowed(role,'operators.verwijderen'),false);
+ for(const role of ['supervisor','second','operator']) assert.equal(allowed(role,'operators.verwijderen'),true);
  assert.equal(allowed('owner','operators.verwijderen'),true);
  assert.equal(allowed('operator','unknown'),true);
  assert.ok(source.includes("if(identity.userId!==null||!csrfOK(request,url))"));
- assert.ok(source.includes("if(!permit('operators.verwijderen'))"));
+ assert.ok(source.includes("if(identity.userId||!permit('operators.verwijderen'))"));
 });
 
 test('Eigen en alle vakanties, catalogi en eigen uren worden serverzijdig gefilterd', () => {
@@ -69,7 +69,20 @@ test('Effectieve rechten respecteren toekenning, intrekking en hoofdbeheerder', 
  assert.equal((await current(db,{userId:null})).has(permission),true);
  const user={userId:'operator-1',staffRole:'operator'};
  assert.equal((await current(db,user)).has(permission),false);
- grants=[{permission}];assert.equal((await current(db,user)).has(permission),true);
+ grants=[{permission}];assert.equal((await current(db,user)).has(permission),false);
  exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);
- grants=[];exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);
+ grants=[];exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),false);
+});
+
+test('Nieuwe planningsrechten zijn afzonderlijk geregistreerd',()=>{
+ for(const key of ['planning.intelligent','planning.prognose','planning.toepassen','planning.procesuren']) assert.ok(source.includes(key),key);
+ assert.ok(source.includes("demand:'planning.procesuren'"));
+});
+test('Persoonlijke uitzonderingen blijven werken voor gewone rechten',async()=>{
+ const a=source.indexOf('async function pbCurrentRights('),b=source.indexOf('function pbRightForKey(',a);
+ const permission='planning.prognose';let grants=[],exceptions=[];
+ const db={prepare(sql){return {bind(){return this},async all(){return {results:sql.includes('pb_right_exceptions')?exceptions:grants}}}}};
+ const noop=async()=>{};
+ const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:[[permission,'Prognose']],pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
+ for(const role of ['supervisor','second','operator']){const user={userId:role,staffRole:role};grants=[];exceptions=[];assert.equal((await current(db,user)).has(permission),false);exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);grants=[{permission}];exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);}
 });
