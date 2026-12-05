@@ -12,5 +12,5 @@ test('page injects activity scripts only before the real closing body, not into 
  const rendered=await inject(html).text();
  assert.ok(rendered.endsWith('</html>')||rendered.trimEnd().endsWith('</html>'));
  assert.ok(rendered.includes('<script>void 0;</script><script>void 1;</script></body>'));
- for(const match of rendered.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi))assert.doesNotThrow(()=>new Function(match[1]));
+ for(const match of rendered.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi))assert.doesNotThrow(()=>new Function(match[1]));
 });
