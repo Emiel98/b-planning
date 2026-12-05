@@ -101,11 +101,11 @@ test('one main task plus configured pause and cleaning, including prefilled zero
  const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:'',absenceType:'geen',tasks:[{task:'X',hours:''}]}]);
  assert.equal(p.existing.length,0);
  const plan=c.pbPersonnelHourPlans(p);assert.equal(plan.rows.length,2);
- for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks[0].hours,7.25);assert.equal(row.tasks[1].hours,.5);assert.equal(row.tasks[2].hours,.25);}
+ for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks.filter(t=>!['Pauze','Schoonmaak'].includes(t.task)).reduce((n,t)=>n+t.hours,0),7.25);assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.25);}
  assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
 });
 test('default shared hours and qualification checks',()=>{
- const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze','Schoonmaak'];
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y'];
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
  assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
@@ -116,9 +116,11 @@ test('preserves actual recorded hours and excludes fully absent staff',()=>{
  assert.equal(c.pbPersonnelHourPlans(p).rows.length,0);
 });
 
-test('general cleaning and breaks are excluded from qualification configuration',()=>{
- assert.ok(html.includes('processTasks().filter(t=>t&&!pbPersonnelShared(t))'));
- assert.doesNotMatch(block,/niet gekwalificeerd voor Schoonmaak/);
+test('optional cleaning qualification is enforced and breaks remain available',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Schoonmaak'];
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.ok(!row.tasks.some(t=>t.task==='Schoonmaak'));}
+ assert.ok(plan.warnings.some(w=>w.includes('niet gekwalificeerd voor Schoonmaak')));
 });
 
 test('visual hour bars show actual proposed hours and task labels without time slots',()=>{
