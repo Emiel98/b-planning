@@ -1,1 +1,9 @@
-<resources><color name="green">#143D40</color><string name="asset_statements">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev\"}}]</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ploeg B Planning</string>
+    <string name="shortcut_dienst">Mijn dienst</string>
+    <string name="shortcut_rooster">Rooster</string>
+    <string name="shortcut_meldingen">Meldingen</string>
+    <color name="green">#143D40</color>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://ploeg-b-planning.planningb.workers.dev\"}}]</string>
+</resources>
