@@ -130,10 +130,16 @@ test('visual hour bars show actual proposed hours and task labels without time s
 
 test('planning and forecast print controls use the selected period and all calendar days',()=>{
  assert.match(block,/id="pb-personnel-print"/);assert.match(block,/id="pb-forecast-print"/);
- assert.match(block,/pbPersonnelForecastPrintBody\(plans\)/);
+ assert.match(block,/pbPersonnelForecastPrintBody\(plans,live\)/);
  const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>d==='2026-12-01'?0:3;
  const plans=c.pbForecastCalendarPlans('2026-12-01',7),out=c.pbPersonnelForecastPrintBody(plans);
- assert.match(out,/2026-12-07/);assert.match(out,/Vrij: 6/);assert.equal((out.match(/<tr>/g)||[]).length,8);
+ assert.match(out,/2026-12-07/);assert.match(out,/<strong>6<\/strong><span>Vrij<\/span>/);assert.equal((out.match(/<tr>/g)||[]).length,8);
 });
 
 test('planning cards and print header follow the Ploeg B design',()=>{assert.match(html,/pb-plan-bar-avatar/);assert.match(html,/pb-plan-bar-total/);assert.match(html,/background:#133b3f;color:#fff;border-radius:10px/);});
+
+test('forecast PDF includes KPI cards and all chart pages, with active shift marked',()=>{
+ const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>0;
+ const plans=c.pbForecastCalendarPlans('2026-12-01',14),out=c.pbPersonnelForecastPrintBody(plans,{active:true,date:'2026-12-01',shift:0});
+ assert.equal((out.match(/class="pb-print-chart"/g)||[]).length,2);assert.equal((out.match(/class="pb-print-kpi /g)||[]).length,5);assert.match(out,/>Nu</);assert.match(out,/stroke-dasharray="5 3"/);assert.match(out,/2026-12-14/);assert.equal((out.match(/<tr>/g)||[]).length,15);
+});
