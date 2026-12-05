@@ -98,6 +98,8 @@ test('seven calendar days include four rest days without counting them as staffi
 
 test('shared tasks use configured hours and stagger without reducing minimum coverage',()=>{
  const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.5},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1},{task:'Schoonmaak',morning:2}]});
+ // B must be independently qualified for the fallback role Y to fill eight hours safely.
+ c.state.qualifications.push({name:'B',task:'Y',level:'Zelfstandig'});
  const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p);
  assert.equal(p.required,1);assert.equal(plan.rows.length,2);
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
@@ -115,4 +117,11 @@ test('shared work needs configured duration and preserves existing entries',()=>
  const plan=c.pbPersonnelHourPlans(p);
  assert.ok(plan.warnings.some(w=>w.includes('standaarduren')));
  assert.ok(!plan.rows.some(r=>r.name==='B'));
+});
+
+test('unqualified fallback work is never invented to fill a full shift',()=>{
+ const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.5},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1}]});
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')),b=plan.rows.find(r=>r.name==='B');
+ assert.ok(b.unassigned>0);assert.ok(!b.tasks.some(t=>t.task==='Y'));assert.ok(plan.warnings.some(w=>w.includes('B:')&&w.includes('handmatig verdelen')));
+ assert.ok(Math.abs(b.tasks.reduce((n,t)=>n+t.hours,0)+b.unassigned/60-8)<.011);
 });
