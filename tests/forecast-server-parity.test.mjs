@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+const page=JSON.parse(source.split('\n').find(x=>x.startsWith('const PAGE_TEMPLATE = ')).slice(22).replace(/;$/,''));
+const names=['pbPersonnelDuration','groupEmployees','dataFor','pqTasks','pbEmployedOn','processTasks','pbPersonnelShared','pbMinimumNorm','pbPersonnelMatch','scheduled','addDays','pbCycleStart','num','has','isAbsence','pbPersonnelPlan','pbForecastCalendarPlans','pbSupervisorCycle'];
+const browser=names.map(n=>{const m=new RegExp('(?:function '+n+'\\(|(?:const|let) '+n+'\\s*=)').exec(page);assert.ok(m,n);return page.slice(m.index).split(/\n(?=(?:async )?function |const |let |\/\* )/)[0].trim()}).join('\n');
+const server=source.slice(source.indexOf('function pbServerForecast('),source.indexOf('async function getBootstrap(db){'));
+assert.ok(server.startsWith('function pbServerForecast('));
+const fixture={settings:{morning:'06:00',afternoon:'14:00',night:'22:00'},tasks:['Centrifuges','Pauze','Schoonmaak'],people:[{id:'a',name:'A',active:true,role:'Centrifuges'},{id:'b',name:'B',active:true},{id:'c',name:'C',active:true}],sessions:{},vacations:[],qualifications:[{name:'A',task:'Centrifuges',level:'Zelfstandig',preferred:true},{name:'B',task:'Centrifuges',level:'In opleiding'},{name:'C',task:'Centrifuges',level:'Zelfstandig'}],minimum:[{task:'Centrifuges',morning:1,afternoon:1,night:1,morningDesired:2,priority:1}]};
+function compare(state,period,start,horizon){
+ const ctx=vm.createContext({state:structuredClone(state),period,start,horizon});
+ const actual=vm.runInContext(server+'\nJSON.stringify(pbServerForecast(state,period,start,horizon))',ctx);
+ const expected=vm.runInNewContext(browser+"\nJSON.stringify(period==='cycle'?pbSupervisorCycle(start,null).plans:pbForecastCalendarPlans(start,horizon))",{state:structuredClone(state),period,start,horizon});
+ const result=JSON.parse(actual);assert.deepEqual(result.plans,JSON.parse(expected));return result;
+}
+test('server and browser agree for all supported calendar horizons and free days',()=>{for(const n of [7,14,30,60,90]){const r=compare(fixture,'range','2026-11-10',n);assert.equal(r.plans.length,n);assert.ok(r.plans.some(p=>p.status==='Vrij'));}});
+test('cycle has six shifts and ten calendar days',()=>{const r=compare(fixture,'cycle','2026-11-12',6);assert.equal(r.start,'2026-11-10');assert.equal(r.end,'2026-11-19');assert.equal(r.plans.length,6);});
+test('leave, partial availability and qualification shortages agree',()=>{const s=structuredClone(fixture);s.vacations=[{personId:'a',start:'2026-11-10',end:'2026-11-10',hours:8},{personId:'c',start:'2026-11-10',end:'2026-11-10',hours:4}];const r=compare(s,'range','2026-11-10',7);assert.equal(r.plans[0].status,'Tekort');assert.deepEqual(r.plans[0].unavailable,['A']);assert.deepEqual(r.plans[0].partial,['C']);});
