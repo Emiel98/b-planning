@@ -5,11 +5,11 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const html=JSON.parse(source.split('\n').find(l=>l.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
 const fn=html.slice(html.indexOf('function pbRenderDocuments('),html.indexOf('function pbDocumentDialog('));
-function fixture(manage=true,documents=[]){
+function fixture(manage=true,documents=[],canDelete=false){
  const nodes=new Map();
  const host={classList:{add(x){host.className=x;}},innerHTML:'',querySelector(s){if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',querySelector(){return null;}});return nodes.get(s);},querySelectorAll(){return [];}};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const context=vm.createContext({host,data:{storage:true,manage,canConfirm:false,categories:['Werkinstructies',"SOP's",'Ploegdocumenten','Formulieren','Overig'],documents},pbDocFilter:'',pbDocCategory:'',pbDocShowArchive:false,esc,icon:()=>'',pbCentreDate:()=>'',pbDocumentDialog(){}});
+ const context=vm.createContext({host,data:{storage:true,manage,canDelete,canConfirm:false,categories:['Werkinstructies',"SOP's",'Ploegdocumenten','Formulieren','Overig'],documents},pbDocFilter:'',pbDocCategory:'',pbDocShowArchive:false,esc,icon:()=>'',pbCentreDate:()=>'',pbDocumentDialog(){}});
  vm.runInContext(fn+';pbRenderDocuments(host,data);',context);
  return {host,nodes,context};
 }
@@ -46,4 +46,17 @@ test('Upload dialog has scoped checkbox alignment, file picker and sticky action
  assert.match(dialog.innerHTML,/name="notify" value="1"/);
  assert.match(dialog.innerHTML,/class="pb-doc-footer"/);
  assert.match(html,/label\.pb-doc-checkrow\{display:flex!important/);
+});
+
+test('Only owner sees permanent delete on active and archived documents; supervisor sees archive',()=>{
+ const d={id:'a',title:'Handboek',category:'Overig',filename:'a.pdf',size:50,version:1,version_id:'b',archived:false,required:false,versions:[]};
+ const markup=(manage,canDelete,doc=d)=>fixture(manage,[doc],canDelete).nodes.get('#pb-doc-results').innerHTML;
+ assert.match(markup(true,true),/data-doc-delete="a"/);
+ assert.doesNotMatch(markup(true,true),/data-doc-archive=/);
+ assert.match(markup(true,false),/data-doc-archive="a"/);
+ assert.doesNotMatch(markup(true,false),/data-doc-delete=/);
+ assert.doesNotMatch(markup(false,false),/data-doc-delete=|data-doc-archive=/);
+ const f=fixture(true,[{...d,archived:true}],true);
+ f.nodes.get('#pb-doc-archived').onchange({target:{checked:true}});
+ assert.match(f.nodes.get('#pb-doc-results').innerHTML,/data-doc-delete="a"/);
 });
