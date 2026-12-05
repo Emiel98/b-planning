@@ -105,11 +105,11 @@ test('shared tasks use configured hours and stagger without reducing minimum cov
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
  for(let minute=0;minute<480;minute++)assert.ok(plan.rows.some(r=>r.segments.some(s=>s.task==='X'&&s.start<=minute&&minute<s.end)));
 });
-test('insufficient relief does not silently sacrifice minimum coverage for breaks',()=>{
+test('mandatory breaks are planned and staffing shortages explicitly reported',()=>{
  const c=fixture({tasks:['X','Y','Pauze'],taskDefaults:[{task:'Pauze',hours:.5}]});
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
- assert.ok(plan.warnings.some(w=>w.includes('niet automatisch inpasbaar')));
- assert.ok(plan.rows.every(r=>!r.tasks.some(t=>t.task==='Pauze')));
+ assert.ok(plan.warnings.some(w=>w.includes('extra bezettingstekort')));
+ assert.ok(plan.rows.every(r=>r.tasks.some(t=>t.task==='Pauze'&&t.hours===.5)));
 });
 test('shared work needs configured duration and preserves existing entries',()=>{
  const c=fixture({tasks:['X','Y','Schoonmaak','Pauze']});
@@ -124,4 +124,13 @@ test('unqualified fallback work is never invented to fill a full shift',()=>{
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')),b=plan.rows.find(r=>r.name==='B');
  assert.ok(b.unassigned>0);assert.ok(!b.tasks.some(t=>t.task==='Y'));assert.ok(plan.warnings.some(w=>w.includes('B:')&&w.includes('handmatig verdelen')));
  assert.ok(Math.abs(b.tasks.reduce((n,t)=>n+t.hours,0)+b.unassigned/60-8)<.011);
+});
+
+test('mandatory pause ignores qualification requirements and uses a default of thirty minutes',()=>{
+ const c=fixture({tasks:['X','Y','Pauze'],minimum:[{task:'X',morning:1}]});
+ c.pqTasks=()=>['X','Y','Pauze'];
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.equal(plan.rows.length,2);
+ assert.ok(plan.rows.every(r=>r.tasks.some(t=>t.task==='Pauze'&&t.hours===.5)));
+ assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
 });
