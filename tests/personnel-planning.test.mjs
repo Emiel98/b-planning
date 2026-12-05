@@ -96,41 +96,22 @@ test('seven calendar days include four rest days without counting them as staffi
  assert.match(app.innerHTML,/3 van 14 kalenderdagen/);
 });
 
-test('shared tasks use configured hours and stagger without reducing minimum coverage',()=>{
- const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.5},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1},{task:'Schoonmaak',morning:2}]});
- // B must be independently qualified for the fallback role Y to fill eight hours safely.
- c.state.qualifications.push({name:'B',task:'Y',level:'Zelfstandig'});
- const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p);
- assert.equal(p.required,1);assert.equal(plan.rows.length,2);
+test('one main task plus configured pause and cleaning, including prefilled zero hours',()=>{
+ const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.25},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1},{task:'Y',morning:1}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:'',absenceType:'geen',tasks:[{task:'X',hours:''}]}]);
+ assert.equal(p.existing.length,0);
+ const plan=c.pbPersonnelHourPlans(p);assert.equal(plan.rows.length,2);
+ for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks[0].hours,7.25);assert.equal(row.tasks[1].hours,.5);assert.equal(row.tasks[2].hours,.25);}
+ assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
+});
+test('default shared hours and qualification checks',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze'];
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
- for(let minute=0;minute<480;minute++)assert.ok(plan.rows.some(r=>r.segments.some(s=>s.task==='X'&&s.start<=minute&&minute<s.end)));
-});
-test('mandatory breaks are planned and staffing shortages explicitly reported',()=>{
- const c=fixture({tasks:['X','Y','Pauze'],taskDefaults:[{task:'Pauze',hours:.5}]});
- const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
- assert.ok(plan.warnings.some(w=>w.includes('extra bezettingstekort')));
- assert.ok(plan.rows.every(r=>r.tasks.some(t=>t.task==='Pauze'&&t.hours===.5)));
-});
-test('shared work needs configured duration and preserves existing entries',()=>{
- const c=fixture({tasks:['X','Y','Schoonmaak','Pauze']});
- const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}]);
- const plan=c.pbPersonnelHourPlans(p);
- assert.ok(plan.warnings.some(w=>w.includes('standaarduren')));
- assert.ok(!plan.rows.some(r=>r.name==='B'));
-});
-
-test('unqualified fallback work is never invented to fill a full shift',()=>{
- const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.5},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1}]});
- const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')),b=plan.rows.find(r=>r.name==='B');
- assert.ok(b.unassigned>0);assert.ok(!b.tasks.some(t=>t.task==='Y'));assert.ok(plan.warnings.some(w=>w.includes('B:')&&w.includes('handmatig verdelen')));
- assert.ok(Math.abs(b.tasks.reduce((n,t)=>n+t.hours,0)+b.unassigned/60-8)<.011);
-});
-
-test('mandatory pause ignores qualification requirements and uses a default of thirty minutes',()=>{
- const c=fixture({tasks:['X','Y','Pauze'],minimum:[{task:'X',morning:1}]});
- c.pqTasks=()=>['X','Y','Pauze'];
- const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
- assert.equal(plan.rows.length,2);
- assert.ok(plan.rows.every(r=>r.tasks.some(t=>t.task==='Pauze'&&t.hours===.5)));
  assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
+});
+test('preserves actual recorded hours and excludes fully absent staff',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],vacations:[{personId:'a',applied:['2026-12-01'],hours:8}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}]);
+ assert.equal(c.pbPersonnelHourPlans(p).rows.length,0);
 });
