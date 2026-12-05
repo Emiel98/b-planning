@@ -41,7 +41,7 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  c.USER_ROLE='admin';c.view='dienst';c.busy=false;c.editorContext={date:'2026-12-01',shift:0,active:true};c.state.shiftLocks={'2026-12-01_0':1};
  assert.doesNotThrow(()=>c.pbPersonnelDialog());
  assert.match(block,/attendance:'',absenceType:'geen'/);
- assert.match(block,/e\.tasks=\[\{task:a\.task,hours:''\}\]/);
+ assert.match(block,/e\.tasks=a\.tasks\.map\(t=>\(\{task:t\.task,hours:t\.hours\}\)\)/);
 });
 
 test('forecast keeps the six-shift cycle and pages calendar ranges by seven days',()=>{
@@ -94,4 +94,52 @@ test('seven calendar days include four rest days without counting them as staffi
  vm.runInContext("pbForecastFilter='Krap';",c);
  c.renderPersonnelForecast();
  assert.match(app.innerHTML,/3 van 14 kalenderdagen/);
+});
+
+test('one main task plus configured pause and cleaning, including prefilled zero hours',()=>{
+ const c=fixture({tasks:['X','Y','Schoonmaak','Pauze'],taskDefaults:[{task:'Schoonmaak',hours:.25},{task:'Pauze',hours:.5}],minimum:[{task:'X',morning:1},{task:'Y',morning:1}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:'',absenceType:'geen',tasks:[{task:'X',hours:''}]}]);
+ assert.equal(p.existing.length,0);
+ const plan=c.pbPersonnelHourPlans(p);assert.equal(plan.rows.length,2);
+ for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks[0].hours,7.25);assert.equal(row.tasks[1].hours,.5);assert.equal(row.tasks[2].hours,.25);}
+ assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
+});
+test('default shared hours and qualification checks',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze','Schoonmaak'];
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
+ assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
+});
+test('preserves actual recorded hours and excludes fully absent staff',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],vacations:[{personId:'a',applied:['2026-12-01'],hours:8}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}]);
+ assert.equal(c.pbPersonnelHourPlans(p).rows.length,0);
+});
+
+test('general cleaning and breaks are excluded from qualification configuration',()=>{
+ assert.ok(html.includes('processTasks().filter(t=>t&&!pbPersonnelShared(t))'));
+ assert.doesNotMatch(block,/niet gekwalificeerd voor Schoonmaak/);
+});
+
+test('visual hour bars show actual proposed hours and task labels without time slots',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.25}]});c.esc=String;
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),out=c.pbPersonnelHoursTable(p,plan);
+ assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
+ assert.match(out,/7,25 u/);assert.match(out,/0,5 u/);assert.match(out,/0,25 u/);assert.match(out,/pb-plan-bar-main/);assert.doesNotMatch(out,/Voorgestelde tijdvakken/);
+});
+
+test('planning and forecast print controls use the selected period and all calendar days',()=>{
+ assert.match(block,/id="pb-personnel-print"/);assert.match(block,/id="pb-forecast-print"/);
+ assert.match(block,/pbPersonnelForecastPrintBody\(plans,live\)/);
+ const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>d==='2026-12-01'?0:3;
+ const plans=c.pbForecastCalendarPlans('2026-12-01',7),out=c.pbPersonnelForecastPrintBody(plans);
+ assert.match(out,/2026-12-07/);assert.match(out,/<strong>6<\/strong><span>Vrij<\/span>/);assert.equal((out.match(/<tr>/g)||[]).length,8);
+});
+
+test('planning cards and print header follow the Ploeg B design',()=>{assert.match(html,/pb-plan-bar-avatar/);assert.match(html,/pb-plan-bar-total/);assert.match(html,/background:#133b3f;color:#fff;border-radius:10px/);});
+
+test('forecast PDF includes KPI cards and all chart pages, with active shift marked',()=>{
+ const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>0;
+ const plans=c.pbForecastCalendarPlans('2026-12-01',14),out=c.pbPersonnelForecastPrintBody(plans,{active:true,date:'2026-12-01',shift:0});
+ assert.equal((out.match(/class="pb-print-chart"/g)||[]).length,2);assert.equal((out.match(/class="pb-print-kpi /g)||[]).length,5);assert.match(out,/>Nu</);assert.match(out,/stroke-dasharray="5 3"/);assert.match(out,/2026-12-14/);assert.equal((out.match(/<tr>/g)||[]).length,15);
 });
