@@ -105,7 +105,7 @@ test('one main task plus configured pause and cleaning, including prefilled zero
  assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
 });
 test('default shared hours and qualification checks',()=>{
- const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze'];
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze','Schoonmaak'];
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
  assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
@@ -114,4 +114,9 @@ test('preserves actual recorded hours and excludes fully absent staff',()=>{
  const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],vacations:[{personId:'a',applied:['2026-12-01'],hours:8}]});
  const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}]);
  assert.equal(c.pbPersonnelHourPlans(p).rows.length,0);
+});
+
+test('general cleaning and breaks are excluded from qualification configuration',()=>{
+ assert.ok(html.includes('processTasks().filter(t=>t&&!pbPersonnelShared(t))'));
+ assert.doesNotMatch(block,/niet gekwalificeerd voor Schoonmaak/);
 });
