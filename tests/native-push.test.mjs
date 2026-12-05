@@ -5,7 +5,7 @@ import {nativePushConfigured,nativePushSchema,nativePushPair,nativePushClaim,nat
 function database(){
  const sql=new DatabaseSync(':memory:');
  sql.exec("CREATE TABLE pb_devices(id TEXT PRIMARY KEY,user_id TEXT,revoked_at INTEGER); CREATE TABLE user_accounts(id TEXT PRIMARY KEY,active INTEGER); CREATE TABLE pb_push_deliveries(id TEXT PRIMARY KEY,user_id TEXT,device_id TEXT,token_hash TEXT,created_at INTEGER,status TEXT,provider_accepted_at INTEGER); INSERT INTO user_accounts VALUES('u1',1),('u2',1); INSERT INTO pb_devices VALUES('d1','u1',NULL),('d2','u2',NULL);");
- const db={prepare(text){const statement=sql.prepare(text);const bound=(args)=>({bind:(...args)=>bound(args),run:async()=>({meta:{changes:Number(statement.run(...args).changes)}}),first:async()=>statement.get(...args),all:async()=>({results:statement.all(...args)})});return bound([]);},batch:async statements=>Promise.all(statements.map(s=>s.run()))};
+ const db={prepare(text){const statement=()=>sql.prepare(text);const bound=(args)=>({bind:(...args)=>bound(args),run:async()=>({meta:{changes:Number(statement().run(...args).changes)}}),first:async()=>statement().get(...args),all:async()=>({results:statement().all(...args)})});return bound([]);},batch:async statements=>Promise.all(statements.map(s=>s.run()))};
  return {db,sql};
 }
 const credential='A'.repeat(43),credential2='B'.repeat(43),token='fcm-token-'.repeat(10),token2='new-token-'.repeat(10);
