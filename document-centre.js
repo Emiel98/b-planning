@@ -32,13 +32,13 @@ async function recipients(db,row,deps){const accounts=(await db.prepare('SELECT 
 export async function documentStats(env,identity,permit,deps){if(!permit('documenten.leesstatus'))return null;const rows=(await documents(env.DB)).filter(r=>!r.archived&&r.required);let pending=0;for(const row of rows){const users=await recipients(env.DB,row,deps),reads=new Set((await env.DB.prepare('SELECT user_id FROM pb_document_reads WHERE version_id=?').bind(row.version_id).all()).results.map(r=>r.user_id));pending+=users.filter(u=>!reads.has(u.id)).length;}return pending;}
 export async function documentsRoute(request,env,url,identity,permit,deps){
  if(!identity||!permit('documenten.bekijken'))return json({error:'Geen toegang tot documenten.'},403);
- const db=env.DB,bucket=env.DOCUMENTS,manage=permit('documenten.beheren'),method=request.method,path=url.pathname;
+ const db=env.DB,bucket=env.DOCUMENTS,manage=permit('documenten.beheren'),canDelete=identity.staffRole==='owner'&&identity.userId===null,method=request.method,path=url.pathname;
  if(method!=='GET'&&!deps.csrf(request,url))return json({error:'Ongeldige herkomst.'},403);
  if(path==='/api/documents'&&method==='GET'){
   const rows=(await documents(db)).filter(r=>documentAccess(r,identity,permit));
   const reads=identity.userId?new Set((await db.prepare('SELECT version_id FROM pb_document_reads WHERE user_id=?').bind(identity.userId).all()).results.map(r=>r.version_id)):new Set();
   const result=[];for(const row of rows){const versions=manage?(await db.prepare('SELECT id,version,filename,size,created,note,actor FROM pb_document_versions WHERE document_id=? ORDER BY version DESC').bind(row.id).all()).results:[];let confirmations=null;if(permit('documenten.leesstatus')&&row.required){const users=await recipients(db,row,deps),seen=new Map((await db.prepare('SELECT user_id,confirmed FROM pb_document_reads WHERE version_id=?').bind(row.version_id).all()).results.map(x=>[x.user_id,x.confirmed]));confirmations=users.map(u=>({name:u.name,confirmed:seen.get(u.id)||null}));}const {audience,...safe}=row;result.push({...safe,audience:JSON.parse(audience),confirmed:reads.has(row.version_id),versions,confirmations});}
-  return json({documents:result,storage:!!bucket,manage,canConfirm:!!identity.userId,categories,roles});
+  return json({documents:result,storage:!!bucket,manage,canDelete,canConfirm:!!identity.userId,categories,roles});
  }
  const id=url.searchParams.get('id')||'',versionId=url.searchParams.get('version')||'';
  if(path==='/api/documents/download'&&method==='GET'){
@@ -55,6 +55,26 @@ export async function documentsRoute(request,env,url,identity,permit,deps){
   const row=await db.prepare('SELECT * FROM pb_documents WHERE id=?').bind(id).first();if(!row||row.archived||!row.required||!documentAccess(row,identity,permit)||!JSON.parse(row.audience).includes(deps.normalizeRole(identity.staffRole)))return json({error:'Geen toegang.'},403);
   const result=await db.prepare('INSERT OR IGNORE INTO pb_document_reads(version_id,user_id,confirmed) SELECT v.id,?,? FROM pb_document_versions v JOIN pb_documents d ON d.id=v.document_id WHERE v.id=? AND d.id=? AND d.archived=0 AND d.required=1 AND v.version=(SELECT MAX(x.version) FROM pb_document_versions x WHERE x.document_id=d.id)').bind(identity.userId,Date.now(),versionId,id).run();
   if(!result.meta?.changes){const old=await db.prepare('SELECT confirmed FROM pb_document_reads WHERE version_id=? AND user_id=?').bind(versionId,identity.userId).first();if(!old)return json({error:'Versie gewijzigd. Vernieuw het overzicht.'},409);}
+  return json({ok:true});
+ }
+ if(path==='/api/documents/delete'&&method==='POST'){
+  if(!canDelete)return json({error:'Alleen de beheerder mag documenten definitief verwijderen.'},403);
+  if(!validId(id))return json({error:'Ongeldig document.'},400);
+  let body;try{body=await request.json();}catch{return json({error:'Bevestiging vereist.'},400);}
+  if(body?.confirm!=='DELETE')return json({error:'Bevestiging vereist.'},400);
+  if(!bucket)return json({error:'Documentopslag niet gekoppeld; niets verwijderd.'},503);
+  const row=await db.prepare('SELECT title FROM pb_documents WHERE id=?').bind(id).first();if(!row)return json({error:'Document niet gevonden.'},404);
+  // Eerst archiveren: blokkeert nieuwe versies en leesbevestigingen tijdens het opruimen.
+  await db.prepare('UPDATE pb_documents SET archived=1,updated=? WHERE id=?').bind(Date.now(),id).run();
+  const versions=(await db.prepare('SELECT object_key FROM pb_document_versions WHERE document_id=?').bind(id).all()).results;
+  try{for(const v of versions){if(!v.object_key.startsWith('documents/'+id+'/'))throw Error('Ongeldige opslagsleutel');await bucket.delete(v.object_key);}}
+  catch{return json({error:'Niet alle bestanden konden worden verwijderd. Het document staat in het archief; probeer definitief verwijderen opnieuw.'},503);}
+  await db.batch([
+   db.prepare('DELETE FROM pb_document_reads WHERE version_id IN (SELECT id FROM pb_document_versions WHERE document_id=?)').bind(id),
+   db.prepare('DELETE FROM pb_document_versions WHERE document_id=?').bind(id),
+   db.prepare('INSERT INTO pb_change_log(ts,actor,verb,target) SELECT ?,?,?,title FROM pb_documents WHERE id=?').bind(Date.now(),String(identity.name||'Beheerder').slice(0,100),'Document definitief verwijderd',id),
+   db.prepare('DELETE FROM pb_documents WHERE id=?').bind(id)
+  ]);
   return json({ok:true});
  }
  if(!manage)return json({error:'Geen beheerrechten.'},403);
