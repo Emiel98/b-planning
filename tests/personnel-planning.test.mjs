@@ -127,3 +127,11 @@ test('visual hour bars show actual proposed hours and task labels without time s
  assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
  assert.match(out,/7,25 u/);assert.match(out,/0,5 u/);assert.match(out,/0,25 u/);assert.match(out,/pb-plan-bar-main/);assert.doesNotMatch(out,/Voorgestelde tijdvakken/);
 });
+
+test('planning and forecast print controls use the selected period and all calendar days',()=>{
+ assert.match(block,/id="pb-personnel-print"/);assert.match(block,/id="pb-forecast-print"/);
+ assert.match(block,/pbPersonnelForecastPrintBody\(plans\)/);
+ const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>d==='2026-12-01'?0:3;
+ const plans=c.pbForecastCalendarPlans('2026-12-01',7),out=c.pbPersonnelForecastPrintBody(plans);
+ assert.match(out,/2026-12-07/);assert.match(out,/Vrij: 6/);assert.equal((out.match(/<tr>/g)||[]).length,8);
+});
