@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-import {appHtml} from './app-html.mjs';import {buildTestState} from '../staging-fixtures.js';import {pbReportCore} from '../worker.js';
+import {appHtml} from './app-html.mjs';import {buildTestState} from './fixtures.mjs';import {pbReportCore} from '../worker.js';
 const html=appHtml(readFileSync(new URL('../worker.js',import.meta.url),'utf8'));
 const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 function dashboard(rows){const state=buildTestState(new Date('2026-11-26T12:00Z'));const ctx={state,...pbReportCore,pbEmployedOn:(p,d)=>p.active&&(!p.startDate||d>=p.startDate),isAbsence:t=>['Ziek','Verlof','Overig afwezig'].includes(t),isOvertime:t=>t==='Overwerk'};return vm.runInNewContext(slice('function groupEmployees(rows){','function employeeTotals(')+slice('function employeeTotals(e){','function flatEmployees(')+slice('function pbControlCheck(','function controlRows(')+slice('function calcRows(','function shiftProgress(')+';calcRows('+JSON.stringify(rows)+',"2026-11-01",0)',ctx);}
