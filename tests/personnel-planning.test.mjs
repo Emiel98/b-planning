@@ -279,3 +279,12 @@ test('optimization previews existing work without modifying original registratio
  const before=JSON.stringify(groups),result=c.pbPersonnelOptimization('2026-12-01',groups);
  assert.equal(JSON.stringify(groups),before);assert.ok(result.changes.some(r=>r.name==='A'&&r.after.some(t=>t.task==='Y')));assert.ok(!result.changes.some(r=>r.name==='B'&&r.after.some(t=>t.task==='Y')));
 });
+
+test('personnel date control uses three selectable segments and one calendar',()=>{assert.ok(block.includes('id="pb-personnel-day"'));assert.ok(block.includes('id="pb-personnel-month"'));assert.ok(block.includes('id="pb-personnel-year"'));assert.ok(!block.includes('pb-personnel-text-date'));assert.ok(block.includes("el.addEventListener('input'"));assert.ok(block.includes('commitParts()'));});
+
+test('optimization application preserves attendance and rejects stale registrations',()=>{
+ const c=fixture(),groups=[{name:'A',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]},{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}],changes=[{name:'A',before:[{task:'X',hours:8}],after:[{task:'Y',hours:7},{task:'Pauze',hours:1}]}];
+ const next=c.pbPersonnelOptimizationApply(groups,changes);assert.equal(next[0].attendance,8);assert.equal(next[0].tasks[0].task,'Y');assert.equal(groups[0].tasks[0].task,'X');assert.equal(next[1],groups[1]);
+ assert.equal(c.pbPersonnelOptimizationApply([{...groups[0],tasks:[{task:'X',hours:7}]}],changes),null);
+ assert.equal(c.pbPersonnelOptimizationApply(groups,[{...changes[0],after:[{task:'Y',hours:9}]}]),null);
+});
