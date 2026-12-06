@@ -25,7 +25,7 @@ test('Supervisor-dashboard groups forecast and action centre, without detailed s
 });
 
 test('Supervisor forecast uses the six scheduled days of one cycle, including past days and midnight shift identity',()=>{
- const ctx=vm.createContext({today:()=> '2026-12-05',names:['Ochtend','Middag','Nacht','Vrij'],esc:String,pbForecastColor:()=> '#23915b'});
+ const ctx=vm.createContext({today:()=> '2026-12-05',names:['Ochtend','Middag','Nacht','Vrij'],esc:String,pbForecastColor:()=> '#23915b',pbPersonnelHourPlans:()=>({rows:[],warnings:[]})});
  vm.runInContext(slice('function scheduled(d){','function shiftDate()')+slice('function addDays(d,n){','\n')+slice('function pbCycleStart(date){','\n')+
  'function pbPersonnelPlan(date){return {date,k:scheduled(date),people:Array(5).fill({}),required:2,status:"Voldoende"};}'+slice('function pbSupervisorCycleKey(next){','async function renderSupervisorCentre(){'),ctx);
  const cycle=vm.runInContext("pbSupervisorCycle('2026-12-04',{active:true,date:'2026-12-04',shift:2})",ctx);

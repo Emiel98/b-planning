@@ -45,18 +45,18 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
 });
 
 test('forecast keeps the six-shift cycle and pages calendar ranges by seven days',()=>{
- const c=fixture();const controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[]};
+ const c=fixture();const controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})};
  Object.assign(c,{app,today:()=> '2026-12-01',names:['Ochtend','Middag','Nacht','Vrij'],fmt:d=>d,esc:v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),pagehead:t=>'<h1>'+t+'</h1>',footer:()=>'',document:{getElementById:id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);}}});
  Object.assign(c,{pbShiftCountdown:()=>({active:true,date:'2026-12-01',shift:0}),pbCycleStart:()=> '2026-11-30',pDate:d=>d});
  vm.runInContext(html.slice(html.indexOf('function pbSupervisorCycleKey(next){'),html.indexOf('async function renderSupervisorCentre(){')),c);
- c.renderPersonnelForecast();
+ vm.runInContext("pbForecastSnapshot={generatedAt:0,generatedBy:'Test',data:{...pbSupervisorCycle('2026-12-01',null),period:'cycle',horizon:6}};pbRenderStoredForecast();",c);
  assert.match(app.innerHTML,/Huidige cyclus · 2026-11-30 t\/m 2026-12-09/);
  assert.equal((app.innerHTML.match(/class="pb-cycle-column(?: pb-cycle-current)?"/g)||[]).length,6);
  assert.equal((app.innerHTML.match(/<details class="pb-fc-day/g)||[]).length,6);
  assert.match(app.innerHTML,/aria-current="true"[^>]*aria-label="2026-12-01/);
  assert.match(app.innerHTML,/aria-label="2026-11-30/);
  assert.match(app.innerHTML,/id="pb-forecast-start"[^>]*disabled/);
- controls.get('pb-forecast-horizon').onchange({target:{value:'30'}});
+ vm.runInContext("pbForecastSnapshot={generatedAt:0,generatedBy:'Test',data:{start:'2026-12-01',end:'2026-12-30',period:'range',horizon:30,plans:pbForecastCalendarPlans('2026-12-01',30)}};pbRenderStoredForecast();",c);
  assert.match(app.innerHTML,/class="pb-fc-kpis"/);
  assert.match(app.innerHTML,/Verwachte bezetting/);
  assert.equal((app.innerHTML.match(/class="pb-cycle-column(?: pb-cycle-current)?"/g)||[]).length,7);
@@ -69,11 +69,11 @@ test('forecast keeps the six-shift cycle and pages calendar ranges by seven days
 });
 
 test('seven calendar days include four rest days without counting them as staffing shortages',()=>{
- const c=fixture(),controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[]};
+ const c=fixture(),controls=new Map(),app={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>({insertAdjacentHTML(){}})};
  Object.assign(c,{app,today:()=> '2026-12-04',names:['Ochtend','Middag','Nacht','Vrij'],fmt:d=>d,esc:String,pagehead:()=>'',footer:()=>'',document:{getElementById:id=>{if(!controls.has(id))controls.set(id,{});return controls.get(id);}},pbShiftCountdown:()=>null,pbCycleStart:()=> '2026-12-01',pDate:d=>d,scheduled:d=>['2026-12-04','2026-12-05','2026-12-10'].includes(d)?0:3});
  vm.runInContext(html.slice(html.indexOf('function pbSupervisorCycleKey(next){'),html.indexOf('async function renderSupervisorCentre(){')),c);
  vm.runInContext("pbForecastPeriod='range';pbPersonnelHorizon=7;",c);
- c.renderPersonnelForecast();
+ vm.runInContext("pbForecastSnapshot={generatedAt:0,generatedBy:'Test',data:{start:'2026-12-04',end:'2026-12-10',period:'range',horizon:7,plans:pbForecastCalendarPlans('2026-12-04',7)}};pbRenderStoredForecast();",c);
  const plans=c.pbForecastCalendarPlans('2026-12-04',7);
  assert.equal(plans.length,7);
  assert.equal(plans.filter(p=>p.free).length,4);
@@ -86,13 +86,13 @@ test('seven calendar days include four rest days without counting them as staffi
  assert.match(app.innerHTML,/id="pb-fc-next"[^>]*disabled/);
  assert.match(app.innerHTML,/2026-12-10/);
  assert.doesNotMatch(app.innerHTML,/undefined|NaN/);
- controls.get('pb-forecast-horizon').onchange({target:{value:'14'}});
+ vm.runInContext("pbForecastSnapshot={generatedAt:0,generatedBy:'Test',data:{start:'2026-12-04',end:'2026-12-17',period:'range',horizon:14,plans:pbForecastCalendarPlans('2026-12-04',14)}};pbRenderStoredForecast();",c);
  controls.get('pb-fc-next').onclick();
  assert.match(app.innerHTML,/Dag 8–14 van 14/);
  assert.equal(c.pbForecastCalendarPlans('2026-12-29',7)[6].date,'2027-01-04');
  assert.equal(c.pbForecastCalendarPlans('2028-02-27',4)[2].date,'2028-02-29');
  vm.runInContext("pbForecastFilter='Krap';",c);
- c.renderPersonnelForecast();
+ c.pbRenderStoredForecast();
  assert.match(app.innerHTML,/3 van 14 kalenderdagen/);
 });
 
@@ -101,11 +101,11 @@ test('one main task plus configured pause and cleaning, including prefilled zero
  const p=c.pbPersonnelPlan('2026-12-01',[{name:'B',attendance:'',absenceType:'geen',tasks:[{task:'X',hours:''}]}]);
  assert.equal(p.existing.length,0);
  const plan=c.pbPersonnelHourPlans(p);assert.equal(plan.rows.length,2);
- for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks[0].hours,7.25);assert.equal(row.tasks[1].hours,.5);assert.equal(row.tasks[2].hours,.25);}
+ for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks.filter(t=>!['Pauze','Schoonmaak'].includes(t.task)).reduce((n,t)=>n+t.hours,0),7.25);assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.25);}
  assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
 });
 test('default shared hours and qualification checks',()=>{
- const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Pauze','Schoonmaak'];
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y'];
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
  for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
  assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
@@ -116,9 +116,11 @@ test('preserves actual recorded hours and excludes fully absent staff',()=>{
  assert.equal(c.pbPersonnelHourPlans(p).rows.length,0);
 });
 
-test('general cleaning and breaks are excluded from qualification configuration',()=>{
- assert.ok(html.includes('processTasks().filter(t=>t&&!pbPersonnelShared(t))'));
- assert.doesNotMatch(block,/niet gekwalificeerd voor Schoonmaak/);
+test('optional cleaning qualification is enforced and breaks remain available',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y','Schoonmaak'];
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.ok(!row.tasks.some(t=>t.task==='Schoonmaak'));}
+ assert.ok(plan.warnings.some(w=>w.includes('niet gekwalificeerd voor Schoonmaak')));
 });
 
 test('visual hour bars show actual proposed hours and task labels without time slots',()=>{
@@ -170,4 +172,54 @@ test('activity cards show missing and excess hours without inventing activities'
  const out=c.pbPersonnelHoursTable(p,{rows:[],warnings:[]});
  assert.match(out,/Nog niet geregistreerd: 5 u/);assert.match(out,/flex:5 1 0%;background:#a6afae/);
  assert.match(out,/Boven dienstduur: 1 u/);assert.match(out,/Handmatige controle/);assert.match(out,/Begeleiding/);
+});
+
+
+test('confirmed partial attendance contributes only within its actual shift window',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'08:00',availabilityEnd:'12:00',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='A');
+ assert.equal(row.partialReady,true);assert.equal(row.reviewOnly,true);
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),4);
+ assert.ok(row.windows.every(w=>w.start>=200&&w.end<=600));
+ assert.ok(row.windows.every((w,i)=>!i||row.windows[i-1].end<=w.start));
+ assert.equal(row.tasks.find(t=>t.task==='Y').hours,3);
+ assert.ok(plan.warnings.some(w=>w.includes('Y: 8 uur minimale bezetting niet aantoonbaar')));
+ assert.ok(plan.warnings.some(w=>w.includes('Y: met gedeeltelijke voorstellen resteert 5 uur tekort')));
+});
+test('partial availability without a valid window or mandatory shared work remains review only',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ for(const window of [{},{availabilityStart:'05:00',availabilityEnd:'09:00'},{availabilityStart:'08:00',availabilityEnd:'09:00'},{availabilityStart:'08:99',availabilityEnd:'12:00'}]){
+  const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',tasks:[],...window}]);
+  const plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='A');
+  assert.equal(row.reviewOnly,true);assert.notEqual(row.partialReady,true);
+ }
+ c.pqTasks=()=>['X','Y','Schoonmaak'];
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'08:00',availabilityEnd:'12:00',tasks:[]}]);
+ assert.notEqual(c.pbPersonnelHourPlans(p).rows.find(r=>r.name==='A').partialReady,true);
+});
+test('partial night attendance crosses midnight without spilling outside the night shift',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',night:1},{task:'Y',night:1}]});c.scheduled=()=>2;
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'23:00',availabilityEnd:'03:00',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const row=c.pbPersonnelHourPlans(p).rows.find(r=>r.name==='A');
+ assert.equal(row.partialReady,true);assert.ok(row.windows.every(w=>w.start>=100&&w.end<=500));
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),4);
+});
+test('trainee process intervals are contained in independent mentor intervals and never counted as independent staffing',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1}],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'B',task:'X',level:'In opleiding'}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:8,absenceType:'geen',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const plan=c.pbPersonnelHourPlans(p),mentor=plan.rows.find(r=>r.name==='A'),trainee=plan.rows.find(r=>r.name==='B');
+ assert.equal(trainee.mentor,'A');assert.equal(trainee.reviewOnly,true);
+ assert.ok(trainee.windows.some(w=>w.mentor==='A'));
+ for(const w of trainee.windows.filter(w=>w.mentor))assert.ok(mentor.windows.some(m=>m.task===w.task&&m.start<=w.start&&m.end>=w.end));
+ assert.ok(trainee.windows.every((w,i)=>!i||trainee.windows[i-1].end<=w.start));
+ assert.ok(trainee.tasks.some(t=>t.task==='Pauze'));assert.ok(trainee.tasks.some(t=>t.task==='Schoonmaak'));
+ assert.ok(plan.warnings.some(w=>w.includes('X: 1 uur minimale bezetting niet aantoonbaar')));
+});
+test('review-only adoption requires explicit confirmation and rejects stale proposals',()=>{
+ assert.ok(block.includes("d.querySelector('#pb-personnel-supervised')?.checked?supervised:[]"));
+ assert.ok(block.includes("d.querySelector('#pb-personnel-partial')?.checked?partialReady:[]"));
+ assert.ok(block.includes("JSON.stringify({p:current,hourPlan:pbPersonnelHourPlans(current)})!==signature"));
+ assert.ok(block.includes("a.reviewOnly&&!selected.includes(a)"));
+ assert.ok(block.includes("e.availabilityStart===a.availabilityStart&&e.availabilityEnd===a.availabilityEnd"));
 });

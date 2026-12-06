@@ -73,3 +73,16 @@ test('Effectieve rechten respecteren toekenning, intrekking en hoofdbeheerder', 
  exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);
  grants=[];exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);
 });
+
+test('Nieuwe planningsrechten zijn afzonderlijk geregistreerd',()=>{
+ for(const key of ['planning.intelligent','planning.prognose','planning.toepassen','planning.procesuren']) assert.ok(source.includes(key),key);
+ assert.ok(source.includes("demand:'planning.procesuren'"));
+});
+test('Persoonlijke uitzonderingen blijven werken voor gewone rechten',async()=>{
+ const a=source.indexOf('async function pbCurrentRights('),b=source.indexOf('function pbRightForKey(',a);
+ const permission='planning.prognose';let grants=[],exceptions=[];
+ const db={prepare(sql){return {bind(){return this},async all(){return {results:sql.includes('pb_right_exceptions')?exceptions:grants}}}}};
+ const noop=async()=>{};
+ const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:[[permission,'Prognose']],pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
+ for(const role of ['supervisor','second','operator']){const user={userId:role,staffRole:role};grants=[];exceptions=[];assert.equal((await current(db,user)).has(permission),false);exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);grants=[{permission}];exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);}
+});

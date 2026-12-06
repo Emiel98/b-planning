@@ -13,11 +13,21 @@ test('Worker en ingesloten webapp bevatten geldige JavaScript-syntaxis', () => {
  new vm.Script(source.replace(/^import .*;\n/gm, '').replace('export default {', 'const worker = {').replace(/^export \{.*\};$/gm,''), { filename: 'worker.js' });
  new vm.Script(embedded, { filename: 'webapp.js' });
 });
-test('Bestaande D1-binding en dagelijkse cron blijven intact', () => {
- assert.equal(config.d1_databases[0].binding, 'DB');
- assert.equal(config.d1_databases[0].database_id, 'e1eca765-a74e-4e3e-927e-587880cae2a7');
- assert.ok(config.triggers.crons.includes('0 2 * * *'));
- assert.equal(config.main,'worker.js');assert.equal(config.vars?.STAGING_MODE,undefined);assert.equal(config.r2_buckets[0].bucket_name,'ploeg-b-backups');assert.ok(config.triggers.crons.includes('*/5 * * * *'));
+test('Omgevingsspecifieke D1, R2 en cronconfiguratie blijven gescheiden', () => {
+ const staging=config.name==='ploeg-b-planning-test';
+ assert.ok(staging||config.name==='ploeg-b-planning');
+ if(process.env.GITHUB_EVENT_NAME==='push'){
+  if(process.env.GITHUB_REF==='refs/heads/main')assert.equal(staging,false);
+  if(process.env.GITHUB_REF==='refs/heads/staging')assert.equal(staging,true);
+  if(process.env.GITHUB_REF?.startsWith('refs/heads/integration/production-candidate-'))assert.equal(staging,false);
+ }
+ assert.equal(config.d1_databases.length,1);
+ assert.equal(config.d1_databases[0].binding,'DB');
+ assert.equal(config.d1_databases[0].database_id,staging?'e7c1ea96-dd27-496d-998b-49c35bb603b4':'e1eca765-a74e-4e3e-927e-587880cae2a7');
+ assert.equal(config.main,staging?'staging-worker.js':'worker.js');
+ assert.equal(config.vars?.STAGING_MODE,staging?'isolated':undefined);
+ assert.deepEqual(config.r2_buckets,staging?[{binding:'STAGING_BACKUPS',bucket_name:'ploeg-b-backups-test'},{binding:'STAGING_DOCUMENTS',bucket_name:'ploeg-b-documents-test'}]:[{binding:'BACKUPS',bucket_name:'ploeg-b-backups'},{binding:'DOCUMENTS',bucket_name:'ploeg-b-documents'}]);
+ assert.deepEqual(config.triggers.crons,staging?['*/5 * * * *']:['0 2 * * *','*/5 * * * *']);
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
  for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));
