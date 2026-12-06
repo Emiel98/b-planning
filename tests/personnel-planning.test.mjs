@@ -241,3 +241,17 @@ test('repeated process windows produce one color segment',()=>{
  assert.match(out,/Mengtanks · Begeleider: B/);
  assert.equal(row.windows.length,4);
 });
+
+test('unused process hours are filled with qualified work and cleaning without breaking strict limits',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}],minimum:[{task:'X',morning:1,planMode:'max',planHours:2},{task:'Y',morning:1,planMode:'fixed',planHours:2}]});
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='B');
+ assert.equal(row.tasks.find(t=>t.task==='X').hours,2);
+ assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,5.5);
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);
+ assert.ok(!row.tasks.some(t=>t.task==='Y'));
+ assert.equal(row.unassigned,0);
+ c.state.minimum[0].planMode='flex';
+ const flex=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')).rows.find(r=>r.name==='B');
+ assert.equal(flex.tasks.find(t=>t.task==='X').hours,6.5);
+ assert.equal(flex.tasks.reduce((n,t)=>n+t.hours,0),8);
+});
