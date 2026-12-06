@@ -269,3 +269,13 @@ test('registered multi-activity hours are recognized without asserting continuou
  assert.ok(plan.warnings.some(w=>w.includes('X: 3 gekwalificeerde medewerker(s), 21 geregistreerde uren')));
  assert.ok(!plan.warnings.some(w=>w.startsWith('X: 8 uur')));
 });
+
+test('easy personnel date entry accepts Dutch dates and rejects impossible dates',()=>{
+ const c=fixture();assert.equal(c.pbPersonnelDateParse('06-12-2026'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('06/12/2026'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('2026-12-06'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('31-02-2026'),null);
+});
+test('optimization previews existing work without modifying original registrations',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ const groups=['A','B'].map(name=>({name,attendance:8,absenceType:'geen',tasks:[{task:'X',hours:7},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5}]}));
+ const before=JSON.stringify(groups),result=c.pbPersonnelOptimization('2026-12-01',groups);
+ assert.equal(JSON.stringify(groups),before);assert.ok(result.changes.some(r=>r.name==='A'&&r.after.some(t=>t.task==='Y')));assert.ok(!result.changes.some(r=>r.name==='B'&&r.after.some(t=>t.task==='Y')));
+});
