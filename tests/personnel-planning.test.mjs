@@ -223,3 +223,21 @@ test('review-only adoption requires explicit confirmation and rejects stale prop
  assert.ok(block.includes("a.reviewOnly&&!selected.includes(a)"));
  assert.ok(block.includes("e.availabilityStart===a.availabilityStart&&e.availabilityEnd===a.availabilityEnd"));
 });
+
+test('intelligent process rules are independent from daily defaults',()=>{
+ const c=fixture({taskDefaults:[{task:'X',hours:2}],minimum:[{task:'X',morning:1,planMode:'fixed',planHours:4}]});
+ const d=new Map([['X',2]]);
+ assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);
+ for(const mode of ['flex','max']){c.state.minimum[0].planMode=mode;assert.equal(c.pbPersonnelProcessRule('X',d).mode,mode);assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);}
+ c.state.minimum[0].planMode='full';assert.equal(c.pbPersonnelProcessRule('X',d).hours,Infinity);
+ delete c.state.minimum[0].planMode;assert.equal(c.pbPersonnelProcessRule('X',d).hours,200);
+});
+test('repeated process windows produce one color segment',()=>{
+ const c=fixture();c.esc=String;
+ const row={name:'A',tasks:[{task:'Mengtanks',hours:2},{task:'Pauze',hours:.5},{task:'Mengtanks',hours:4.5},{task:'Schoonmaak',hours:1}],windows:[{task:'Mengtanks',start:0,end:200},{task:'Pauze',start:200,end:250},{task:'Mengtanks',start:250,end:700,mentor:'B'},{task:'Schoonmaak',start:700,end:800}]};
+ const out=c.pbPersonnelHoursBars({duration:8,existing:[]},{rows:[row]});
+ assert.equal((out.match(/title="Mengtanks · /g)||[]).length,1);
+ assert.match(out,/title="Mengtanks · 6,5 u" style="flex:6.5 1 0%/);
+ assert.match(out,/Mengtanks · Begeleider: B/);
+ assert.equal(row.windows.length,4);
+});
