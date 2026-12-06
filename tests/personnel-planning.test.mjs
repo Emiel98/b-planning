@@ -279,3 +279,5 @@ test('optimization previews existing work without modifying original registratio
  const before=JSON.stringify(groups),result=c.pbPersonnelOptimization('2026-12-01',groups);
  assert.equal(JSON.stringify(groups),before);assert.ok(result.changes.some(r=>r.name==='A'&&r.after.some(t=>t.task==='Y')));assert.ok(!result.changes.some(r=>r.name==='B'&&r.after.some(t=>t.task==='Y')));
 });
+
+test('personnel date control uses three selectable segments and one calendar',()=>{assert.ok(block.includes('id="pb-personnel-day"'));assert.ok(block.includes('id="pb-personnel-month"'));assert.ok(block.includes('id="pb-personnel-year"'));assert.ok(!block.includes('pb-personnel-text-date'));assert.ok(block.includes("el.addEventListener('input'"));assert.ok(block.includes('commitParts()'));});
