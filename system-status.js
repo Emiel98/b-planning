@@ -109,14 +109,22 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  return {busy:false};
  }finally{await env.DB.prepare("DELETE FROM pb_system_leases WHERE name='checks' AND until_ms=?").bind(leaseUntil).run();}
 }
+export function currentSystemIssues(checks,now){
+ const fresh=checks.filter(c=>Object.hasOwn(labels,c.component)&&Number.isFinite(Number(c.checked_at))&&Number(c.checked_at)>0&&Number(c.checked_at)<=now&&now-Number(c.checked_at)<=900000);
+ const failed=fresh.filter(c=>c.status==='error').length;
+ const uncertain=Object.keys(labels).filter(k=>!fresh.some(c=>c.component===k&&['ok','error','simulation'].includes(c.status))).length;
+ return {failed:fresh.length?failed:null,uncertain};
+}
 export async function systemStatus(env){
  await systemSchema(env.DB);
  const checks=(await env.DB.prepare('SELECT * FROM pb_system_checks ORDER BY component').all()).results;
  const errors=(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
  const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE \'v2-%\' GROUP BY component').bind(Date.now()-86400000).all()).results;
- return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt:Date.now(),checks,errors,availability};
+ const generatedAt=Date.now();
+ const counts=await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN resolved_at IS NULL AND source<>'monitor' AND last_seen>=? THEN 1 ELSE 0 END) AS recent FROM pb_system_errors").bind(generatedAt-86400000).first();
+ return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt,checks,errors,availability,issueSummary:{...currentSystemIssues(checks,generatedAt),historicalEvents:Number(counts?.total||0),recentUnreviewed:Number(counts?.recent||0)}};
 }
-export function renderSystemStatus(data){
+export function renderSystemStatus(data,{canReview=false}={}){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet gecontroleerd';
  const stale=c=>data.generatedAt-c.checked_at>15*60000;
@@ -128,6 +136,6 @@ export function renderSystemStatus(data){
  <div class="pb-status-grid" style="margin-top:20px">${checks.map(c=>`<article class="pb-status-card"><h2>${esc(labels[c.component])}</h2><span class="pb-status-pill ${esc(c.status)}">${esc(c.checked_at&&stale(c)?'Verouderde meting':states[c.status])}</span><p>${esc(c.detail)}</p><small>${esc(date(c.checked_at))}${c.duration_ms!=null?' · '+esc(c.duration_ms)+' ms':''}</small></article>`).join('')}</div>
  <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde publieke HTTP-steekproeven sinds de correctie van de meetmethode (maximaal 24 uur), geen continue uptimegarantie. Oude metingen blijven bewaard volgens de bestaande bewaartermijn, maar tellen niet mee omdat de monitor zelf foutieve uitval kon registreren. Interne controles tellen niet mee.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>
  <section class="pb-status-list"><h2>Openstaande technische problemen</h2>${issues.length?'<ul>'+issues.map(c=>'<li>'+esc(labels[c.component])+': '+esc(c.checked_at&&stale(c)?'Controle verouderd':c.detail)+'</li>').join('')+'</ul>':'<p>Geen afwijkingen in de beschikbare controles.</p>'}</section>
- <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
+ <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen${data.issueSummary?' · '+esc(data.issueSummary.historicalEvents)+' totaal':''}. Historische gebeurtenissen zijn geen bewijs van een actuele storing. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+' · <strong>'+esc(e.resolved_at?'Beoordeeld':e.source==='monitor'?'Monitorhistorie · niet beoordeeld':data.generatedAt-Number(e.last_seen)<86400000?'Recente melding · niet beoordeeld':'Historisch · niet beoordeeld')+'</strong>'+(canReview&&!e.resolved_at?'<form method="POST" action="/system-status/review" style="display:inline-block;margin-left:8px"><input type="hidden" name="id" value="'+esc(e.id)+'"><button class="btn secondary small" type="submit">Markeren als beoordeeld</button></form>':'')+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
  <p><a href="https://github.com/emiellotharverhagen-cpu/b-planning/actions" target="_blank" rel="noopener">GitHub Actions openen</a> · <a href="/backups">Herstelpunten bekijken</a></p>`;
 }
