@@ -223,3 +223,68 @@ test('review-only adoption requires explicit confirmation and rejects stale prop
  assert.ok(block.includes("a.reviewOnly&&!selected.includes(a)"));
  assert.ok(block.includes("e.availabilityStart===a.availabilityStart&&e.availabilityEnd===a.availabilityEnd"));
 });
+
+test('intelligent process rules are independent from daily defaults',()=>{
+ const c=fixture({taskDefaults:[{task:'X',hours:2}],minimum:[{task:'X',morning:1,planMode:'fixed',planHours:4}]});
+ const d=new Map([['X',2]]);
+ assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);
+ for(const mode of ['flex','max']){c.state.minimum[0].planMode=mode;assert.equal(c.pbPersonnelProcessRule('X',d).mode,mode);assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);}
+ c.state.minimum[0].planMode='full';assert.equal(c.pbPersonnelProcessRule('X',d).hours,Infinity);
+ delete c.state.minimum[0].planMode;assert.equal(c.pbPersonnelProcessRule('X',d).hours,200);
+});
+test('repeated process windows produce one color segment',()=>{
+ const c=fixture();c.esc=String;
+ const row={name:'A',tasks:[{task:'Mengtanks',hours:2},{task:'Pauze',hours:.5},{task:'Mengtanks',hours:4.5},{task:'Schoonmaak',hours:1}],windows:[{task:'Mengtanks',start:0,end:200},{task:'Pauze',start:200,end:250},{task:'Mengtanks',start:250,end:700,mentor:'B'},{task:'Schoonmaak',start:700,end:800}]};
+ const out=c.pbPersonnelHoursBars({duration:8,existing:[]},{rows:[row]});
+ assert.equal((out.match(/title="Mengtanks · /g)||[]).length,1);
+ assert.match(out,/title="Mengtanks · 6,5 u" style="flex:6.5 1 0%/);
+ assert.match(out,/Mengtanks · Begeleider: B/);
+ assert.equal(row.windows.length,4);
+});
+
+test('unused process hours are filled with qualified work and cleaning without breaking strict limits',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}],minimum:[{task:'X',morning:1,planMode:'max',planHours:2},{task:'Y',morning:1,planMode:'fixed',planHours:2}]});
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='B');
+ assert.equal(row.tasks.find(t=>t.task==='X').hours,2);
+ assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,5.5);
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);
+ assert.ok(!row.tasks.some(t=>t.task==='Y'));
+ assert.equal(row.unassigned,0);
+ c.state.minimum[0].planMode='flex';
+ const flex=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')).rows.find(r=>r.name==='B');
+ assert.equal(flex.tasks.find(t=>t.task==='X').hours,6.5);
+ assert.equal(flex.tasks.reduce((n,t)=>n+t.hours,0),8);
+});
+
+test('registered multi-activity hours are recognized without asserting continuous coverage',()=>{
+ const people=['Alpha','Bravo','Charlie','Delta','Echo'].map((name,i)=>({name,id:String(i),active:true,role:'X'}));
+ const c=fixture({people,tasks:['X','Y','Leiding','Pauze','Schoonmaak'],qualifications:people.map((p,i)=>({name:p.name,task:[1,3].includes(i)?'Y':'X',level:'Zelfstandig'})),minimum:['X','Y','Leiding'].map(task=>({task,morning:1}))});
+ const groups=people.map((p,i)=>({name:p.name,attendance:8,absenceType:'geen',tasks:[{task:[1,3].includes(i)?'Y':'X',hours:i===1?4:7},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5},...(i===1?[{task:'testje',hours:3}]:[])]}));
+ const p=c.pbPersonnelPlan('2026-12-01',groups),plan=c.pbPersonnelHourPlans(p);
+ assert.deepEqual(Array.from(p.shortages,x=>x.task),['Leiding']);
+ assert.equal(p.registered.find(x=>x.task==='X').hours,21);
+ assert.equal(p.registered.find(x=>x.task==='Y').hours,11);
+ assert.equal(p.registered.find(x=>x.task==='X').count,3);
+ assert.equal(p.existing.length,5);assert.equal(plan.rows.length,0);
+ assert.ok(plan.warnings.some(w=>w.includes('X: 3 gekwalificeerde medewerker(s), 21 geregistreerde uren')));
+ assert.ok(!plan.warnings.some(w=>w.startsWith('X: 8 uur')));
+});
+
+test('easy personnel date entry accepts Dutch dates and rejects impossible dates',()=>{
+ const c=fixture();assert.equal(c.pbPersonnelDateParse('06-12-2026'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('06/12/2026'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('2026-12-06'),'2026-12-06');assert.equal(c.pbPersonnelDateParse('31-02-2026'),null);
+});
+test('optimization previews existing work without modifying original registrations',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ const groups=['A','B'].map(name=>({name,attendance:8,absenceType:'geen',tasks:[{task:'X',hours:7},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5}]}));
+ const before=JSON.stringify(groups),result=c.pbPersonnelOptimization('2026-12-01',groups);
+ assert.equal(JSON.stringify(groups),before);assert.ok(result.changes.some(r=>r.name==='A'&&r.after.some(t=>t.task==='Y')));assert.ok(!result.changes.some(r=>r.name==='B'&&r.after.some(t=>t.task==='Y')));
+});
+
+test('personnel date control uses three selectable segments and one calendar',()=>{assert.ok(block.includes('id="pb-personnel-day"'));assert.ok(block.includes('id="pb-personnel-month"'));assert.ok(block.includes('id="pb-personnel-year"'));assert.ok(!block.includes('pb-personnel-text-date'));assert.ok(block.includes("el.addEventListener('input'"));assert.ok(block.includes('commitParts()'));});
+
+test('optimization application preserves attendance and rejects stale registrations',()=>{
+ const c=fixture(),groups=[{name:'A',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]},{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:8}]}],changes=[{name:'A',before:[{task:'X',hours:8}],after:[{task:'Y',hours:7},{task:'Pauze',hours:1}]}];
+ const next=c.pbPersonnelOptimizationApply(groups,changes);assert.equal(next[0].attendance,8);assert.equal(next[0].tasks[0].task,'Y');assert.equal(groups[0].tasks[0].task,'X');assert.equal(next[1],groups[1]);
+ assert.equal(c.pbPersonnelOptimizationApply([{...groups[0],tasks:[{task:'X',hours:7}]}],changes),null);
+ assert.equal(c.pbPersonnelOptimizationApply(groups,[{...changes[0],after:[{task:'Y',hours:9}]}]),null);
+});
