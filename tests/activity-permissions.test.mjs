@@ -82,7 +82,7 @@ test('API validation rejects duplicate staffing and qualification identities, in
 test('cleaning up legacy duplicate records requires every affected planning right',()=>{
  const norm={task:'X',morning:1,morningDesired:2,priority:3};
  const qual={name:'A',task:'X',level:'Zelfstandig',preferred:false};
- const minRights=['operators.gewenst','operators.minimum','operators.prioriteit'];
+ const minRights=['operators.gewenst','operators.minimum','operators.prioriteit','planning.intelligente_procesuren'];
  const qualRights=['werkzaamheden.kwalificaties','werkzaamheden.voorkeuren'];
  for(const [key,a,b,expected] of [
   ['minimum',[{...norm,morning:99},norm],[norm],minRights],
@@ -99,3 +99,5 @@ test('removing actual qualifications or staffing norms cannot be disguised as an
  assert.deepEqual(Array.from(changed('qualifications',[qual],[{...qual,preferred:false}])),['werkzaamheden.voorkeuren']);
  assert.deepEqual(Array.from(changed('minimum',[norm],[{...norm,priority:2}])),['operators.prioriteit']);
 });
+
+test('intelligent process hours have independent rights and validated values',()=>{const base={task:'X',morning:1};const configured={...base,planMode:'fixed',planHours:4};assert.deepEqual(Array.from(changed('minimum',[base],[configured])),['planning.intelligente_procesuren']);assert.equal(validatePlanning('minimum',[configured]),true);assert.equal(validatePlanning('minimum',[{...configured,planHours:25}]),false);assert.equal(validatePlanning('minimum',[{...configured,planMode:'full'}]),false);assert.equal(validatePlanning('minimum',[{...base,planMode:'full'}]),true);});
