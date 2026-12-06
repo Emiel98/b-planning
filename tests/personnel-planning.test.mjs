@@ -255,3 +255,17 @@ test('unused process hours are filled with qualified work and cleaning without b
  assert.equal(flex.tasks.find(t=>t.task==='X').hours,6.5);
  assert.equal(flex.tasks.reduce((n,t)=>n+t.hours,0),8);
 });
+
+test('registered multi-activity hours are recognized without asserting continuous coverage',()=>{
+ const people=['Alpha','Bravo','Charlie','Delta','Echo'].map((name,i)=>({name,id:String(i),active:true,role:'X'}));
+ const c=fixture({people,tasks:['X','Y','Leiding','Pauze','Schoonmaak'],qualifications:people.map((p,i)=>({name:p.name,task:[1,3].includes(i)?'Y':'X',level:'Zelfstandig'})),minimum:['X','Y','Leiding'].map(task=>({task,morning:1}))});
+ const groups=people.map((p,i)=>({name:p.name,attendance:8,absenceType:'geen',tasks:[{task:[1,3].includes(i)?'Y':'X',hours:i===1?4:7},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5},...(i===1?[{task:'testje',hours:3}]:[])]}));
+ const p=c.pbPersonnelPlan('2026-12-01',groups),plan=c.pbPersonnelHourPlans(p);
+ assert.deepEqual(Array.from(p.shortages,x=>x.task),['Leiding']);
+ assert.equal(p.registered.find(x=>x.task==='X').hours,21);
+ assert.equal(p.registered.find(x=>x.task==='Y').hours,11);
+ assert.equal(p.registered.find(x=>x.task==='X').count,3);
+ assert.equal(p.existing.length,5);assert.equal(plan.rows.length,0);
+ assert.ok(plan.warnings.some(w=>w.includes('X: 3 gekwalificeerde medewerker(s), 21 geregistreerde uren')));
+ assert.ok(!plan.warnings.some(w=>w.startsWith('X: 8 uur')));
+});
