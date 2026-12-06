@@ -173,3 +173,53 @@ test('activity cards show missing and excess hours without inventing activities'
  assert.match(out,/Nog niet geregistreerd: 5 u/);assert.match(out,/flex:5 1 0%;background:#a6afae/);
  assert.match(out,/Boven dienstduur: 1 u/);assert.match(out,/Handmatige controle/);assert.match(out,/Begeleiding/);
 });
+
+
+test('confirmed partial attendance contributes only within its actual shift window',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'08:00',availabilityEnd:'12:00',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='A');
+ assert.equal(row.partialReady,true);assert.equal(row.reviewOnly,true);
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),4);
+ assert.ok(row.windows.every(w=>w.start>=200&&w.end<=600));
+ assert.ok(row.windows.every((w,i)=>!i||row.windows[i-1].end<=w.start));
+ assert.equal(row.tasks.find(t=>t.task==='Y').hours,3);
+ assert.ok(plan.warnings.some(w=>w.includes('Y: 8 uur minimale bezetting niet aantoonbaar')));
+ assert.ok(plan.warnings.some(w=>w.includes('Y: met gedeeltelijke voorstellen resteert 5 uur tekort')));
+});
+test('partial availability without a valid window or mandatory shared work remains review only',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});
+ for(const window of [{},{availabilityStart:'05:00',availabilityEnd:'09:00'},{availabilityStart:'08:00',availabilityEnd:'09:00'},{availabilityStart:'08:99',availabilityEnd:'12:00'}]){
+  const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',tasks:[],...window}]);
+  const plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='A');
+  assert.equal(row.reviewOnly,true);assert.notEqual(row.partialReady,true);
+ }
+ c.pqTasks=()=>['X','Y','Schoonmaak'];
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'08:00',availabilityEnd:'12:00',tasks:[]}]);
+ assert.notEqual(c.pbPersonnelHourPlans(p).rows.find(r=>r.name==='A').partialReady,true);
+});
+test('partial night attendance crosses midnight without spilling outside the night shift',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',night:1},{task:'Y',night:1}]});c.scheduled=()=>2;
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'23:00',availabilityEnd:'03:00',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const row=c.pbPersonnelHourPlans(p).rows.find(r=>r.name==='A');
+ assert.equal(row.partialReady,true);assert.ok(row.windows.every(w=>w.start>=100&&w.end<=500));
+ assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),4);
+});
+test('trainee process intervals are contained in independent mentor intervals and never counted as independent staffing',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1}],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'B',task:'X',level:'In opleiding'}]});
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:8,absenceType:'geen',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const plan=c.pbPersonnelHourPlans(p),mentor=plan.rows.find(r=>r.name==='A'),trainee=plan.rows.find(r=>r.name==='B');
+ assert.equal(trainee.mentor,'A');assert.equal(trainee.reviewOnly,true);
+ assert.ok(trainee.windows.some(w=>w.mentor==='A'));
+ for(const w of trainee.windows.filter(w=>w.mentor))assert.ok(mentor.windows.some(m=>m.task===w.task&&m.start<=w.start&&m.end>=w.end));
+ assert.ok(trainee.windows.every((w,i)=>!i||trainee.windows[i-1].end<=w.start));
+ assert.ok(trainee.tasks.some(t=>t.task==='Pauze'));assert.ok(trainee.tasks.some(t=>t.task==='Schoonmaak'));
+ assert.ok(plan.warnings.some(w=>w.includes('X: 1 uur minimale bezetting niet aantoonbaar')));
+});
+test('review-only adoption requires explicit confirmation and rejects stale proposals',()=>{
+ assert.ok(block.includes("d.querySelector('#pb-personnel-supervised')?.checked?supervised:[]"));
+ assert.ok(block.includes("d.querySelector('#pb-personnel-partial')?.checked?partialReady:[]"));
+ assert.ok(block.includes("JSON.stringify({p:current,hourPlan:pbPersonnelHourPlans(current)})!==signature"));
+ assert.ok(block.includes("a.reviewOnly&&!selected.includes(a)"));
+ assert.ok(block.includes("e.availabilityStart===a.availabilityStart&&e.availabilityEnd===a.availabilityEnd"));
+});
