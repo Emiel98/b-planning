@@ -32,6 +32,31 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  let viewer,viewerPin,bravoSession;
  await t.test('Operatoraccount via echte activatiecodepaden',async()=>{const html=await(await req('/accounts/create','POST',admin,form({person_id:'test-operator-0',role:'viewer'}))).text();const code=html.match(/<code[^>]*>(\d{10})<\/code>/)?.[1];assert.ok(code,'Activatiecode uitgegeven');const p=viewerPin=String(randomInt(100000,999999)),r=await req('/activate','POST','',form({code,pin:p,confirm:p}));assert.equal(r.status,303);viewer=cookies(r);assert.ok(viewer.includes('pb_device='));assert.equal((await(await req('/api/bootstrap','GET',viewer)).json()).role,'viewer');});
 
+ await t.test('Blokkerend concept kan uitsluitend door beheerder veilig worden gearchiveerd',async()=>{
+  const db=await mf.getD1Database('DB'),shiftKey=key.slice(8),path='/api/shift-draft-review/'+shiftKey;
+  assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario:'volledig'}))).status,303);
+  const published=await db.prepare('SELECT value,version FROM planner_data WHERE key=?').bind(key).first();
+  const account=await db.prepare("SELECT id FROM user_accounts WHERE person_id='test-operator-0'").first();
+  const draft={base:'0',revision:randomUUID(),note:'Fictief bewaard concept',groups:[]},raw=JSON.stringify(draft);
+  await db.prepare('INSERT INTO pb_shift_drafts(owner,key,value,updated) VALUES(?,?,?,?)').bind(account.id,shiftKey,raw,Date.now()).run();
+  assert.equal((await req(path,'GET',viewer)).status,403);
+  assert.equal((await req(lock,'POST',admin,form({action:'close'}))).status,409);
+  const review=await req(path,'GET',admin);assert.equal(review.status,200,await review.clone().text());const data=await review.json();
+  assert.equal(data.version,String(published.version));assert.equal(data.drafts.length,1);assert.equal(data.drafts[0].draft.note,draft.note);
+  const body={owner:account.id,revision:draft.revision,version:data.version};
+  assert.equal((await req(path,'POST',viewer,body)).status,403);
+  assert.equal((await req(path,'POST',admin,body,null,'https://evil.invalid')).status,403);
+  assert.equal((await req(path,'POST',admin,{...body,revision:randomUUID()})).status,409);
+  assert.equal((await req(path,'POST',admin,{...body,version:'0'})).status,409);
+  assert.equal((await db.prepare('SELECT value FROM pb_shift_drafts WHERE owner=? AND key=?').bind(account.id,shiftKey).first()).value,raw);
+  const archived=await req(path,'POST',admin,body);assert.equal(archived.status,200,await archived.clone().text());
+  assert.equal(await db.prepare('SELECT value FROM pb_shift_drafts WHERE owner=? AND key=?').bind(account.id,shiftKey).first(),null);
+  assert.equal((await db.prepare('SELECT value FROM pb_shift_draft_archive WHERE owner=? AND key=?').bind(account.id,shiftKey).first()).value,raw);
+  assert.deepEqual(await db.prepare('SELECT value,version FROM planner_data WHERE key=?').bind(key).first(),published);
+  assert.equal((await req(path,'POST',admin,body)).status,409);
+  assert.equal((await req(lock,'POST',admin,form({action:'close'}))).status,303);
+  assert.equal((await req(lock,'POST',admin,form({action:'open',reason:'Fictieve conceptcontrole'}))).status,303);
+ });
  await t.test('Documentencentrum: privéupload, rolbeveiliging, versiegebonden bevestiging en archief',async()=>{
   const send=async(audience,id='',cookie=admin,from=origin,filename='test.pdf',payload='%PDF-1.4\nFictief testdocument')=>{const boundary='pb-test-boundary-123',fields={title:'Fictief document',category:'Formulieren',audience,required:'1',...(id?{document:id}:{})};const body=Object.entries(fields).map(([name,value])=>'--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+value+'\r\n').join('')+'--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="'+filename+'"\r\nContent-Type: application/pdf\r\n\r\n'+payload+'\r\n--'+boundary+'--\r\n';return mf.dispatchFetch(origin+'/api/documents/upload',{method:'POST',headers:{Cookie:cookie,Origin:from,'Content-Type':'multipart/form-data; boundary='+boundary},body});};
   const get=async(cookie)=>{const r=await req('/api/documents','GET',cookie);assert.equal(r.status,200,await r.clone().text());return (await r.json()).documents;};
