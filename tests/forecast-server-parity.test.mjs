@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const page=JSON.parse(source.split('\n').find(x=>x.startsWith('const PAGE_TEMPLATE = ')).slice(22).replace(/;$/,''));
-const names=['pbPersonnelDuration','groupEmployees','dataFor','pqTasks','pbEmployedOn','processTasks','pbPersonnelShared','pbMinimumNorm','pbPersonnelMatch','scheduled','addDays','pbCycleStart','num','has','isAbsence','pbPersonnelPlan','pbPersonnelBreak','pbPersonnelShared','pbPersonnelHourPlans','pbForecastCalendarPlans','pbSupervisorCycle'];
+const names=['pbPersonnelDuration','groupEmployees','dataFor','pqTasks','pbEmployedOn','processTasks','pbPersonnelShared','pbMinimumNorm','pbPersonnelMatch','scheduled','addDays','pbCycleStart','num','has','isAbsence','pbPersonnelPlan','pbPersonnelBreak','pbPersonnelShared','pbPersonnelProcessRule','pbPersonnelHourPlans','pbForecastCalendarPlans','pbSupervisorCycle'];
 const browser=names.map(n=>{const m=new RegExp('(?:function '+n+'\\(|(?:const|let) '+n+'\\s*=)').exec(page);assert.ok(m,n);return page.slice(m.index).split(/\n(?=(?:async )?function |const |let |\/\* )/)[0].trim()}).join('\n');
 const server=source.slice(source.indexOf('function pbServerForecast('),source.indexOf('async function getBootstrap(db){'));
 assert.ok(server.startsWith('function pbServerForecast('));
@@ -18,3 +18,5 @@ function compare(state,period,start,horizon){
 test('server and browser agree for all supported calendar horizons and free days',()=>{for(const n of [7,14,30,60,90]){const r=compare(fixture,'range','2026-11-10',n);assert.equal(r.plans.length,n);assert.ok(r.plans.some(p=>p.status==='Vrij'));}});
 test('cycle has six shifts and ten calendar days',()=>{const r=compare(fixture,'cycle','2026-11-12',6);assert.equal(r.start,'2026-11-10');assert.equal(r.end,'2026-11-19');assert.equal(r.plans.length,6);});
 test('leave, partial availability and qualification shortages agree',()=>{const s=structuredClone(fixture);s.vacations=[{personId:'a',start:'2026-11-10',end:'2026-11-10',hours:8},{personId:'c',start:'2026-11-10',end:'2026-11-10',hours:4}];const r=compare(s,'range','2026-11-10',7);assert.equal(r.plans[0].status,'Tekort');assert.deepEqual(r.plans[0].unavailable,['A']);assert.deepEqual(r.plans[0].partial,['C']);});
+
+test('server and browser agree with independent intelligent process hours',()=>{for(const mode of ['flex','fixed','max','full']){const state=structuredClone(fixture);state.taskDefaults=[{task:'Centrifuges',hours:2}];Object.assign(state.minimum[0],{planMode:mode,...(mode==='full'?{}:{planHours:4})});compare(state,'range','2026-11-10',7);}});
