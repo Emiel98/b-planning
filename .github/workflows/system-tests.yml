@@ -15,6 +15,24 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
+      - name: Verify environment isolation
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const c = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+          const staging = c.name === 'ploeg-b-planning-test';
+          assert.ok(staging || c.name === 'ploeg-b-planning', 'Unknown worker');
+          if (process.env.TARGET_BRANCH === 'main') assert.equal(staging, false);
+          if (process.env.TARGET_BRANCH === 'staging') assert.equal(staging, true);
+          assert.equal(c.main, staging ? 'staging-worker.js' : 'worker.js');
+          assert.equal(c.d1_databases.length, 1);
+          assert.equal(c.d1_databases[0].database_id, staging ? 'e7c1ea96-dd27-496d-998b-49c35bb603b4' : 'e1eca765-a74e-4e3e-927e-587880cae2a7');
+          assert.equal(c.d1_databases[0].binding, 'DB');
+          assert.deepEqual(c.r2_buckets.map(x => x.binding + ':' + x.bucket_name).sort(), (staging ? ['STAGING_BACKUPS:ploeg-b-backups-test','STAGING_DOCUMENTS:ploeg-b-documents-test'] : ['BACKUPS:ploeg-b-backups','DOCUMENTS:ploeg-b-documents']).sort());
+          JS
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
       - run: npm run check
