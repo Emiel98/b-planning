@@ -28,3 +28,40 @@ test('effective permissions respect personal allow, deny and expired exceptions'
  const result=await vm.runInNewContext(code+'\npbCurrentRights(db,session)',context);
  assert.deepEqual([...result].sort(),['operators.gewenst','operators.prioriteit']);
 });
+
+
+function rightsFixture(){
+ const start=source.indexOf('const PB_RIGHTS='),end=source.indexOf('function pbNormalizeStaffRole',start);
+ assert.ok(start>=0&&end>start);
+ return vm.runInNewContext(source.slice(start,end)+';({defaults:PB_DEFAULT_RIGHTS,split:PB_SPLIT_RIGHTS,rights:PB_RIGHTS})',{DOCUMENT_RIGHTS:[]});
+}
+test('default rights inherit from initialized parents, including newly split planning rights',()=>{
+ const {defaults,split,rights}=rightsFixture();
+ assert.equal(new Set(rights.map(x=>x[0])).size,rights.length);
+ for(const [key,,parent] of split){
+  assert.ok(rights.some(r=>r[0]===parent),parent);
+  for(const [role,list] of Object.entries(defaults))assert.equal(list.includes(key),list.includes(parent),role+': '+key);
+ }
+ for(const key of ['operators.gewenst','operators.prioriteit','werkzaamheden.voorkeuren','werkzaamheden.kwalificatieplicht','planning.genereren','planning.prognose_genereren'])assert.ok(defaults.supervisor.includes(key),key);
+ assert.ok(!defaults.operator.includes('operators.gewenst'));
+});
+test('split migration inserts parents before children and never overwrites explicit existing role decisions',async()=>{
+ const {split}=rightsFixture();
+ const dbRows=new Map();
+ for(const role of ['supervisor','second','operator']){
+  for(const parent of ['operators.beheren','werkzaamheden.beheren','planning.intelligent','planning.prognose','dienst.bewerken','vakantie.bewerken','rapportages.genereren','backups.beheren'])dbRows.set(role+':'+parent,role==='supervisor'?1:0);
+ }
+ dbRows.set('supervisor:operators.gewenst',0);
+ dbRows.set('operator:werkzaamheden.kwalificaties',1);
+ const db={prepare(sql){assert.match(sql,/INSERT OR IGNORE INTO pb_role_rights/);return {bind(key,parent){return {async run(){for(const role of ['supervisor','second','operator']){const k=role+':'+key,p=role+':'+parent;if(dbRows.has(p)&&!dbRows.has(k))dbRows.set(k,dbRows.get(p));}}}}}}};
+ const code=source.split('\n').find(x=>x.startsWith('async function pbCreateSplitRights('));
+ await vm.runInNewContext(code+';pbCreateSplitRights(db)',{db,PB_SPLIT_RIGHTS:split});
+ assert.equal(dbRows.get('supervisor:operators.minimum'),1);
+ assert.equal(dbRows.get('supervisor:operators.gewenst'),0);
+ assert.equal(dbRows.get('supervisor:operators.prioriteit'),1);
+ assert.equal(dbRows.get('supervisor:werkzaamheden.voorkeuren'),1);
+ assert.equal(dbRows.get('operator:werkzaamheden.kwalificaties'),1);
+ assert.equal(dbRows.get('operator:werkzaamheden.voorkeuren'),1);
+ assert.equal(dbRows.get('second:operators.gewenst'),0);
+ const snapshot=JSON.stringify([...dbRows]);await vm.runInNewContext(code+';pbCreateSplitRights(db)',{db,PB_SPLIT_RIGHTS:split});assert.equal(JSON.stringify([...dbRows]),snapshot);
+});
