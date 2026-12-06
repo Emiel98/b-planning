@@ -111,6 +111,33 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
   assert.ok(data.some(x=>x.key==='people'&&JSON.parse(x.value).every(p=>p.id.startsWith('test-'))),'Uitsluitend fictieve personeelsgegevens');
   assert.equal(outbound,0,'Geen extern netwerkverkeer');
  });
+ await t.test('Herstelronde met fictieve gegevens via de echte download- en herstel-API',async()=>{
+  const db=await mf.getD1Database('DB'),bucket=await mf.getR2Bucket('STAGING_BACKUPS');
+  const snapshot=await db.prepare("SELECT id,ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();
+  assert.ok(snapshot?.external);
+  const object=await bucket.get('ploeg-b/'+new Date(snapshot.ts).toISOString().slice(0,10)+'/'+snapshot.id+'.json');
+  assert.ok(object);const archive=JSON.parse(await object.text());
+  const download=await req('/backups/download?id='+snapshot.id,'GET',admin);
+  assert.equal(download.status,200);const payload=await download.json();
+  assert.ok(payload.people.length&&payload.people.every(p=>p.id.startsWith('test-')));
+  assert.deepEqual(payload.backupArchive.manifest,JSON.parse(archive.items.find(x=>x.key==='backup/manifest').value));
+  const shiftKey=Object.keys(payload.sessions)[0];assert.ok(shiftKey);
+  const original=payload.sessions[shiftKey],changed={...original,note:'Fictieve hersteltest '+randomUUID()};
+  await db.prepare('UPDATE planner_data SET value=?,version=version+1 WHERE key=?').bind(JSON.stringify(changed),'session/'+shiftKey).run();
+  assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind('session/'+shiftKey).first()).value),changed);
+  assert.equal((await req('/api/restore','POST',viewer,payload)).status,403);
+  const result=await req('/api/restore','POST',admin,payload);
+  assert.equal(result.status,200,await result.clone().text());assert.equal((await result.json()).ok,true);
+  assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind('session/'+shiftKey).first()).value),original);
+  for(const [k,v] of Object.entries(payload.sessions)){
+   assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind('session/'+k).first()).value),v,k);
+  }
+  for(const k of ['people','tasks','taskDefaults','qualificationTasks','qualifications','minimum','settings','demand','checklists','vacations']){
+   assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind(k).first()).value),payload[k],k);
+  }
+  assert.ok(await db.prepare("SELECT id FROM pb_backups WHERE origin='Vóór herstel' AND external=1").first(),'Herstelpunt vóór herstel');
+  assert.equal(outbound,0);
+ });
  await t.test('Verouderde vakantiebeweging schrijft geen deelregistratie',async()=>{const db=await mf.getD1Database('DB'),old=await db.prepare("SELECT version,value FROM planner_data WHERE key='vacations'").first();const plan=date=>[{key:'session/'+date+'_0',value:JSON.stringify({date,shift:0,rows:[],note:'Fictieve transactiecontrole'}),version:null},{key:'vacations',value:old.value,version:String(old.version)}];assert.equal((await pbAtomicChanges(db,plan('2090-01-01'))).meta.changes,2);assert.equal((await pbAtomicChanges(db,plan('2090-01-02'))).meta.changes,0);assert.equal(await db.prepare("SELECT key FROM planner_data WHERE key='session/2090-01-02_0'").first(),null);});
  await t.test('Vakantieplanner maakt en verwijdert samenhangende dienstregels',async()=>{const b=await(await req('/api/bootstrap','GET',admin)).json();const add=await req('/api/vacations','POST',admin,{personId:'test-operator-4',start:'2027-01-09',end:'2027-01-10',hours:8,versions:b.versions});assert.equal(add.status,200,await add.clone().text());const out=await add.json(),vac=out.state.vacations.at(-1);assert.equal(vac.applied.length,2);for(const k of vac.applied)assert.equal(out.state.sessions[k].rows.find(r=>r.vacationId===vac.id).absenceHours,8);const del=await req('/api/vacations/'+vac.id,'DELETE',admin,{versions:out.versions});assert.equal(del.status,200);const after=await del.json();assert.ok(!after.state.vacations.some(v=>v.id===vac.id));for(const k of vac.applied)assert.ok(!after.state.sessions[k].rows.some(r=>r.vacationId===vac.id));});
  await t.test('Meerdere apparaten vereisen ieder een code en blokkeren accountwissel',async()=>{const db=await mf.getD1Database('DB'),alpha=await db.prepare("SELECT id FROM user_accounts WHERE person_id='test-operator-0'").first();const html=await(await req('/accounts/device-code','POST',admin,form({id:alpha.id}))).text(),code=html.match(/<code[^>]*>(\d{10})<\/code>/)?.[1];assert.ok(code);const second=await req('/device/activate','POST','',form({code,pin:viewerPin}));assert.equal(second.status,303);const secondCookie=cookies(second);assert.equal((await req('/api/bootstrap','GET',secondCookie)).status,200);assert.equal((await req('/api/bootstrap','GET',viewer)).status,200);assert.notEqual((await req('/device/activate','POST','',form({code,pin:viewerPin}))).status,303);const create=await(await req('/accounts/create','POST',admin,form({person_id:'test-operator-1',role:'viewer'}))).text(),codeB=create.match(/<code[^>]*>(\d{10})<\/code>/)?.[1];assert.ok(codeB);const otherPin=String(randomInt(100000,999999)),activation=await req('/activate','POST','',form({code:codeB,pin:otherPin,confirm:otherPin}));assert.equal(activation.status,303);bravoSession=cookies(activation);assert.notEqual((await req('/login','POST',viewer,form({pin:otherPin}))).status,303);const elevated=await req('/login','POST',viewer,form({pin}));assert.equal(elevated.status,303);assert.equal((await(await req('/api/bootstrap','GET',cookies(elevated))).json()).role,'admin');assert.equal((await(await req('/api/bootstrap','GET',viewer)).json()).role,'viewer');});
