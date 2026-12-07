@@ -44,3 +44,15 @@ test('date arrows, calendar and existing duty navigation remain independent',()=
  assert.equal(fixture('2026-12-07','datepick').wrap.children.filter(x=>x.className==='pb-date-nav').length,0);
  assert.match(DUTCH_DATE_FIELDS,/pb-date-segments/);
 });
+
+test('forecast filters stack on phones and date controls occupy deliberate rows',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const worker=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+ const h=JSON.parse(worker.split('\n').find(x=>x.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
+ assert.ok(h.includes('@media(max-width:760px){.pb-fc .pb-fc-filters{grid-template-columns:minmax(0,1fr)'));
+ assert.ok(h.includes('.pb-fc-filters .pb-date-field>.pb-date-segments{grid-column:1/-1;grid-row:1;width:100%}'));
+ assert.ok(h.includes('.pb-fc-filters .pb-date-field>.pb-date-today{grid-column:2;grid-row:2;width:100%}'));
+ assert.ok(h.includes('.pb-fc-filters select{box-sizing:border-box;height:42px;min-height:42px;'));
+ const {wrap}=fixture('2026-12-07','pb-forecast-start');
+ assert.deepEqual(wrap.children.map(x=>x.className),['pb-date-nav','pb-date-segments','pb-date-nav','pb-date-today']);
+});
