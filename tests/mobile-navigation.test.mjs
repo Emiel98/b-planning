@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const h=JSON.parse(s.split('\n').find(line=>line.startsWith('const PAGE_TEMPLATE = ')).slice('const PAGE_TEMPLATE = '.length,-1));
-const code=h.slice(h.indexOf('function pbMobileItems('),h.indexOf('function render(){',h.indexOf('function pbMobileItems(')));
+const code=h.slice(h.indexOf('const pbMobileCatalog='),h.indexOf('function render(){',h.indexOf('function pbMobileItems(')));
 test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
- const c=vm.createContext({icon:()=>'',pbCanOpen:()=>true});vm.runInContext(code,c);
+ const c=vm.createContext({icon:()=>'',nav:[],pbMay:()=>true,pbCanOpen:()=>true});vm.runInContext(code,c);
  const admin=vm.runInContext("pbMobileNavigation('admin','controle')",c);
  const viewer=vm.runInContext("pbMobileNavigation('viewer','rooster')",c);
  assert.match(admin,/data-go="controle" class="active" aria-current="page"/);
@@ -16,10 +16,20 @@ test('Mobiele navigatie toont uitsluitend toegestane routes per rol',()=>{
  for(const html of [admin,viewer]){assert.match(html,/data-mobile-action="notifications"/);assert.match(html,/data-mobile-action="menu"/);}
 });
 test('Mobiele externe routes beschermen invoer en blokkeren onjuiste rollen',async()=>{
- let toggled=0;const c=vm.createContext({icon:()=>'',USER_ROLE:'admin',dirty:true,pbFlushPending:async()=>!c.dirty,confirm:()=>false,window:{location:{href:''}},pbToggleSidebar:()=>toggled++});
+ let toggled=0;const c=vm.createContext({icon:()=>'',nav:[],pbMay:()=>true,USER_ROLE:'admin',dirty:true,pbFlushPending:async()=>!c.dirty,confirm:()=>false,window:{location:{href:''}},pbToggleSidebar:()=>toggled++});
  vm.runInContext(code,c);await vm.runInContext("pbMobileAction('notifications')",c);await vm.runInContext("pbMobileAction('menu')",c);
  assert.equal(c.window.location.href,'');assert.equal(toggled,1);
  c.dirty=false;await vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'');
  await vm.runInContext("pbMobileAction('notifications')",c);assert.equal(c.window.location.href,'/notifications');
  c.USER_ROLE='viewer';await vm.runInContext("pbMobileAction('year')",c);assert.equal(c.window.location.href,'/my-year');
+});
+
+test('Persoonlijke snelkoppelingen behouden volgorde, filteren ingetrokken rechten en houden Menu rechts',()=>{
+ const c=vm.createContext({icon:()=>'',nav:[],pbMay:()=>true,pbCanOpen:k=>k!=='controle'});vm.runInContext(code,c);
+ vm.runInContext("pbMobilePrefs={shortcuts:['rooster','controle','dienst'],available:['rooster','controle','dienst']}",c);
+ assert.equal(vm.runInContext("pbMobileItems('admin').map(x=>x[0]).join(',')",c),'rooster,dienst,menu');
+ vm.runInContext("pbMobilePrefs={shortcuts:[],available:[]}",c);
+ assert.equal(vm.runInContext("pbMobileItems('admin').map(x=>x[0]).join(',')",c),'menu');
+ vm.runInContext("pbMobilePrefs={shortcuts:['rooster'],available:[]}",c);
+ assert.equal(vm.runInContext("pbMobileItems('admin').map(x=>x[0]).join(',')",c),'menu');
 });
