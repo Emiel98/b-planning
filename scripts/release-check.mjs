@@ -11,7 +11,7 @@ const names=staging?{STAGING_BACKUPS:'ploeg-b-backups-test',STAGING_DOCUMENTS:'p
 assert.deepEqual(Object.fromEntries((config.r2_buckets||[]).map(b=>[b.binding,b.bucket_name])),names,'R2 isolation failed');
 assert.equal(config.r2_buckets.length,Object.keys(names).length,'Duplicate R2 binding');
 assert.equal(config.d1_databases.length,1,'Unexpected database binding');
-assert.deepEqual(config.triggers?.crons,staging?['*/5 * * * *']:['0 2 * * *','*/5 * * * *'],'Unexpected scheduled jobs');
+assert.deepEqual(config.triggers?.crons,['0 2 * * *','*/5 * * * *'],'Unexpected scheduled jobs');
 assert.equal(config.keep_vars,!staging,'Secret inheritance mismatch');
 assert.equal(config.workers_dev,true,'Primary Worker URL must remain enabled');
 assert.equal(config.preview_urls,false,'Uncontrolled version URLs must be disabled');
