@@ -9,7 +9,8 @@ function fixture(overrides={}){
  const people=[{name:'A',id:'a',active:true,role:'X'},{name:'B',id:'b',active:true,role:'Y'}];
  const state={people,tasks:['X','Y'],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'A',task:'Y',level:'Zelfstandig'},{name:'B',task:'X',level:'Zelfstandig'}],minimum:[{task:'X',morning:1},{task:'Y',morning:1}],vacations:[],sessions:{},settings:{morning:'06:00',afternoon:'14:00',night:'22:00'},...overrides};
  const c=vm.createContext({state,USER_ROLE:'admin',pbMay:()=>true,scheduled:()=>0,groupEmployees:r=>r,dataFor:()=>({rows:[]}),pqTasks:()=>['X','Y'],processTasks:()=>state.tasks,pbMinimumNorm:v=>v??'',pbEmployedOn:(p,d)=>p.active!==false&&(!p.startDate||d>=p.startDate)&&(!p.endDate||d<p.endDate),has:v=>v!==''&&v!=null,num:v=>Number(v)||0,addDays:(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*86400000).toISOString().slice(0,10)});
- vm.runInContext(block,c);return c;
+ const paletteSource=source.slice(source.indexOf('function pbTaskPalette('),source.indexOf('const PAGE=PAGE_TEMPLATE.replace('));
+ vm.runInContext(paletteSource+'\n'+block,c);return c;
 }
 test('matching preserves scarce qualifications without assigning two simultaneous posts',()=>{
  const c=fixture(),p=c.pbPersonnelPlan('2026-12-01');
@@ -288,3 +289,12 @@ test('optimization application preserves attendance and rejects stale registrati
  assert.equal(c.pbPersonnelOptimizationApply([{...groups[0],tasks:[{task:'X',hours:7}]}],changes),null);
  assert.equal(c.pbPersonnelOptimizationApply(groups,[{...changes[0],after:[{task:'Y',hours:9}]}]),null);
 });
+
+ test('custom activity colors are consistent, unique, and order-independent',()=>{
+ const c=fixture({tasks:['Autoclaven','Centrifuges','Nieuwe taak'],taskColors:[{task:'Autoclaven',color:'#123456'}]});
+ assert.equal(c.pbPersonnelActivityColor('AUTOCLAVEN'),'#123456');
+ assert.equal(c.pbPersonnelActivityColor('Centrifuges'),'#347cb5');
+ const before=c.state.tasks.map(t=>[t,c.pbPersonnelActivityColor(t)]);c.state.tasks.reverse();
+ for(const [t,color] of before)assert.equal(c.pbPersonnelActivityColor(t),color);
+ assert.equal(new Set(before.map(x=>x[1])).size,before.length);
+ });
