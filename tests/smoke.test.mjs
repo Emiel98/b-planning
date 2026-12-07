@@ -27,7 +27,7 @@ test('Omgevingsspecifieke D1, R2 en cronconfiguratie blijven gescheiden', () => 
  assert.equal(config.main,staging?'staging-worker.js':'worker.js');
  assert.equal(config.vars?.STAGING_MODE,staging?'isolated':undefined);
  assert.deepEqual(config.r2_buckets,staging?[{binding:'STAGING_BACKUPS',bucket_name:'ploeg-b-backups-test'},{binding:'STAGING_DOCUMENTS',bucket_name:'ploeg-b-documents-test'}]:[{binding:'BACKUPS',bucket_name:'ploeg-b-backups'},{binding:'DOCUMENTS',bucket_name:'ploeg-b-documents'}]);
- assert.deepEqual(config.triggers.crons,staging?['*/5 * * * *']:['0 2 * * *','*/5 * * * *']);
+ assert.deepEqual(config.triggers.crons,['0 2 * * *','*/5 * * * *']);
 });
 test('Toegangscontrole voor beheerfuncties en persoonlijke gegevens aanwezig', () => {
  for (const route of ['/changes', '/backups', '/my-year', '/notifications']) assert.ok(source.includes("path==='"+route+"'"));
