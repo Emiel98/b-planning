@@ -47,6 +47,7 @@ export function installDutchDateFields() {
     const setInvalid=message=>{source.setCustomValidity(message);for(const el of parts){el.setCustomValidity('');if(message)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');}};
     function sync(){
       if(!editing){const values=validIso(source.value)?source.value.split('-').reverse():['','',''];parts.forEach((el,i)=>{el.value=values[i];});}
+      wrapper.hidden=source.hidden;
       const blocked=source.disabled||source.readOnly;parts.forEach(el=>{el.disabled=source.disabled;el.readOnly=source.readOnly;});
       for(const b of [picker,prev,next,today])b.disabled=blocked;
     }
@@ -91,7 +92,7 @@ export function installDutchDateFields() {
     next.addEventListener('click',()=>{const iso=shift(source.value,1);if(iso)publish(iso);});
     today.addEventListener('click',()=>publish(localToday()));
     source.form?.addEventListener('reset',()=>setTimeout(()=>{editing=false;setInvalid('');sync();},0));
-    const observer=new MutationObserver(sync);observer.observe(source,{attributes:true,attributeFilter:['disabled','readonly','required','min','max','value']});
+    const observer=new MutationObserver(sync);observer.observe(source,{attributes:true,attributeFilter:['disabled','readonly','required','min','max','value','hidden']});
     sync();
   }
   function scan(root) {
