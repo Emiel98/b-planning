@@ -93,6 +93,19 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Mail en push alleen gesimuleerd; dubbele melding wordt niet dubbel opgeslagen',async()=>{assert.equal((await req('/report-mail/test','POST',admin,form({kind:'connection'}))).status,303);const id=randomUUID(),f=form({request_id:id,recipient:'all',title:'Fictieve melding',message:'Uitsluitend voor geïsoleerde test.'});assert.equal((await req('/notifications/send','POST',admin,f)).status,303);assert.equal((await req('/notifications/send','POST',admin,f)).status,303);const db=await mf.getD1Database('DB'),events=(await db.prepare('SELECT kind FROM pb_test_events').all()).results;assert.ok(events.some(e=>e.kind==='email'));assert.ok(events.some(e=>e.kind==='push'));assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM pb_custom_sends WHERE id=?').bind(id).first()).n,1);});
  await t.test('Gesimuleerde bijlagen zijn alleen voor Supervisor te downloaden',async()=>{const db=await mf.getD1Database('DB'),id=randomUUID();await db.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(id,Date.now(),'email',JSON.stringify({attachment:{filename:'fictief.pdf',content:Buffer.from('%PDF-1.7\n').toString('base64')}})).run();const path='/test-centre?attachment='+id;assert.equal((await req(path,'GET',viewer)).status,403);assert.equal((await req(path)).status,303);const r=await req(path,'GET',admin);assert.equal(r.headers.get('Content-Type'),'application/pdf');assert.equal(await r.text(),'%PDF-1.7\n');assert.equal((await req('/test-centre?attachment=invalid','GET',admin)).status,400);});
  await t.test('Beide automatische processen worden afgewacht en blijven lokaal',async()=>{for(const action of ['automation','daily'])assert.equal((await req('/test-centre','POST',admin,form({action}))).status,303);const db=await mf.getD1Database('DB');assert.ok((await db.prepare("SELECT COUNT(*) AS n FROM pb_test_events WHERE kind='automation'").first()).n>=2);assert.equal((await req('/backups','GET',admin)).status,200);});
+ await t.test('Werkzaamheidskleuren: server blokkeert duplicaten, onbevoegden en verouderde versies',async()=>{
+  const b=await(await req('/api/bootstrap','GET',admin)).json(),[a,z]=b.state.tasks;
+  assert.ok(a&&z&&a!==z);
+  const old=b.versions.taskColors||'seed',colors=[{task:a,color:'#010203'}];
+  assert.equal((await req('/api/taskColors','PUT',viewer,colors,old)).status,403);
+  const saved=await req('/api/taskColors','PUT',admin,colors,old);assert.equal(saved.status,200,await saved.clone().text());
+  const version=(await saved.json()).version;
+  assert.equal((await req('/api/taskColors','PUT',admin,[...colors,{task:z,color:'#010203'}],version)).status,400);
+  assert.equal((await req('/api/taskColors','PUT',admin,[{task:'Onbekende fictieve taak',color:'#abcdef'}],version)).status,400);
+  assert.equal((await req('/api/taskColors','PUT',admin,[{task:a,color:'#040506'}],old)).status,409);
+  const after=await(await req('/api/bootstrap','GET',admin)).json();
+  assert.deepEqual(after.state.taskColors,colors);
+ });
  await t.test('Dagelijks herstelpunt: geïsoleerde R2-kopie en D1-manifest komen overeen',async()=>{
   const db=await mf.getD1Database('DB'),bucket=await mf.getR2Bucket('STAGING_BACKUPS');
   const snapshot=await db.prepare("SELECT id,ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();
@@ -132,7 +145,7 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
   for(const [k,v] of Object.entries(payload.sessions)){
    assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind('session/'+k).first()).value),v,k);
   }
-  for(const k of ['people','tasks','taskDefaults','qualificationTasks','qualifications','minimum','settings','demand','checklists','vacations']){
+  for(const k of ['people','tasks','taskDefaults','taskColors','qualificationTasks','qualifications','minimum','settings','demand','checklists','vacations']){
    assert.deepEqual(JSON.parse((await db.prepare('SELECT value FROM planner_data WHERE key=?').bind(k).first()).value),payload[k],k);
   }
   assert.ok(await db.prepare("SELECT id FROM pb_backups WHERE origin='Vóór herstel' AND external=1").first(),'Herstelpunt vóór herstel');
