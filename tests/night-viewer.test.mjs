@@ -12,10 +12,19 @@ test('Medewerkersscherm volgt lopende nachtdienst, handmatige datum blijft bewer
  vm.runInContext(segment('function renderViewer(){','function renderViewerCalendar(){'),ctx);vm.runInContext('renderViewer()',ctx);assert(app.innerHTML.includes('2026-11-24'));assert.equal(ctx.selectedDate,'2026-11-24');assert(app.innerHTML.includes('data-duty-date="2026-11-24"'));assert(app.innerHTML.includes('data-action="viewer-live"'));
  ctx.override=true;ctx.selectedDate='2026-11-26';vm.runInContext('renderViewer()',ctx);assert(app.innerHTML.includes('2026-11-26'));
 });
-test('Oude instellingenlink opent persoonlijke meldingen zonder beheeronderdelen',()=>{
+test('Directe instellingenlink respecteert persoonlijke rechten en toont anders Meldingen',()=>{
  const location={pathname:'/',search:'?view=instellingen'};
  const init=vm.runInNewContext(segment('function pbInitialView()','function render(){')+';pbInitialView;', {location,URLSearchParams,PB_MANAGEMENT_PATHS:{}});
- assert.equal(init(),'notifications');
+ assert.equal(init(),'instellingen');
+ for(const allowed of [false,true]){
+  const calls=[];const renderCtx=vm.createContext({view:init(),USER_ROLE:'viewer',pbCanOpen:key=>key!=='instellingen'||allowed,pbRenderMobileNav(){},pbViewerSettings:()=>calls.push('instellingen'),pbRenderNotifications:()=>calls.push('notifications')});
+  const start=h.indexOf('function render(){',h.indexOf('function pbInitialView()'));
+  const end=h.indexOf('function pbOrderEditorClick(',start);
+  assert.ok(start>=0&&end>start);
+  vm.runInContext(h.slice(start,end)+';render();',renderCtx);
+  assert.deepEqual(calls,[allowed?'instellingen':'notifications']);
+  assert.equal(renderCtx.view,allowed?'instellingen':'notifications');
+ }
  const nav=vm.runInNewContext(segment('function pbViewerNavigation(','function pbViewerSettings(')+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>false});
  const menu=nav('notifications');assert.match(menu,/data-go="notifications" class="active"/);assert.ok(!menu.includes('Instellingen'));assert.ok(!menu.includes('accounts'));assert.ok(!menu.includes('backups'));
  const app={innerHTML:''},nodes={'#nav':{},'#breadcrumb':{}},target={isConnected:true,replaceChildren(){},querySelectorAll(){return []}};
