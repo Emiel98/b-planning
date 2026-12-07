@@ -5,12 +5,12 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const html=JSON.parse(source.match(/const PAGE_TEMPLATE = (".*?");\n/)[1]);
 const block=html.split('/* PB_PERSONNEL_START */')[1].split('/* PB_PERSONNEL_END */')[0];
-function fixture(overrides={}){
+function fixture(overrides={},personnelCode=block){
  const people=[{name:'A',id:'a',active:true,role:'X'},{name:'B',id:'b',active:true,role:'Y'}];
  const state={people,tasks:['X','Y'],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'A',task:'Y',level:'Zelfstandig'},{name:'B',task:'X',level:'Zelfstandig'}],minimum:[{task:'X',morning:1},{task:'Y',morning:1}],vacations:[],sessions:{},settings:{morning:'06:00',afternoon:'14:00',night:'22:00'},...overrides};
  const c=vm.createContext({state,USER_ROLE:'admin',pbMay:()=>true,scheduled:()=>0,groupEmployees:r=>r,dataFor:()=>({rows:[]}),pqTasks:()=>['X','Y'],processTasks:()=>state.tasks,pbMinimumNorm:v=>v??'',pbEmployedOn:(p,d)=>p.active!==false&&(!p.startDate||d>=p.startDate)&&(!p.endDate||d<p.endDate),has:v=>v!==''&&v!=null,num:v=>Number(v)||0,addDays:(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*86400000).toISOString().slice(0,10)});
  const paletteSource=source.slice(source.indexOf('function pbTaskPalette('),source.indexOf('const PAGE=PAGE_TEMPLATE.replace('));
- vm.runInContext(paletteSource+'\n'+block,c);return c;
+ vm.runInContext(paletteSource+'\n'+personnelCode,c);return c;
 }
 test('matching preserves scarce qualifications without assigning two simultaneous posts',()=>{
  const c=fixture(),p=c.pbPersonnelPlan('2026-12-01');
@@ -298,3 +298,18 @@ test('optimization application preserves attendance and rejects stale registrati
  for(const [t,color] of before)assert.equal(c.pbPersonnelActivityColor(t),color);
  assert.equal(new Set(before.map(x=>x[1])).size,before.length);
  });
+
+test('optimized pause scoring preserves exact staffing outcome of the original algorithm',()=>{
+ const originalCost="let cost=0;for(const w of candidate)for(let i=w.start;i<Math.min(duration,w.end);i++){if(pbPersonnelBreak(w.task))cost+=breakLoad[i];for(const n of norms)if((coverage[i].get(n.task)||0)+(w.task===n.task?1:0)<Number(n[key]))cost+=10000;}";
+ const naive=block.replace(/let cost=0;for\(const w of candidate\)\{const end=Math\.min\(duration,w\.end\),begin=Math\.min\(duration,w\.start\);[^\n]*?\}if\(!best\|\|cost<best\.cost\)/,originalCost+"if(!best||cost<best.cost)");
+ assert.notEqual(naive,block);
+ const people=Array.from({length:6},(_,i)=>({name:'P'+i,id:String(i),active:true,role:i%2?'X':'Y'}));
+ const overrides={people,tasks:['X','Y','Pauze','Schoonmaak'],qualifications:people.flatMap(p=>['X','Y'].map(task=>({name:p.name,task,level:'Zelfstandig'}))),minimum:[{task:'X',morning:2,planMode:'flex',planHours:3},{task:'Y',morning:2,planMode:'flex',planHours:2}],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5}]};
+ const a=fixture(structuredClone(overrides)),b=fixture(structuredClone(overrides),naive);
+ assert.equal(JSON.stringify(a.pbPersonnelHourPlans(a.pbPersonnelPlan('2026-12-01'))),JSON.stringify(b.pbPersonnelHourPlans(b.pbPersonnelPlan('2026-12-01'))));
+ const server=source.slice(source.indexOf('function pbServerForecast'),source.indexOf('async function getBootstrap',source.indexOf('function pbServerForecast')));
+ assert.ok(server.includes('const shortagePrefix=new Float64Array(duration+1)'));
+ const run=vm.runInNewContext(server+';pbServerForecast;',{}),state={...structuredClone(overrides),sessions:{},vacations:[],settings:{morning:'06:00',afternoon:'14:00',night:'22:00'}};
+ for(const n of state.minimum){n.afternoon=n.morning;n.night=n.morning;}
+ const forecast=run(state,'range','2026-12-01',90);assert.equal(forecast.plans.length,90);assert.ok(forecast.plans.some(p=>p.hourPlan?.rows.length===6));
+});
