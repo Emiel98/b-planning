@@ -27,7 +27,7 @@ test('Branch-specific deployment configuration cannot point staging at productio
  assert.equal(config.r2_buckets.length,Object.keys(expected).length);
  assert.deepEqual(Object.fromEntries(config.r2_buckets.map(b=>[b.binding,b.bucket_name])),expected);
  assert.equal(config.preview_urls,false);assert.equal(config.workers_dev,true);
- assert.deepEqual(config.triggers.crons,staging?['*/5 * * * *']:['0 2 * * *','*/5 * * * *']);
+ assert.deepEqual(config.triggers.crons,['0 2 * * *','*/5 * * * *']);
  if(staging){
   assert.equal(config.vars.STAGING_MODE,'isolated');
   assert.equal(config.vars.TEST_DATABASE_ID,config.d1_databases[0].database_id);
