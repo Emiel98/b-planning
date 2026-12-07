@@ -33,3 +33,14 @@ test('Persoonlijke snelkoppelingen behouden volgorde, filteren ingetrokken recht
  vm.runInContext("pbMobilePrefs={shortcuts:['rooster'],available:[]}",c);
  assert.equal(vm.runInContext("pbMobileItems('admin').map(x=>x[0]).join(',')",c),'menu');
 });
+
+test('Mobiele instellingen verdwijnen op desktop en editor bewaart concept bij dezelfde voorkeuren',()=>{
+ assert.match(h,/@media\(min-width:761px\)\{#nav \[data-go="instellingen"\],\.pb-mobile-settings,\.pb-mobile-only\{display:none!important\}\}/);
+ class Node {constructor(){this.children=[];this.dataset={};this.style={};}append(...nodes){this.children.push(...nodes);}replaceChildren(){this.children=[];}setAttribute(k,v){this[k]=v;}}
+ const el=new Node();const c=vm.createContext({icon:()=>'',nav:[],pbMay:()=>true,pbCanOpen:()=>true,USER_ROLE:'admin',document:{getElementById:()=>el,createElement:()=>new Node()}});vm.runInContext(code,c);
+ vm.runInContext("pbMobilePrefs={shortcuts:['rooster','dienst'],available:['rooster','dienst','controle']};pbMobileEditor()",c);
+ const preview=el.children.find(n=>n.className==='pb-mob-preview');assert.equal(preview.children.length,5);assert.equal(preview.children[4].children[0].textContent,'Menu');
+ const selected=el.children.find(n=>n.className==='pb-mob-section');selected.children[1].children[3].onclick();
+ const changed=el.children.find(n=>n.className==='pb-mob-preview');assert.equal(changed.children[0].children[0].textContent,'Dienst');
+ vm.runInContext('pbMobileEditor()',c);assert.equal(el.children.find(n=>n.className==='pb-mob-preview'),changed);
+});
