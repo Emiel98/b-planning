@@ -44,3 +44,20 @@ test('Mobiele instellingen verdwijnen op desktop en editor bewaart concept bij d
  const changed=el.children.find(n=>n.className==='pb-mob-preview');assert.equal(changed.children[0].children[0].textContent,'Dienst');
  vm.runInContext('pbMobileEditor()',c);assert.equal(el.children.find(n=>n.className==='pb-mob-preview'),changed);
 });
+
+test('Geopend mobiel menu controleert actuele rechten zonder invoer te overschrijven',async()=>{
+ const source=h.slice(h.indexOf('function pbSyncSafe('),h.indexOf('function pbSwipeDirection('));
+ let reloads=0,requests=0,renders=0;
+ const c=vm.createContext({state:{},dirty:false,busy:false,pbLocking:false,pbTouch:null,pbTaskDrag:null,view:'kwalificaties',pbSyncRunning:false,pbLastInteraction:Date.now(),pbEditEpoch:0,USER_ROLE:'admin',PB_OWNER:false,PB_STAFF_ROLE:'supervisor',PB_PERMISSIONS:new Set(['dienst.bekijken']),navigator:{onLine:true},document:{hidden:false,querySelector:q=>q==='#sidebar.open'?{}:null,getElementById:()=>null},window:{location:{reload:()=>reloads++}},api:async()=>{requests++;return {role:'admin',user:{staffRole:'supervisor',isOwner:false,permissions:c.granted},state:{}};},render:()=>renders++,granted:['dienst.bekijken']});
+ vm.runInContext(source,c);
+ assert.equal(vm.runInContext('pbSyncSafe()',c),false);
+ assert.equal(vm.runInContext('pbSyncSafe(true)',c),true);
+ await vm.runInContext('pbSyncNow(true)',c);
+ assert.equal(requests,1);assert.equal(reloads,0);assert.equal(renders,0);
+ c.dirty=true;c.granted.push('planning.intelligent','planning.prognose');
+ await vm.runInContext('pbSyncNow(true)',c);
+ assert.equal(requests,1);assert.equal(reloads,0);
+ c.dirty=false;
+ await vm.runInContext('pbSyncNow()',c);
+ assert.equal(requests,2);assert.equal(reloads,1);assert.equal(renders,0);
+});
