@@ -827,6 +827,26 @@ async function pbBackupDigest(items){
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)));
  return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
+async function pbBackupDocuments(source,target,prefix){
+ if(!source||!target)throw Error('Documentopslag niet gekoppeld');
+ const files=[];let cursor;
+ do{
+  const page=await source.list({cursor});
+  for(const entry of page.objects){
+   const object=await source.get(entry.key);if(!object)throw Error('Document ontbreekt');
+   const bytes=await object.arrayBuffer();
+   const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+   const hash=await digest(bytes),key=prefix+'/documents/'+entry.key;
+   await target.put(key,bytes,{httpMetadata:object.httpMetadata,customMetadata:object.customMetadata});
+   const copy=await target.get(key);
+   if(!copy||await digest(await copy.arrayBuffer())!==hash)throw Error('Documentkopie niet intact');
+   files.push({key:entry.key,backupKey:key,size:bytes.byteLength,sha256:hash});
+  }
+  if(page.truncated&&!page.cursor)throw Error('Documentlijst onvolledig');
+  cursor=page.truncated?page.cursor:undefined;
+ }while(cursor);
+ return files;
+}
 async function pbBackupWarning(env,kind,reference=''){
  const db=env.DB,now=Date.now(),date=pbEmploymentToday(),key='backup-warning:'+date+':'+kind;
  const messages={local:'Het aanmaken of controleren van een herstelpunt is mislukt. Controleer Beheer & beveiliging → Herstelpunten.',external:'De externe back-up is mislukt of kon niet worden gecontroleerd. De lokale D1-kopie blijft behouden. Controleer de R2-opslag.',missing:'Er is geen recent automatisch herstelpunt gevonden. Controleer de geplande back-uptaak.',binding:'De externe back-upopslag is niet gekoppeld. Controleer de BACKUPS-binding.',test:'TEST: gesimuleerde back-upwaarschuwing; er zijn geen gegevens gewijzigd.'};
@@ -876,7 +896,8 @@ async function pbSnapshotCreate(db,env,origin='Automatisch'){
   await db.batch([db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,ts,origin),...items.map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version))]);
   if(env.BACKUPS){
    try{
-    await env.BACKUPS.put(externalKey,JSON.stringify({items}),{httpMetadata:{contentType:'application/json'}});
+    const documents=await pbBackupDocuments(env.DOCUMENTS,env.BACKUPS,externalKey);
+    await env.BACKUPS.put(externalKey,JSON.stringify({items,documents}),{httpMetadata:{contentType:'application/json'}});
     const object=await env.BACKUPS.get(externalKey);if(!object)throw Error('Externe kopie ontbreekt');
     const copy=JSON.parse(await object.text());const m=copy.items.find(x=>x.key==='backup/manifest');
     if(!m||JSON.parse(m.value).digest!==manifest.digest||await pbBackupDigest(copy.items.filter(x=>x.key!=='backup/manifest'))!==manifest.digest)throw Error('Externe kopie niet intact');
