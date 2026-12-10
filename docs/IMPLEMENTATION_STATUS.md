@@ -62,3 +62,11 @@ Nog open:
 | Eindrapport/automatisering | Niet afgerond | Geen PDF | Pas na volledige aantoonbare afronding PDF en uitvoeringstaak definitief uitschakelen |
 
 Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van fysieke pushontvangst of volledig functionerende productie. Hervat bij de hierboven genoemde concrete acties; herhaal controles alleen na relevante wijzigingen of nieuwe fouten.
+
+## Vervolg: mobiele navigatie
+
+- Back-upimplementatie vastgelegd in commit `29c81d0d28f9744029c8897bf842614c04cbbf5d` (PR #49); CI-run `48601341202` gestart, nog in wachtrij op moment van deze aanvulling.
+- Concrete fout gerepareerd: de algemene API-schrijfblokkade voor operators stond vóór de mobiele-navigatieroute. Daardoor werd opslaan ondanks het juiste aanpasrecht geweigerd. Uitsluitend de eigen mobiele-navigatie-PUT passeert nu die algemene blokkade; de eigen route blijft bekijken/aanpassen/CSRF/rechten controleren.
+- Snelkoppelingen waarvoor rechten vervallen worden voortaan in D1 verwijderd. Opnieuw toekennen van rechten brengt verwijderde snelkoppelingen niet terug. Vergelijk-en-wijzig voorkomt overschrijven van gelijktijdige voorkeurswijzigingen.
+- Nieuwe echte Worker-API-tests: vier rollen, anoniem, max. vier, dubbele/verboden routes, CSRF, accountisolatie, reset, persoonlijke intrekking, verlopen tijdelijke uitzondering, onafhankelijk bekijken/aanpassen en gelijktijdige wijziging. Gerichte suite **19/19 geslaagd**.
+- Afzonderlijke branch `fix/mobile-navigation-rights-persistence`, gebaseerd op `29c81d0`; PR volgt. Nog geen deployment of fysieke APK/browser-synchronisatietest geclaimd.
