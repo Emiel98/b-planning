@@ -1,10 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
-const start=source.indexOf('async function pbBackupDocuments(');
-const end=source.indexOf('async function pbBackupWarning(',start);
-const backup=new Function(source.slice(start,end)+';return pbBackupDocuments')();
+import {copyDocuments as backup} from '../backup-archive.js';
 const bytes=new TextEncoder().encode('test document');
 const object=()=>({arrayBuffer:async()=>bytes.buffer,httpMetadata:{contentType:'application/pdf'}});
 test('copies paginated documents and verifies bytes',async()=>{
@@ -17,3 +13,4 @@ test('rejects corrupted copies',async()=>{
  await assert.rejects(backup(src,{put:async()=>{},get:async()=>({arrayBuffer:async()=>new Uint8Array([0]).buffer})},'snapshot'),/niet intact/);
 });
 test('rejects missing document binding',async()=>{await assert.rejects(backup(null,{},'snapshot'),/niet gekoppeld/);});
+
