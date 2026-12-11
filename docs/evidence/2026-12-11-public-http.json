@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://ploeg-b-planning-test.planningb.workers.dev/api/health",
+    "status": 200,
+    "ms": 6212,
+    "environment": "isolated-test",
+    "body": "{\"ok\":true,\"environment\":\"staging\",\"version\":\"2026-12-04-centre\",\"checkedAt\":1796960618314,\"databaseMs\":45}"
+  },
+  {
+    "url": "https://ploeg-b-planning-test.planningb.workers.dev/api/bootstrap",
+    "status": 401,
+    "ms": 4468,
+    "environment": "isolated-test",
+    "body": "{\"error\":\"Niet ingelogd.\"}"
+  },
+  {
+    "url": "https://ploeg-b-planning-test.planningb.workers.dev/api/mobile-navigation",
+    "status": 401,
+    "ms": 3202,
+    "environment": "isolated-test",
+    "body": "{\"error\":\"Niet ingelogd.\"}"
+  },
+  {
+    "url": "https://planningb.workers.dev/api/health",
+    "status": 503,
+    "ms": 6037,
+    "environment": null,
+    "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+  },
+  {
+    "url": "https://planningb.workers.dev/api/bootstrap",
+    "status": 503,
+    "ms": 2988,
+    "environment": null,
+    "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+  },
+  {
+    "url": "https://planningb.workers.dev/api/mobile-navigation",
+    "status": 503,
+    "ms": 3896,
+    "environment": null,
+    "body": "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"
+  },
+  {
+    "url": "https://ploeg-b-planning.planningb.workers.dev/api/health",
+    "status": 200,
+    "ms": 4064,
+    "body": "{\"ok\":true,\"environment\":\"production\",\"version\":\"2026-12-04-centre\",\"checkedAt\":1796960667385,\"databaseMs\":22}"
+  },
+  {
+    "url": "https://ploeg-b-planning.planningb.workers.dev/api/bootstrap",
+    "status": 401,
+    "ms": 5194,
+    "body": "{\"error\":\"Niet ingelogd.\"}"
+  }
+]
