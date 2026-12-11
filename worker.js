@@ -1,3 +1,4 @@
+import {captureDatabase,copyDocuments,checkDocumentCoverage,verifyArchive,pruneArchives} from './backup-archive.js';
 import { DUTCH_DATE_FIELDS } from './date-fields.js';
 import {DOCUMENT_RIGHTS,documentSchema,documentsRoute,documentStats,releaseData} from './document-centre.js';
 import {publicHealth,recordSystemError,runSystemChecks,systemStatus,renderSystemStatus} from './system-status.js';
@@ -863,31 +864,38 @@ async function pbSnapshot(db,env,origin='Automatisch'){
 }
 async function pbSnapshotCreate(db,env,origin='Automatisch'){
  await initDb(db);await pbShiftLocks(db);const id=crypto.randomUUID(),ts=Date.now();
- // One D1 batch provides a consistent read of the planning and selected operational tables.
- const captured=await db.batch([db.prepare('SELECT key,value,version FROM planner_data ORDER BY key'),...PB_BACKUP_TABLES.map(t=>db.prepare(t==='pb_external_overtime'?'SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name':'SELECT * FROM '+t+' ORDER BY rowid'))]);
- const items=captured[0].results;
- for(let i=0;i<PB_BACKUP_TABLES.length;i++)items.push({key:'backup/'+PB_BACKUP_TABLES[i],value:JSON.stringify(captured[i+1].results),version:1});
- const external=captured[1].results;items.push({key:'externalOvertime',value:JSON.stringify(external),version:1});
- const manifest={schema:2,created:ts,origin,entries:items.length,tables:PB_BACKUP_TABLES,digest:await pbBackupDigest(items)};
- items.push({key:'backup/manifest',value:JSON.stringify(manifest),version:1});
+ const database=await captureDatabase(db);
+ const byName=new Map(database.tables.map(t=>[t.name,t.rows]));
+ const items=byName.get('planner_data').map(x=>({...x}));
+ for(const table of PB_BACKUP_TABLES)items.push({key:'backup/'+table,value:JSON.stringify(byName.get(table)||[]),version:1});
+ items.push({key:'externalOvertime',value:JSON.stringify(byName.get('pb_external_overtime')||[]),version:1});
+ items.push({key:'backup/database',value:JSON.stringify(database),version:1});
  const externalKey='ploeg-b/'+new Date(ts).toISOString().slice(0,10)+'/'+id+'.json';
- try{
-  // Metadata and all values commit together: incomplete snapshots never become visible.
-  await db.batch([db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,ts,origin),...items.map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version))]);
-  if(env.BACKUPS){
-   try{
-    await env.BACKUPS.put(externalKey,JSON.stringify({items}),{httpMetadata:{contentType:'application/json'}});
-    const object=await env.BACKUPS.get(externalKey);if(!object)throw Error('Externe kopie ontbreekt');
-    const copy=JSON.parse(await object.text());const m=copy.items.find(x=>x.key==='backup/manifest');
-    if(!m||JSON.parse(m.value).digest!==manifest.digest||await pbBackupDigest(copy.items.filter(x=>x.key!=='backup/manifest'))!==manifest.digest)throw Error('Externe kopie niet intact');
-    await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
-   }catch(e){await recordSystemError(env,'backup','R2_FAILED');await pbBackupWarnSafe(env,'external',id);await db.prepare("INSERT INTO pb_change_log(ts,actor,verb,target) VALUES(?,?,?,?)").bind(Date.now(),'Systeem','Externe back-up mislukt',id).run();}
-  }
-  if(!env.BACKUPS&&env.PB_TEST_MODE!==true)await pbBackupWarnSafe(env,'binding');
+ let documents=[],documentsComplete=false;
+ if(env.BACKUPS){
+  try{documents=await copyDocuments(env.DOCUMENTS,env.BACKUPS,externalKey);checkDocumentCoverage(database,documents);documentsComplete=true;}
+  catch{await recordSystemError(env,'backup','DOCUMENT_COPY_FAILED');await pbBackupWarnSafe(env,'external',id);}
+ }
+ items.push({key:'backup/documents',value:JSON.stringify(documents),version:1});
+ const manifest={schema:3,created:ts,origin,entries:items.length,tables:PB_BACKUP_TABLES,databaseTables:database.tables.map(t=>t.name),documentsComplete,digest:await pbBackupDigest(items)};
+ items.push({key:'backup/manifest',value:JSON.stringify(manifest),version:1});
+ await db.batch([db.prepare('INSERT INTO pb_backups(id,ts,origin) VALUES(?,?,?)').bind(id,ts,origin),...items.map(x=>db.prepare('INSERT INTO pb_backup_values(id,key,value,version) VALUES(?,?,?,?)').bind(id,x.key,x.value,x.version))]);
+ if(env.BACKUPS&&documentsComplete){
+  try{
+   await env.BACKUPS.put(externalKey,JSON.stringify({items}),{httpMetadata:{contentType:'application/json'}});
+   await verifyArchive(env.BACKUPS,externalKey,manifest.digest);
+   await db.prepare('UPDATE pb_backups SET external=1 WHERE id=?').bind(id).run();
+  }catch{await recordSystemError(env,'backup','R2_FAILED');await pbBackupWarnSafe(env,'external',id);}
+ }
+ if(!env.BACKUPS&&env.PB_TEST_MODE!==true)await pbBackupWarnSafe(env,'binding');
+ // Retain every local snapshot until a new independent copy has been verified.
+ const saved=await db.prepare('SELECT external FROM pb_backups WHERE id=?').bind(id).first();
+ if(saved.external){
   const old=(await db.prepare('SELECT id FROM pb_backups ORDER BY ts DESC LIMIT -1 OFFSET 14').all()).results;
   for(const item of old)await db.batch([db.prepare('DELETE FROM pb_backup_values WHERE id=?').bind(item.id),db.prepare('DELETE FROM pb_backups WHERE id=?').bind(item.id)]);
-  return id;
- }catch(e){console.error('Herstelpunt mislukt',e?.name);throw e;}
+  try{await pruneArchives(env.BACKUPS,externalKey,manifest.digest);}catch{await recordSystemError(env,'backup','RETENTION_FAILED');}
+ }
+ return id;
 }
 async function pbBackupInspect(db,id){
  const meta=await db.prepare('SELECT id,ts,origin,external FROM pb_backups WHERE id=?').bind(id).first();if(!meta)return null;
@@ -895,7 +903,7 @@ async function pbBackupInspect(db,id){
  const entry=items.find(x=>x.key==='backup/manifest');
  if(!entry)return {meta,items,status:'legacy'};
  try{const manifest=JSON.parse(entry.value),data=items.filter(x=>x.key!=='backup/manifest');
- const valid=manifest.schema===2&&manifest.entries===data.length&&PB_BACKUP_TABLES.every(t=>data.some(x=>x.key==='backup/'+t&&Array.isArray(JSON.parse(x.value))))&&await pbBackupDigest(data)===manifest.digest;
+ const valid=[2,3].includes(manifest.schema)&&manifest.entries===data.length&&PB_BACKUP_TABLES.every(t=>data.some(x=>x.key==='backup/'+t&&Array.isArray(JSON.parse(x.value))))&&await pbBackupDigest(data)===manifest.digest;
  return {meta,items,manifest,status:valid?'verified':'invalid'};
  }catch{return {meta,items,status:'invalid'};}
 }
@@ -904,7 +912,7 @@ async function pbSnapshotState(db,id){
  const state={people:[],tasks:[],taskDefaults:[],taskColors:[],qualificationTasks:null,qualifications:[],minimum:[],settings:{},sessions:{},demand:{},checklists:{},vacations:[],externalOvertime:[]};
  for(const row of check.items){const v=JSON.parse(row.value);if(row.key.startsWith('session/'))state.sessions[row.key.slice(8)]=v;else if(Object.hasOwn(state,row.key))state[row.key]=v;}
  // Preserve the existing planning JSON shape; additional operational tables are exported separately within the same document.
- if(check.manifest)state.backupArchive={manifest:check.manifest,tables:Object.fromEntries(check.items.filter(x=>x.key.startsWith('backup/')&&x.key!=='backup/manifest').map(x=>[x.key.slice(7),JSON.parse(x.value)]))};
+ if(check.manifest)state.backupArchive={manifest:check.manifest,tables:Object.fromEntries(check.items.filter(x=>PB_BACKUP_TABLES.includes(x.key.slice(7))).map(x=>[x.key.slice(7),JSON.parse(x.value)]))};
  return state;
 }
 function pbForm(action,body){return '<form method="POST" action="'+action+'">'+body+'</form>';}
@@ -2350,11 +2358,13 @@ export default {async fetch(request,env,ctx){
    if(!permit('backups.bekijken'))return respond({error:'Geen toegang.'},403);
    const id=url.searchParams.get('id')||'';if(!/^[a-f0-9-]{36}$/.test(id))return respond({error:'Ongeldig ID.'},400);
    const check=await pbBackupInspect(env.DB,id);if(!check)return respond({error:'Niet gevonden.'},404);
+   let externalStatus='missing';
+   if(check.meta.external&&check.status==='verified'){try{const key='ploeg-b/'+new Date(Number(check.meta.ts)).toISOString().slice(0,10)+'/'+id+'.json';externalStatus=(await verifyArchive(env.BACKUPS,key,check.manifest.digest)).status;}catch{externalStatus='invalid';await pbBackupWarnSafe(env,'external',id);}}
    const status=check.status==='verified'?'Integriteit bevestigd':check.status==='legacy'?'Ouder herstelpunt zonder manifest':'Integriteitscontrole mislukt';
    if(check.status==='invalid')await pbBackupWarnSafe(env,'local',id);
-   if(request.headers.get('Accept')?.includes('application/json'))return respond({status:check.status,created:pbDate(check.meta.ts),origin:check.meta.origin,external:!!check.meta.external,entries:check.items.length});
+   if(request.headers.get('Accept')?.includes('application/json'))return respond({status:check.status,created:pbDate(check.meta.ts),origin:check.meta.origin,external:!!check.meta.external,externalStatus,entries:check.items.length});
    if(!request.headers.get('X-PB-Embedded'))return Response.redirect(url.origin+'/?view=backups',302);
-   return screen('Automatische herstelpunten','<p><strong>'+htmlEsc(status)+'</strong></p><p>'+check.items.length+' opgeslagen onderdelen. Alleen-lezen controle; er zijn geen gegevens hersteld of gewijzigd.</p><p><a href="/backups">Terug naar herstelpunten</a></p>');
+   return screen('Automatische herstelpunten','<p><strong>'+htmlEsc(status)+' · Externe documenten: '+htmlEsc(externalStatus)+'</strong></p><p>'+check.items.length+' opgeslagen onderdelen. Alleen-lezen controle; er zijn geen gegevens hersteld of gewijzigd.</p><p><a href="/backups">Terug naar herstelpunten</a></p>');
   }
   if(path==='/backups/test-warning'&&request.method==='POST'){
    if(!permit('backups.beheren')||!csrfOK(request,url)||env.PB_TEST_MODE!==true)return respond({error:'Geen toegang.'},403);
@@ -2667,3 +2677,4 @@ if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);
 
 export {registerIsolatedSeed,initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore,pbAtomicChanges};
 export {pbSnapshot,pbBackupInspect,pbBackupWarning,pbBackupWatch};
+

@@ -4,9 +4,9 @@ import {Miniflare} from 'miniflare';
 import {initDb,pbSnapshot,pbBackupInspect,pbBackupWarning} from '../worker.js';
 import {runSystemChecks,systemStatus} from '../system-status.js';
 test('R2 round-trip, manifest integrity, missing/corrupt objects and warning deduplication',{timeout:60000},async t=>{
- const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['BACKUPS']});
+ const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['BACKUPS','DOCUMENTS']});
  try{
- const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),env={DB,BACKUPS,PB_TEST_MODE:true,TEST_OUTBOX:{record:async()=>({ok:true,simulated:true})}};
+ const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS'),env={DB,BACKUPS,DOCUMENTS,PB_TEST_MODE:true,TEST_OUTBOX:{record:async()=>({ok:true,simulated:true})}};
  await initDb(DB);await DB.prepare('INSERT INTO planner_data(key,value,version) VALUES(?,?,1)').bind('tasks','["Fictief proces"]').run();
  await t.test('Empty isolated bucket is tested with a disposable object',async()=>{await runSystemChecks(env,{inspectBackup:pbBackupInspect});assert.equal((await systemStatus(env)).checks.find(c=>c.component==='r2').status,'ok');assert.equal((await BACKUPS.list({prefix:'technical-check/'})).objects.length,0);await DB.prepare('DELETE FROM pb_system_leases').run();});
  let id,key;
