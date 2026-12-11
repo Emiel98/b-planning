@@ -91,3 +91,12 @@ Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van
 - Gerichte API-suite 3/3 geslaagd. Volledige lokale `npm run check`: **323/323 geslaagd**, 0 mislukt/overgeslagen. CI van de nieuwe testcommit volgt; dit zijn lokale uitslagen, geen fysieke browserproeven.
 - Beide GitHub-workflows zijn actief: System tests (`431013453`) en Android release APK (`439810637`). De Android-buildworkflow is apart aan `android-release-1.2` gekoppeld; er is in deze uitvoering geen nieuwe APK gebouwd of fysieke pushontvangst bevestigd.
 - PR #51 met releasebewijzen is gemerged in staging (`65709e4`). Productievoorstel [#52](https://github.com/emiellotharverhagen-cpu/b-planning/pull/52) is een concept; oorspronkelijke releasehead `95f47cf` heeft groene CI (`48708285115`). Main is nog niet gewijzigd.
+
+## Eerdere R2-archieven gecontroleerd
+
+- Alle 20 aanwezige productiearchieven onder `ploeg-b/` daadwerkelijk gelezen op 11 december 2026 om 04:49 CET, uitsluitend leesoperaties. [Volledig resultaat](evidence/2026-12-11-historical-archive-audit.json).
+- 1 nieuw formaat-3-archief volledig geverifieerd: 56 tabellen en 2 documenten.
+- 8 formaat-2-archieven hebben een overeenkomende oorspronkelijke SHA-256 voor de database-items, maar geen documentintegriteitsindex. Dit bewijst geen volledige databasedekking of documentherstel.
+- 11 oudere archieven hebben geen oorspronkelijke SHA-256-manifest. Hun oorspronkelijke integriteit kan niet achteraf worden bewezen; zij zijn niet als geslaagd gemarkeerd.
+- Geen aantoonbare hashafwijking in de 9 archieven die een oorspronkelijke digest hebben. Geen oud archief verwijderd of aangepast. De nieuwe veilige bewaartermijn telt deze 19 oude gedeeltelijke/onverifieerbare archieven niet mee als volledig geverifieerde herstelkopieën.
+- De prognose-API-commit `9b8a6b4` heeft groene GitHub CI, run `48708556932`.
