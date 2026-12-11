@@ -84,3 +84,10 @@ Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van
 - Bewijsbestanden: [herstelpunten](evidence/2026-12-11-checkpoints.json), [publieke HTTP-controles](evidence/2026-12-11-public-http.json). Geen persoonsgegevens of credentials opgenomen.
 - Blokkade voor volledige functionele eindcontrole: aangemelde testbrowsersessie ontbreekt; fysieke Android-push en e-mailontvangst niet waargenomen.
 - Eerstvolgende actie: aangemelde stagingpraktijktest uitvoeren, veilige main-integratie met behoud van productieconfiguratie en groene CI, daarna productiepublicatie. Volledig productieherstel en overige open punten blijven expliciet open.
+
+## Prognose-API-regressie 11 december 2026
+
+- Nieuwe uitvoerbare `tests/forecast-api.test.mjs`: 7/14/30 kalenderdagen inclusief vrije dagen, zesdiensten-cyclus, D1-opslag, generatornaam/tijdstip, bekijken/genereren apart, directe persoonlijke intrekking, verlopen uitzondering, ongeldige datum/periode, CSRF en onveranderde snapshot bij weigering.
+- Gerichte API-suite 3/3 geslaagd. Volledige lokale `npm run check`: **323/323 geslaagd**, 0 mislukt/overgeslagen. CI van de nieuwe testcommit volgt; dit zijn lokale uitslagen, geen fysieke browserproeven.
+- Beide GitHub-workflows zijn actief: System tests (`431013453`) en Android release APK (`439810637`). De Android-buildworkflow is apart aan `android-release-1.2` gekoppeld; er is in deze uitvoering geen nieuwe APK gebouwd of fysieke pushontvangst bevestigd.
+- PR #51 met releasebewijzen is gemerged in staging (`65709e4`). Productievoorstel [#52](https://github.com/emiellotharverhagen-cpu/b-planning/pull/52) is een concept; oorspronkelijke releasehead `95f47cf` heeft groene CI (`48708285115`). Main is nog niet gewijzigd.
