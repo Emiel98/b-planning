@@ -1,0 +1,29 @@
+{
+  "staging": {
+    "ok": true,
+    "id": "863acb42-64c5-4fc5-b2cd-a664e5f304bc",
+    "key": "ploeg-b/2026-12-11/863acb42-64c5-4fc5-b2cd-a664e5f304bc.json",
+    "digest": "874ac07f231dc03b44859fadb1233e1082a9b46b0defddfb54ed89af34de47d3",
+    "tables": 57,
+    "documents": 0,
+    "created": 1796960514994
+  },
+  "production_created": {
+    "ok": true,
+    "id": "05be8580-d23c-4465-aafa-20d1a0cba21f",
+    "key": "ploeg-b/2026-12-11/05be8580-d23c-4465-aafa-20d1a0cba21f.json",
+    "digest": "98e64d9595d63d030ccf25eaf9eda27be09ac39e022d0d42dd69c90fde28fc56",
+    "tables": 56,
+    "documents": 2,
+    "created": 1796960631913
+  },
+  "production_verified": {
+    "ok": true,
+    "id": "05be8580-d23c-4465-aafa-20d1a0cba21f",
+    "key": "ploeg-b/2026-12-11/05be8580-d23c-4465-aafa-20d1a0cba21f.json",
+    "digest": "98e64d9595d63d030ccf25eaf9eda27be09ac39e022d0d42dd69c90fde28fc56",
+    "status": "verified",
+    "tables": 56,
+    "documents": 2
+  }
+}

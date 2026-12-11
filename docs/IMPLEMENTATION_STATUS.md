@@ -1,10 +1,10 @@
 # Ploeg B Planning — permanente uitvoeringsregistratie
 
-Bijgewerkt: 10 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+Bijgewerkt: 11 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
 ## Actieve uitvoering
 
-- Branch: `fix/document-backup-verification`, PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49).
+- PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49) en [#50](https://github.com/emiellotharverhagen-cpu/b-planning/pull/50) zijn samengevoegd en gepubliceerd op staging. Huidige stagingcommit: `6295ff01cf18c39cb005ede38a0756ef444e4c2a`.
 - Basis: `bc99f0f59802563e6f50c806f8ed9414ba76265b`; eerdere commits `8f15b5e`, `9509e76`, `bc99f0f` gecontroleerd.
 - Dit wijzigingspakket: `Complete database archives and verified isolated document recovery` (exacte SHA beschikbaar in de geschiedenis van dit bestand).
 - Automatische uitvoeringstaken tijdelijk gepauzeerd tijdens deze handmatige uitvoering om concurrerende wijzigingen te voorkomen. Technische bewaking actief. Hervat uitvoeringstaken bij overdracht zolang de opdracht open is.
@@ -26,7 +26,7 @@ Uitgevoerd in PR #49:
 Bewijs:
 
 - Ongewijzigde basis: `npm run check`: **306/306 geslaagd**.
-- Gewijzigde suite: **315/315 geslaagd**; afzonderlijke nieuwe bewaartermijntest **1/1 geslaagd**. CI moet de gecombineerde commit nog bevestigen.
+- Back-upsuite in GitHub CI: **316/316 geslaagd**, run `48707035138`, commit `75ce657`. Gecombineerd met navigatie: **320/320 geslaagd**, staging CI-run `48707613498`, commit `6295ff0`. Cloudflare release gate bevestigt 320 tests, twee migratietests en een schone dependency-audit.
 - D1-rechtenmigratie: **2/2 Python-tests geslaagd**.
 - `npm audit --omit=dev --audit-level=low` en testafhankelijkheden: **0 kwetsbaarheden**.
 - Volledig lokaal applicatieherstel: **10/10 tests geslaagd** (inbegrepen in suite). Succes, ontbrekend/beschadigd bestand, fout digest, R2-schrijffout, afgedwongen SQL-rollback, documentmetadata, BLOB, FK/quick_check.
@@ -37,8 +37,8 @@ Bewijs:
 
 Nog open:
 
-- CI en staging-publicatie van deze commit; functionele stagingcontrole.
-- Productieherstelpunt, onafhankelijke verificatie van de productie-R2-kopie, integratie met behoud van productieconfiguratie, deployment en live eindcontrole.
+- Aangemelde functionele stagingcontrole in browser/APK nog open. Live publieke healthcheck en anonieme API-weigering zijn geslaagd; dit vervangt geen aangemelde praktijktest.
+- Productieherstelpunt en onafhankelijke R2-verificatie zijn voltooid, zie releasebewijs hieronder. Main-integratie, productiepublicatie en live eindcontrole nog open; geen productiepublicatie zonder de resterende stagingcontrole.
 - Beheerdersinterface voor volledig applicatieherstel: bestaande `/api/restore` blijft planningherstel; nieuwe volledige herstelroutine is opzettelijk alleen voor geïsoleerde omgevingen toegankelijk. Productieherstel vereist onderhouds-/concurrencybeveiliging en afzonderlijke autorisatietests.
 - Opschoning van ongepubliceerde documentkopieën na afgebroken back-up en oude herstelbestanden; geen automatische verwijdering zonder bewezen referentieveiligheid.
 - Schaaltest bij grote archieven: huidige implementatie gebruikt één D1-batch en per bestand een geheugenbuffer. Geen onbewezen claim over onbeperkte omvang of Worker CPU.
@@ -47,9 +47,9 @@ Nog open:
 
 | Onderdeel | Status en uitgevoerd bewijs | Commit / PR / deployment | Resterend / eerstvolgende concrete actie |
 |---|---|---|---|
-| GitHub/integratie | #7/#12/#40 gemerged; #49 hervat; geen force push | Bovenstaande SHA's, #49 | CI afronden, staging eerst, main pas na herstelpunt |
+| GitHub/integratie | #7/#12/#40/#49/#50 gemerged; main volledig voorouder van staging; geen force push | `6295ff0`, PR #49/#50 | Productieconfiguratie behouden bij main-integratie |
 | Rollen/rechten | Bestaande positieve/negatieve suites en 2 migratietests geslaagd | Basis bc99f0f + #49 | Iedere route/handeling inventariseren; uitzonderingen, intrekking en API live bevestigen |
-| Mobiele navigatie | Bestaande unit-/integratiesuites geslaagd; D1-data nu volledig geback-upt | #49 | Rechtenverlies persistent opschonen; echte browser/APK-apparaatsynchronisatie controleren |
+| Mobiele navigatie | Operator-PUT gerepareerd; rechtenverlies persistent opgeschoond; positieve/negatieve API-tests geslaagd | `d93bab9`, PR #50, staging `556b34bd-ddcb-46aa-8af4-9fd456bcadb3` | Echte browser/APK-apparaatsynchronisatie controleren |
 | Intelligente planning | Bestaande planningssuite geslaagd | Basis bc99f0f | Praktijkgevallen gedeeltelijke beschikbaarheid, begeleiding en herverdeling nalopen |
 | Prognose | Bestaande serverpariteitstest geslaagd; snapshot-tabel valt onder dynamische back-updekking | #49 | 7/14/30 dagen live en CPU/prestaties meten |
 | Dienstregistratie/controle | Bestaande sluit-/heropen-/concept-/concurrentietests geslaagd | Basis bc99f0f | Desktop/mobiele praktijkcontrole en herinneringen |
@@ -58,15 +58,29 @@ Nog open:
 | Meldingen/APK | Bestaande push-/apparaat-/negatieve tests geslaagd | Basis bc99f0f | Fysieke ontvangst niet getest; browser/Android-ontvangstbewijs nodig |
 | Betrouwbaarheid | Dependency-audits schoon; backup-integriteit en echte D1/R2-proef geslaagd | #49 | Live systeemstatus, sessies/PIN/biometrie en performance verder controleren |
 | UI desktop/mobiel | Bestaande HTML-/layouttests geslaagd | Basis bc99f0f | Echte visuele browsercontrole alle pagina's nog niet uitgevoerd |
-| Publicatie | Niet uitgevoerd voor nieuwe wijzigingen | Geen staging/main-deployment van #49 | Verplichte publicatievolgorde volgen |
+| Publicatie | PR #49 en #50 op staging gepubliceerd; main nog ongewijzigd | Staging `556b34bd-ddcb-46aa-8af4-9fd456bcadb3` | Aangemelde stagingcontrole, productieintegratie en live eindcontrole |
 | Eindrapport/automatisering | Niet afgerond | Geen PDF | Pas na volledige aantoonbare afronding PDF en uitvoeringstaak definitief uitschakelen |
 
 Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van fysieke pushontvangst of volledig functionerende productie. Hervat bij de hierboven genoemde concrete acties; herhaal controles alleen na relevante wijzigingen of nieuwe fouten.
 
 ## Vervolg: mobiele navigatie
 
-- Back-upimplementatie vastgelegd in commit `29c81d0d28f9744029c8897bf842614c04cbbf5d` (PR #49); CI-run `48601341202` gestart, nog in wachtrij op moment van deze aanvulling.
+- Eerste upload `29c81d0` had een afgekapt Worker-bestand; CI-run `48601341202` faalde. Hersteld in `75ce657` met identieke lokale/remote Git-blobhash; CI-run `48707035138` geslaagd. Navigatiebranch eveneens hersteld in `d93bab9`, CI-run `48707040264` geslaagd. Foute commits blijven in de geschiedenis; geen force push.
 - Concrete fout gerepareerd: de algemene API-schrijfblokkade voor operators stond vóór de mobiele-navigatieroute. Daardoor werd opslaan ondanks het juiste aanpasrecht geweigerd. Uitsluitend de eigen mobiele-navigatie-PUT passeert nu die algemene blokkade; de eigen route blijft bekijken/aanpassen/CSRF/rechten controleren.
 - Snelkoppelingen waarvoor rechten vervallen worden voortaan in D1 verwijderd. Opnieuw toekennen van rechten brengt verwijderde snelkoppelingen niet terug. Vergelijk-en-wijzig voorkomt overschrijven van gelijktijdige voorkeurswijzigingen.
 - Nieuwe echte Worker-API-tests: vier rollen, anoniem, max. vier, dubbele/verboden routes, CSRF, accountisolatie, reset, persoonlijke intrekking, verlopen tijdelijke uitzondering, onafhankelijk bekijken/aanpassen en gelijktijdige wijziging. Gerichte suite **19/19 geslaagd**.
-- Afzonderlijke branch `fix/mobile-navigation-rights-persistence`, gebaseerd op `29c81d0`; PR volgt. Nog geen deployment of fysieke APK/browser-synchronisatietest geclaimd.
+- PR #50 samengevoegd in `6295ff01cf18c39cb005ede38a0756ef444e4c2a`; Cloudflare-build `21f113d9-618a-443b-989d-a5d854fc0e9d` heeft de release gate en deployment succesvol afgerond. Fysieke APK/browser-synchronisatie niet geclaimd.
+
+## Releasebewijs 11 december 2026
+
+- PR #49 stagingmerge `5e562e91dab0767a2e3c415089c1e14df9b8661e`; Cloudflare-build `7ddc4694-93ea-4430-99ce-a3507e345ad3` succesvol.
+- PR #50 stagingmerge `6295ff01cf18c39cb005ede38a0756ef444e4c2a`; Cloudflare-versie `556b34bd-ddcb-46aa-8af4-9fd456bcadb3`, publicatie voltooid 11 december 2026 om 04:43 CET.
+- Stagingherstelpunt `863acb42-64c5-4fc5-b2cd-a664e5f304bc`: alle 57 applicatietabellen, 0 documenten, SHA-256 `874ac07f231dc03b44859fadb1233e1082a9b46b0defddfb54ed89af34de47d3`. Aangemaakt en geverifieerd met dezelfde archiefmodule via tijdelijke onderhouds-Worker, niet via de aangemelde applicatieroute.
+- Productieherstelpunt `05be8580-d23c-4465-aafa-20d1a0cba21f`: alle 56 applicatietabellen en 2 documenten, SHA-256 `98e64d9595d63d030ccf25eaf9eda27be09ac39e022d0d42dd69c90fde28fc56`. Tweede afzonderlijke HTTP-aanvraag heeft het volledige R2-archief opnieuw gelezen en met de D1-manifestdigest vergeleken: `verified`.
+- Beide tijdelijke onderhouds-endpoints uitgeschakeld na gebruik. Productiegegevens alleen gelezen; uitsluitend back-upcatalogus en nieuwe back-upobjecten toegevoegd. Geen herstel uitgevoerd op productie.
+- Live D1-controle: beide databases `quick_check=ok`, geen FK-fouten en 0 verweesde documentversies. Productie bevat 2 documentversies, totaal 1.646.349 bytes. Bindings na stagingdeploy nog steeds gescheiden.
+- Staging `/api/health`: HTTP 200, environment `staging`, header `isolated-test`; anonieme `/api/bootstrap` en `/api/mobile-navigation`: HTTP 401. Gemeten externe rondreistijd bevat de uitvoeringsproxy en is geen Worker-CPU-meting.
+- De opgegeven root-URL `https://planningb.workers.dev` levert vanuit de uitvoeringsomgeving HTTP 503. Geconfigureerde productie-Worker en de bestaande systeemmonitor gebruiken `https://ploeg-b-planning.planningb.workers.dev`; De canonieke productie-URL is gecontroleerd: `/api/health` HTTP 200, environment `production`; anonieme bootstrap HTTP 401.
+- Bewijsbestanden: [herstelpunten](evidence/2026-12-11-checkpoints.json), [publieke HTTP-controles](evidence/2026-12-11-public-http.json). Geen persoonsgegevens of credentials opgenomen.
+- Blokkade voor volledige functionele eindcontrole: aangemelde testbrowsersessie ontbreekt; fysieke Android-push en e-mailontvangst niet waargenomen.
+- Eerstvolgende actie: aangemelde stagingpraktijktest uitvoeren, veilige main-integratie met behoud van productieconfiguratie en groene CI, daarna productiepublicatie. Volledig productieherstel en overige open punten blijven expliciet open.
