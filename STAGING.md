@@ -11,15 +11,16 @@ Deze branch is uitsluitend voor ploeg-b-planning-test. Basis van de app: main 24
 - Supervisor-testcentrum: /test-centre, alleen na een echte Supervisor-aanmelding. Laad de fictieve basisgegevens via de bevestiging. Dit vervangt oefenplanning, maar behoudt accounts en apparaatkoppelingen.
 - Scenario’s gebruiken echte dienstregistraties in de testdatabase. Afgesloten diensten blijven ook voor de scenariolader vergrendeld.
 - E-mail en push worden vóór externe verzending afgevangen en uitsluitend in pb_test_events bewaard. Niets wordt naar echte ontvangers verstuurd. Browsertoestemming/pushprovideraflevering kan met deze simulatie niet worden getest.
-- Automatische cronjobs zijn uitgeschakeld. De rapportagecontrole is handmatig vanuit het testcentrum te starten met dezelfde serverfunctie en gesimuleerde verzending.
+- De dagelijkse taak om 02.00 UTC maakt een echt herstelpunt in de afzonderlijke testdatabase en testbucket. De rapportagecontrole is ook handmatig vanuit het testcentrum te starten met gesimuleerde verzending.
 - npm run check voert syntaxis-, regressie- en lokale D1-integratietests uit. De gepinde lokale workerd ondersteunt compatibility date 2026-08-06; wrangler behoudt 2026-11-24. Controleer nieuwere platformdetails daarnaast op de gepubliceerde testsite.
 - Gebruik uitsluitend fictieve gegevens. Deze omgeving is geen kopie van de productiedatabase.
 
 Synchronisatie: alle productiecode overgenomen met aparte testentry, fictieve seed, gesimuleerde verzending en atomaire vakantieopslag. De daadwerkelijke Cloudflare-bindingen blijven onafhankelijk te controleren.
 
 ## Dependencies
-Cloudflare gebruikt `npm ci` in de repositoryroot, uitsluitend voor de applicatieafhankelijkheden. De staging-testtools zijn apart vastgelegd in `tests/package.json` en worden geïnstalleerd met `npm install --prefix tests --no-package-lock --ignore-scripts --no-audit --no-fund` vóór `npm run check`. Dit houdt testtools buiten de productiebuild; transitieve testdependencies hebben nog geen eigen lockbestand.
+Cloudflare gebruikt `npm ci` in de repositoryroot, uitsluitend voor de applicatieafhankelijkheden. De staging-testtools zijn apart vastgelegd in `tests/package.json` en worden geïnstalleerd met `npm ci --prefix tests --ignore-scripts --no-audit --no-fund` vóór `npm run check`. De testversies zijn vastgelegd in tests/package-lock.json.
 
 ## Technische bewaking (4 december 2026)
 
 De monitoringcron draait iedere vijf minuten. Deze start uitsluitend systeemcontroles, geen rapportage-, bericht- of back-uptaken. STAGING_BACKUPS koppelt uitsluitend ploeg-b-backups-test; productie BACKUPS wordt nog altijd weggefilterd. E-mail en push blijven simulaties. Het dashboard staat onder Beheer & beveiliging > Systeemstatus en is uitsluitend voor de eigenaar. Tests zijn reproduceerbaar met tests/package-lock.json. De releasecontrole vereist Node.js 24.
+

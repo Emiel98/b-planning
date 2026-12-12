@@ -26,7 +26,7 @@ export async function runBackupDrill(env) {
  const database=await captureDatabase(env.SOURCE),documents=await copyDocuments(env.DOCUMENTS,env.BACKUPS,key);
  const items=[{key:'backup/database',value:JSON.stringify(database),version:1},{key:'backup/documents',value:JSON.stringify(documents),version:1}];
  const digest=await archiveHash(JSON.stringify(items.map(x=>[x.key,x.value,x.version]).sort((a,b)=>a[0]<b[0]?-1:1)));
- items.push({key:'backup/manifest',value:JSON.stringify({schema:3,digest,entries:2,documentsComplete:true}),version:1});
+ items.push({key:'backup/manifest',value:JSON.stringify({schema:3,databaseTables:database.tables.map(t=>t.name),digest,entries:2,documentsComplete:true}),version:1});
  await env.BACKUPS.put(key,JSON.stringify({items}));
  ensure((await verifyArchive(env.BACKUPS,key,digest)).status==='verified','External SHA-256 verified');
  await env.TARGET.prepare('INSERT OR REPLACE INTO planner_data VALUES(?,?,?)').bind('tasks','["Before restore"]',9).run();
