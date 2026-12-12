@@ -56,12 +56,30 @@ export async function verifyArchive(bucket, key, expectedDigest) {
   const data = archive.items.filter(x => x.key !== 'backup/manifest');
   const digest = await archiveHash(JSON.stringify(data.map(x => [x.key,x.value,Number(x.version)]).sort((a,b) => a[0]<b[0]?-1:a[0]>b[0]?1:0)));
   if (!manifest || manifest.digest !== digest || (expectedDigest && digest !== expectedDigest) || manifest.entries !== data.length || new Set(archive.items.map(x => x.key)).size !== archive.items.length) throw Error('SHA-256 van R2 wijkt af van het manifest');
+  if (![2,3].includes(manifest.schema)) throw Error('Onbekend back-upformaat');
   const full = manifest.schema === 3;
+  // Only legacy archives may omit the file index. Their original item digest still matters.
+  if (!full && archive.documents == null) return {archive, manifest, database:null, documents:[], status:'legacy-database-only'};
   const documents = full ? JSON.parse(data.find(x => x.key === 'backup/documents')?.value || 'null') : archive.documents;
   if (!Array.isArray(documents)) throw Error('Ouder herstelpunt zonder documentcontrole');
   const database = full ? JSON.parse(data.find(x => x.key === 'backup/database')?.value || 'null') : null;
   if (full && (!database?.tables?.length || !manifest.documentsComplete)) throw Error('Onvolledig herstelpunt');
-  if (full) checkDocumentCoverage(database, documents);
+  if (full) {
+    const names = database.tables.map(t => t.name);
+    if (!Array.isArray(manifest.databaseTables) || new Set(names).size !== names.length ||
+        JSON.stringify(names) !== JSON.stringify(manifest.databaseTables) || !names.includes('planner_data') ||
+        names.some(n => !applicationTable(n)) || (manifest.tables || []).some(n => !names.includes(n))) {
+      throw Error('Databasedekking wijkt af van het manifest');
+    }
+    for (const table of database.tables) {
+      const columns = table.columns?.map(c => c.name);
+      if (!columns?.length || new Set(columns).size !== columns.length || !Array.isArray(table.rows) ||
+          table.rows.some(row => !row || Object.keys(row).length !== columns.length || columns.some(c => !Object.hasOwn(row,c)))) {
+        throw Error('Onvolledige tabel in back-up');
+      }
+    }
+    checkDocumentCoverage(database, documents);
+  }
   for (const file of documents) {
     if (typeof file.key !== 'string' || file.backupKey !== key + '/documents/' + file.key || !/^[a-f0-9]{64}$/.test(file.sha256)) throw Error('Ongeldige documentverwijzing');
     const stored = await bucket.get(file.backupKey);
@@ -118,7 +136,7 @@ export async function restoreIsolatedArchive({db, documents:target, backups, key
 // Keep at least 14 verified external snapshots. Delete only complete snapshots older
 // than 90 days after verifying the newest one; unknown and failed archives survive.
 export async function pruneArchives(bucket, newestKey, expectedDigest, now = Date.now()) {
-  await verifyArchive(bucket, newestKey, expectedDigest);
+  if (!expectedDigest || (await verifyArchive(bucket, newestKey, expectedDigest)).status !== 'verified') return 0;
   const snapshots = []; let cursor;
   do {
     const page = await bucket.list({prefix:'ploeg-b/',cursor});

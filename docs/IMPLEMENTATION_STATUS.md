@@ -1,10 +1,10 @@
 # Ploeg B Planning — permanente uitvoeringsregistratie
 
-Bijgewerkt: 11 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
 ## Actieve uitvoering
 
-- PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49) en [#50](https://github.com/emiellotharverhagen-cpu/b-planning/pull/50) zijn samengevoegd en gepubliceerd op staging. Huidige stagingcommit: `6295ff01cf18c39cb005ede38a0756ef444e4c2a`.
+- PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49) en [#50](https://github.com/emiellotharverhagen-cpu/b-planning/pull/50) zijn samengevoegd en gepubliceerd op staging. PR #53 is daarna gepubliceerd via `de94b299e1635b8b91580b021960a88b0070b362` (Cloudflare `af513f81-3aac-4312-8568-17e9feea246d`).
 - Basis: `bc99f0f59802563e6f50c806f8ed9414ba76265b`; eerdere commits `8f15b5e`, `9509e76`, `bc99f0f` gecontroleerd.
 - Dit wijzigingspakket: `Complete database archives and verified isolated document recovery` (exacte SHA beschikbaar in de geschiedenis van dit bestand).
 - Automatische uitvoeringstaken tijdelijk gepauzeerd tijdens deze handmatige uitvoering om concurrerende wijzigingen te voorkomen. Technische bewaking actief. Hervat uitvoeringstaken bij overdracht zolang de opdracht open is.
@@ -100,3 +100,13 @@ Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van
 - 11 oudere archieven hebben geen oorspronkelijke SHA-256-manifest. Hun oorspronkelijke integriteit kan niet achteraf worden bewezen; zij zijn niet als geslaagd gemarkeerd.
 - Geen aantoonbare hashafwijking in de 9 archieven die een oorspronkelijke digest hebben. Geen oud archief verwijderd of aangepast. De nieuwe veilige bewaartermijn telt deze 19 oude gedeeltelijke/onverifieerbare archieven niet mee als volledig geverifieerde herstelkopieën.
 - De prognose-API-commit `9b8a6b4` heeft groene GitHub CI, run `48708556932`.
+
+## 12 december — back-upstatus en browsercontrole
+
+- PR #53 met historische controle en prognosetests afgerond. CI [48708764335](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48708764335) geslaagd voor `1ab6ac0`. Productievoorstel #52 is nog een concept.
+- Staging heeft om 02.00.43 UTC automatisch herstelpunt `a571bdbb-66c3-4574-889f-e566aa1b4fb6` gemaakt (formaat 3, extern bevestigd). Productie draaide om 02.00.29 UTC nog op formaat 2. Het nieuwe formaat moet voor publicatie opnieuw worden veiliggesteld.
+- De monitor meldde voor staging ten onrechte simulatie bij de back-ups. De nieuwe versie toont de werkelijke uitkomst. E-mail en push blijven simulaties op staging.
+- Oude archieven met een geldige gegevensdigest en zonder documentindex worden als gedeeltelijk getoond. Onbekend formaat, ontbrekende tabel en onvolledige rij blokkeren volledige verificatie. 19 van 19 gerichte back-upcontroles geslaagd.
+- Chromium 158.0.8127.0 met geïsoleerde lokale staging-Worker en fictieve gegevens. Op 390 px liep de rechtenmatrix 53 px buiten het scherm. Negen directe links toonden de dienstpagina. De gebundelde datumcode gaf op het aanmeldscherm een fout. Deze drie problemen zijn gecorrigeerd.
+- [Browserproef](../scripts/qa/browser-check.py) via `node tests/qa-browser.mjs` met Python Playwright en Chromium (eventueel PB_CHROMIUM). Alle 41 routes geopend op zowel 1440 als 390 px. In alle 82 gevallen klopten de actieve route, paginabreedte en zichtbaarheid van de navigatie. Geen JavaScript-fouten. Volgorde gewijzigd, voorbeeld bekeken, opgeslagen en teruggezet. Beide wijzigingen door een tweede aangemelde browsercontext gelezen.
+- De browserproef gebruikt geen live toegangsgegevens of fysiek toestel. Aangemelde controle op het gepubliceerde stagingdomein, fysieke push, volledig beheerherstel en overige open punten blijven apart te bevestigen.
