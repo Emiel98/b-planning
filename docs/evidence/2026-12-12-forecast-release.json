@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-12",
+  "prs": [
+    63,
+    64
+  ],
+  "fix": "70d56ef4ab9132f6ee219f0ec5352b2425f7b35c",
+  "release": "226753f8217ae293d74cef0b68e775a55ae1a3c6",
+  "staging": {
+    "sha": "579019eb9e0c6ff0f153e9e9472821265980461a",
+    "build": "e90aee02-b7c3-42cf-9058-1f5a9c4b3db5",
+    "version": "537b6f2c-6c79-4781-acff-72995a76ff30",
+    "tests": "ℹ pass 354",
+    "release": true
+  },
+  "production": {
+    "sha": "ba3500011129874c1c27245f23519926086a37a0",
+    "build": "610268b1-c597-48a4-86ba-e2b84dacc091",
+    "version": "8fdd9ab8-d817-4e47-980d-22d527a4a78b",
+    "tests": "ℹ pass 354",
+    "release": true
+  },
+  "live": [
+    [
+      [
+        {
+          "version_id": "537b6f2c-6c79-4781-acff-72995a76ff30",
+          "percentage": 100
+        }
+      ],
+      [
+        "0 2 * * *",
+        "*/5 * * * *"
+      ]
+    ],
+    [
+      [
+        {
+          "version_id": "8fdd9ab8-d817-4e47-980d-22d527a4a78b",
+          "percentage": 100
+        }
+      ],
+      [
+        "0 2 * * *",
+        "*/5 * * * *"
+      ]
+    ]
+  ],
+  "ci": [
+    49034550223,
+    49034663658,
+    49035033409,
+    49035129913
+  ],
+  "tests": {
+    "node": 354,
+    "migration": 2,
+    "localChromium": {
+      "widths": [
+        390,
+        1440
+      ],
+      "screens": 82,
+      "sync": true,
+      "forecastPrint": [
+        "portrait",
+        "landscape"
+      ],
+      "planning": {
+        "days": 30,
+        "freeDays": 12,
+        "supervision": true,
+        "partial": true
+      }
+    }
+  },
+  "checkpoint": {
+    "id": "31a52343-818f-43a8-ab2c-0670e8e0b0d3",
+    "ts": 1797114806058,
+    "digest": "23fd06a7a6ec1b38481c54841168508f3e1fea07f81ae1c0cac040b53efdf6db",
+    "status": "verified",
+    "tables": 57,
+    "documents": 2
+  },
+  "maintenanceRoute": {
+    "enabled": false,
+    "bindings": 0
+  },
+  "cloudflareSynthetic": {
+    "db": "ploeg-b-drill-forecast-20261212",
+    "harness": "Isolated Worker with application fetch, local test login, create/read/print authorization for 4 fictional employees",
+    "results": [
+      {
+        "ready": true
+      },
+      {
+        "horizon": 7,
+        "save": 200,
+        "read": 200,
+        "print": 200,
+        "days": 7,
+        "shifts": 4,
+        "free": 3,
+        "saveMs": 678,
+        "valid": true
+      },
+      {
+        "horizon": 14,
+        "save": 200,
+        "read": 200,
+        "print": 200,
+        "days": 14,
+        "shifts": 10,
+        "free": 4,
+        "saveMs": 310,
+        "valid": true
+      },
+      {
+        "horizon": 30,
+        "save": 200,
+        "read": 200,
+        "print": 200,
+        "days": 30,
+        "shifts": 18,
+        "free": 12,
+        "saveMs": 303,
+        "valid": true
+      }
+    ],
+    "timing": [
+      {
+        "path": "POST /test/30",
+        "ts": 1797114762576,
+        "cpuMs": 76,
+        "wallMs": 740,
+        "outcome": "ok",
+        "status": 200
+      },
+      {
+        "path": "POST /test/14",
+        "ts": 1797114758677,
+        "cpuMs": 102,
+        "wallMs": 772,
+        "outcome": "ok",
+        "status": 200
+      },
+      {
+        "path": "POST /test/7",
+        "ts": 1797114754541,
+        "cpuMs": 85,
+        "wallMs": 1153,
+        "outcome": "ok",
+        "status": 200
+      },
+      {
+        "path": "POST /test/0",
+        "ts": 1797114749831,
+        "cpuMs": 31,
+        "wallMs": 903,
+        "outcome": "ok",
+        "status": 200
+      }
+    ],
+    "stored": [
+      [
+        {
+          "quick_check": "ok"
+        }
+      ],
+      [
+        {
+          "horizon": 30,
+          "days": 30,
+          "characters": 45477,
+          "stamped": 1,
+          "attributed": 1
+        }
+      ]
+    ],
+    "endpointEnabled": false,
+    "remainingBindings": 0
+  },
+  "http": [
+    "staging database_ms 25\n/api/health 200  True\n/api/bootstrap 401  True\n/api/mobile-navigation 401  True\n/api/business-restore 401  True\nstaging 390 login controls ok, no submission\nstaging 1440 login controls ok, no submission\n/login 200 login True\n/api/personnel-forecast 401  True\n/api/personnel-forecast/print 401  True\n/backups/verify 200 login True\nALL_OK\n",
+    "production database_ms 17\n/api/health 200  True\n/api/mobile-navigation 401  True\n/api/bootstrap 401  True\n/api/business-restore 401  True\nproduction 390 login controls ok, no submission\nproduction 1440 login controls ok, no submission\n/login 200 login True\n/api/personnel-forecast 401  True\n/api/personnel-forecast/print 401  True\n/backups/verify 200 login True\nALL_OK\n"
+  ],
+  "difference": "wrangler.jsonc"
+}
