@@ -2,12 +2,54 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Planning bij verlof en uitval op 12 december 2026
+
+Branch fix/forecast-supervision-availability, voor staging. Publicatiestatus wordt na de controles bijgewerkt.
+
+- Gedeeltelijk automatisch ingevoerd verlof begrenst het voorstel tot de resterende uren. De nulwaarde uit een aparte aanwezigheidsregistratie blijft leidend. Alleen exact gekoppelde verlofregels zonder taken krijgen een voorlopig voorstel. Zonder bevestigd tijdvak telt dit niet als bezetting.
+- Begeleiding gebruikt uitsluitend werkvensters van een aanwezige, zelfstandig gekwalificeerde begeleider. De leerling telt niet mee als zelfstandige bezetting. Pauze en schoonmaak vallen buiten de begeleide procesuren. Een tekort op een ander proces blokkeert dit voorstel niet.
+- De kaarten en het urentotaal gebruiken de beschikbare tijd per medewerker. Openklappen van een werkdag toont de opgeslagen verdeling met balken. Nieuwe gegevens veranderen de getoonde verdeling pas na opnieuw genereren.
+- Vijf regressies eerst gereproduceerd en daarna verholpen. Lokaal 354/354 Node-tests en 2 D1-migratieproeven geslaagd. Browserproef met fictieve medewerkers en lokale Worker via node tests/qa-browser.mjs --planning op 390 en 1440 pixels. Prognose opgeslagen en in tweede browsercontext geopend. 30 dagen, 12 vrije dagen, vervangende begeleider, uren en heropening zonder dubbele kaarten bevestigd. Geen live gebruikersgegevens gewijzigd.
+
+## Actuele publicatie van 12 december 2026
+
+[Releasebewijs en metingen](evidence/2026-12-12-business-release.json) · [Herstelprocedure](BEDRIJFSHERSTEL.md) · [Productie](https://ploeg-b-planning.planningb.workers.dev/) · [Staging](https://ploeg-b-planning-test.planningb.workers.dev/)
+
+De publicatie van het bedrijfsherstel en de rechtenwijzigingen is afgerond. De onderstaande oudere tussenstanden beschrijven de situatie op het moment van hun meting.
+
+| Stap | GitHub | CI | Cloudflare |
+|---|---|---|---|
+| Herstel | [#60](https://github.com/emiellotharverhagen-cpu/b-planning/pull/60) c709a7f → 1fdc222 | [Geslaagd](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49004673272) | 342 tests, a2d1fc8d |
+| Rechten | [#61](https://github.com/emiellotharverhagen-cpu/b-planning/pull/61) 15120a2 → staging 95f01b1 | [PR](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49005283568) en [staging](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49005394686) geslaagd | 348 tests, 8c0075fb op 100% |
+| Productie | [#62](https://github.com/emiellotharverhagen-cpu/b-planning/pull/62) 0a2080e → main 36accf1 | [PR](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49005813601) en [main](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49005944775) geslaagd | 348 tests, ac9cef8d op 100% |
+
+- Geen open PR’s bij de eindcontrole. #7, #12, #40 en #49 zijn samengevoegd. Alleen wrangler.jsonc verschilt tussen staging en main. De afzonderlijke APK-workflow op android-release-1.2 staat op geslaagd, run 48967555283, ongetekende build.
+- Vóór integratie is productieherstelpunt bd5ee4d9-93ea-4b7f-bf93-4b2b9c879dfc teruggelezen en geverifieerd. 56 tabellen en 2 bestanden. SHA-256 `87e538a39549c220243abd54702d216d08d2644bac55adf4245593d3a5cb08d5`. Tijdelijke route uitgeschakeld, geen koppelingen over. Geen bedrijfsherstel op live databases uitgevoerd.
+- Beide Workers geven 200 op health en login. De anonieme API’s voor bootstrap, prognose, mobiel en bedrijfsherstel geven 401. Verificatie van een herstelpunt leidt zonder sessie naar login. Live inlogpagina’s lokaal in Chromium bediend op 390 en 1440 pixels zonder inlogpoging. Het korte domein planningb.workers.dev geeft 503. Gebruik de volledige productielink.
+- Live databases geven quick_check ok en geen referentiefouten. Gescheiden D1-databases en vier afzonderlijke R2-buckets. Na toevoeging van pb_restore_runs bevat productie 57 applicatietabellen. De bestaande definitie van pb_shift_draft_archive is ook op staging uitgevoerd en leeg bevestigd. Alleen pb_test_meta en pb_test_events komen daar extra voor. De back-upcatalogus zelf valt buiten de telling.
+- De monitor bevestigde na publicatie R2, integriteit en back-ups. De GitHub-status op productie is ok. Op staging is die interne meting onbekend in testmodus. De externe CI en de daadwerkelijke Cloudflare-versies zijn rechtstreeks gecontroleerd.
+
+### Acties na deze release
+
+| Onderdeel | Bevestigd | Vervolg en beperkingen |
+|---|---|---|
+| R2 en herstel | [Afzonderlijke Cloudflare-proef](evidence/2026-12-12-business-drill.json) en lokale aanroep van de echte geplande taak via tests/qa-cron.mjs. Twee geslaagde kopieën, twee fouten, één waarschuwing. Bij fouten bleven alle 17 herstelpunten staan, na succes 14. Oude R2-kopie nog geldig. | Laatste automatische productiearchief van 12 december 02.00 UTC had formaat 2. Controleer vanaf 13 december 02.00 UTC de automatische kopie van formaat 3 met 57 applicatietabellen en de actuele documenten. Test geen herstel op productie. |
+| Rollen | In beide D1-databases 92 rechten en 276 matrixcellen. Lokaal alle cellen gezamenlijk aan en uit gezet, effectieve rechten per rol en zes gerichte scenario’s gecontroleerd. | Controleer de afzonderlijke handelingen met beperkte combinaties, met name afdrukken en toegangsverschillen tussen dashboard, rapport en detailweergave. |
+| Mobiel en interface | Lokale Chromium-proef met 41 pagina’s op twee breedtes, synchronisatie tussen browsercontexten en herstelvenster op beide breedtes geslaagd. | Toegankelijkheid en synchronisatie met een gekoppeld fysiek Android-apparaat verifiëren. |
+| Planning en prognose | Geïsoleerde Worker met de echte rekenfunctie en fictieve gegevens. Cyclus, 7, 14 en 30 dagen gaven HTTP 200. Voor 30 dagen met 6, 12 en 24 personen respectievelijk 418, 373 en 409 ms CPU, steeds 12 vrije dagen. Dit zijn afzonderlijke metingen zonder D1. | Praktijkproef met begeleiding en uitval op aangemelde staging. Meet ook de volledige route met database. |
+| Dienstcontrole en overwerk | De regressietests voor dienstsluiting, concepten, heropenen, overwerk en mutatieconflicten zijn geslaagd. Eerdere aangemelde stagingproeven staan hieronder. | Controleer de meldingen en aflevering na een echte dienstafsluiting. Twee dagrapporten en een cyclusrapport stonden geblokkeerd. Wijzig geen diensten om mail af te dwingen. |
+| Rapporten | Na de rechtenwijziging 26 lokale rendererproeven inclusief anonimisering en 2 prognose-PDF’s geslaagd. | Controleer de resterende visuele afdrukvarianten en fysieke e-mailontvangst. De verzendstatus van de app bewijst geen ontvangst. |
+| APK en meldingen | Zeven historische ontvangst- en weergaveregistraties. Bij controle 0 browserabonnementen en 0 native tokens. APK 1.2 gebruikt browserdelegatie. Afzonderlijke native FCM-configuratie ontbreekt. | Werkelijke browser- en APK-ontvangst, biometrie, apparaatintrekking en synchronisatie op het toestel staan open. Geen berichten verstuurd. |
+| Bewaking | Beide Workers hebben de vijfminutentaak en de dagelijkse taak om 02.00 UTC. | Technische bewaking actief houden. De afrondingstaak blijft de enige schrijvende taak. Geen PDF-eindrapport zolang de vereiste proeven openstaan. |
+
+## Onderbouwing van deze release
+
 ## Toegangscontrole en historie op 12 december
 
 - De persoonlijke toekenning van een los instellingenrecht kon interne notities zichtbaar maken. Dezelfde selectie van gegevens geldt nu bij openen, hernoemen en vakantiewijzigingen. Ingetrokken dienstrechten schermen registraties van anderen af. De eigen uren blijven afhankelijk van het eigen recht.
 - Niet-bestaande vervaldata worden geweigerd. De periodieke taak en het eerste verzoek na afloop kunnen het verval registreren. Dubbele vastlegging wordt in één transactie voorkomen.
 - Lokaal 348 van 348 Node-tests en beide D1-migratieproeven geslaagd. Zes gerichte proeven gebruiken fictieve accounts en de Worker-routes. Alle matrixcellen zijn in twee standen getest, met afzonderlijke controles op mobiel, prognose, herstel, mutatieantwoorden en rechtenhistorie. Dit bewijst de effectieve matrix, niet iedere mogelijke combinatie van API-handelingen.
-- Volgende stap is CI en staging voor fix/rights-session-privacy, gevolgd door een gezamenlijke publicatie na de verplichte controles.
+- Publicatie voltooid via #61 en #62.
 
 ## Beveiligd bedrijfsherstel op 12 december
 
@@ -16,7 +58,7 @@ PR #60, c709a7f, CI 49004673272 geslaagd en samengevoegd naar staging 1fdc222. C
 - Onder Herstelpunten → Controleren → Herstel voorbereiden ziet alleen de hoofdbeheerder de aantallen en het tijdstip. De bevestiging is vijf minuten geldig voor dezelfde sessie en gegevens. Na pincode en eventueel tweestapsverificatie wordt een nieuwe externe veiligheidskopie gecontroleerd. De server weigert onbevoegde aanvragen, onvolledige archieven, gewijzigde gegevens en afwijkende schema’s.
 - Het herstel zet bedrijfsgegevens inclusief diensten, vergrendelingen, overwerk, taken, prognose indien aanwezig, documenten, versies en leesbevestigingen terug. Beveiligingsinstellingen, accounts, sessies, rechten, verzendhistorie en wijzigingslog blijven actueel. De volledige databaseproef blijft apart en geïsoleerd. Eerdere R2-objecten worden behouden. Bij een onzekere uitkomst eerst de historie controleren. Vermijd herhaald herstellen wegens extra opslag.
 - Lokaal 342/342 Node-tests, twee migratietests en Chromium op 390 en 1440 pixels geslaagd. Cloudflare met fictieve gegevens in een eigen D1 en testbuckets bevestigde de terugdraaiing bij conflict en vervolgens alle tien controles bij herstel. De tijdelijke Worker is uitgeschakeld en losgekoppeld.
-- Productie volgt samen met de correctie van de toegangscontrole. Geen destructieve live hersteltest.
+- Productie uitgevoerd via #62. Geen destructieve live hersteltest.
 
 ## Eerdere publicatie op 12 december 2026
 
