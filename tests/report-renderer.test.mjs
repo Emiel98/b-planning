@@ -35,17 +35,18 @@ test('Managementrapport toont of een dienst definitief is afgesloten en door wie
   assert.match(rendererSource, /Niet definitief afgesloten/);
 });
 
-function managementReportFor(lock = true) {
+function managementReportFor(lock = true, flags = ['names', 'reasons']) {
   const state = {
     people: [{ name: 'Robin' }],
     sessions: {
       '2026-12-01_0': {
         date: '2026-12-01',
         shift: 0,
+        note: 'Robin ziek, zie overdracht',
         rows: [{ name: 'Robin', attendance: 8, task: 'Autoclaven', hours: 8 }]
       }
     },
-    checklists: {},
+    checklists: { '2026-12-01_0': [{title:'Robin ziek, vervanging',done:true}] },
     shiftLocks: lock ? { '2026-12-01_0': 1796083200000 } : {},
     shiftLockActors: lock ? { '2026-12-01_0': 'Supervisor' } : {}
   };
@@ -62,7 +63,7 @@ function managementReportFor(lock = true) {
     return { regular, overtime: 0, absence: 0, remaining: Number(employee.attendance) - regular };
   };
   const renderer = createReportRenderer({
-    state, externalOvertime: [], monthFilter: '2026-12', pbCycleDate: '2026-12-01',
+    state, externalOvertime: [{work_date:'2026-12-01',employee_name:'Robin',other_team:'D',start_time:'06:00',end_time:'08:00',break_minutes:0,net_minutes:120,notes:'Robin ziek, toelichting'}], monthFilter: '2026-12', pbCycleDate: '2026-12-01',
     pbReportDate: '2026-12-01', year: 2026, vacationReportPeriod: 'alle',
     REPORT_OPTIONS: [], printReportSection: () => '', pbCyclePeriod: () => 'Cyclus',
     pbCycleStart: date => date, scheduled: () => 0, pbEmployedOn: () => true,
@@ -76,7 +77,7 @@ function managementReportFor(lock = true) {
   });
   return renderer.pbManagementReport(false, {
     dates: ['2026-12-01'],
-    parts: ['summary', 'calendar', 'tasks', 'staff', 'absence', 'daily', 'taskdetail', 'notes', 'checks', 'issues', 'names', 'reasons']
+    parts: ['summary', 'calendar', 'tasks', 'staff', 'absence', 'daily', 'taskdetail', 'notes', 'checks', 'issues', 'externalOvertime', ...flags]
   });
 }
 
@@ -90,4 +91,21 @@ test('Managementrapport signaleert een dienst die nog niet definitief is afgeslo
   const html = managementReportFor(false);
   assert.match(html, /Niet definitief afgesloten/);
   assert.match(html, /Dienst is nog niet definitief afgesloten/);
+});
+
+
+test('Anonymous reports omit identifying notes, checklist titles and overtime comments', () => {
+  const anonymous = managementReportFor(true, ['reasons']);
+  assert.doesNotMatch(anonymous, /Robin|Supervisor|vervanging|toelichting/);
+  assert.match(anonymous, /Operator [0-9]/);
+  assert.match(anonymous, /Afgevinkt/);
+  assert.match(anonymous, /Ploeg D/);
+});
+test('Reason masking also protects free text while keeping operator names and hours', () => {
+  const hidden = managementReportFor(true, ['names']);
+  assert.doesNotMatch(hidden, /ziek|vervanging|toelichting/);
+  assert.match(hidden, /Robin/);
+  assert.match(hidden, /Afgevinkt/);
+  const original = managementReportFor();
+  for (const word of ['overdracht','vervanging','toelichting']) assert.ok(original.includes(word));
 });
