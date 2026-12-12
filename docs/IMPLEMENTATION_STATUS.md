@@ -2,6 +2,33 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Toegangscontrole en historie op 12 december
+
+- De persoonlijke toekenning van een los instellingenrecht kon interne notities zichtbaar maken. Dezelfde selectie van gegevens geldt nu bij openen, hernoemen en vakantiewijzigingen. Ingetrokken dienstrechten schermen registraties van anderen af. De eigen uren blijven afhankelijk van het eigen recht.
+- Niet-bestaande vervaldata worden geweigerd. De periodieke taak en het eerste verzoek na afloop kunnen het verval registreren. Dubbele vastlegging wordt in één transactie voorkomen.
+- Lokaal 348 van 348 Node-tests en beide D1-migratieproeven geslaagd. Zes gerichte proeven gebruiken fictieve accounts en de Worker-routes. Alle matrixcellen zijn in twee standen getest, met afzonderlijke controles op mobiel, prognose, herstel, mutatieantwoorden en rechtenhistorie. Dit bewijst de effectieve matrix, niet iedere mogelijke combinatie van API-handelingen.
+- Volgende stap is CI en staging voor fix/rights-session-privacy, gevolgd door een gezamenlijke publicatie na de verplichte controles.
+
+## Beveiligd bedrijfsherstel op 12 december
+
+PR #60, c709a7f, CI 49004673272 geslaagd en samengevoegd naar staging 1fdc222. Cloudflare-build 8d8d280a-704e-42e8-9246-93d8536ccc2f geslaagd met 342 tests. Worker a2d1fc8d-9b7f-4aa0-ad9a-6e8a30d49da3. Live health en login 200, vier beveiligde API’s anoniem 401 inclusief bedrijfsherstel. D1 quick_check ok, nul referentiefouten en gescheiden koppelingen. Stagingmonitor voor deployments gaf onbekend, de build is rechtstreeks gecontroleerd. [Bewijs van de geïsoleerde proef](evidence/2026-12-12-business-drill.json).
+
+- Onder Herstelpunten → Controleren → Herstel voorbereiden ziet alleen de hoofdbeheerder de aantallen en het tijdstip. De bevestiging is vijf minuten geldig voor dezelfde sessie en gegevens. Na pincode en eventueel tweestapsverificatie wordt een nieuwe externe veiligheidskopie gecontroleerd. De server weigert onbevoegde aanvragen, onvolledige archieven, gewijzigde gegevens en afwijkende schema’s.
+- Het herstel zet bedrijfsgegevens inclusief diensten, vergrendelingen, overwerk, taken, prognose indien aanwezig, documenten, versies en leesbevestigingen terug. Beveiligingsinstellingen, accounts, sessies, rechten, verzendhistorie en wijzigingslog blijven actueel. De volledige databaseproef blijft apart en geïsoleerd. Eerdere R2-objecten worden behouden. Bij een onzekere uitkomst eerst de historie controleren. Vermijd herhaald herstellen wegens extra opslag.
+- Lokaal 342/342 Node-tests, twee migratietests en Chromium op 390 en 1440 pixels geslaagd. Cloudflare met fictieve gegevens in een eigen D1 en testbuckets bevestigde de terugdraaiing bij conflict en vervolgens alle tien controles bij herstel. De tijdelijke Worker is uitgeschakeld en losgekoppeld.
+- Productie volgt samen met de correctie van de toegangscontrole. Geen destructieve live hersteltest.
+
+## Eerdere publicatie op 12 december 2026
+
+[Releasebewijs](evidence/2026-12-12-r2-dialog-release.json) · [Productie](https://ploeg-b-planning.planningb.workers.dev/) · [Staging](https://ploeg-b-planning-test.planningb.workers.dev/)
+
+- De nieuwe pop-up is gepubliceerd op beide omgevingen. [PR #58](https://github.com/emiellotharverhagen-cpu/b-planning/pull/58), 608e228, staging 5cf427b en Cloudflare 09ddc2f2-2610-4ac0-9e8b-9502d234affe. [PR #59](https://github.com/emiellotharverhagen-cpu/b-planning/pull/59), e8a1c28, main f5d6854 en Cloudflare cc387fe7-c2b3-4f6c-a3ad-84ca8fa42c22. Geen open PR's na publicatie. Alleen de Worker-configuratie verschilt.
+- [GitHub CI op main](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49003207596) geslaagd. Cloudflare draaide op beide branches 334 tests, migratiecontrole en audit met succes. Beide healthroutes en inlogschermen gaven 200. Drie afgeschermde API’s per omgeving gaven anoniem 401. De herstelcontrole leidde anonieme bezoekers naar het inlogscherm. Nieuwe aangemelde pop-up alleen geïsoleerd getest. D1 quick_check ok en geen foreign key-fouten. De verkorte host planningb.workers.dev gaf bij de afzonderlijke controle HTTP 503.
+- Productieherstelpunt 3a56df5d-8e27-450c-83b2-b5ba263e149a opnieuw uit R2 gelezen en volledig geverifieerd vóór integratie. 56 tabellen, twee documenten, SHA-256 8c4d5dfcc0d22ff99d59432cb83e90318b190540fcfac4fe3a3b0a869e7a31de. Tijdelijke onderhoudsroute gesloten en alle koppelingen verwijderd.
+- Geïsoleerde mobiele Chromium-proef met een opzettelijk ontbrekend R2-bestand toont nu een fout én de juiste lokale uitkomst. Herstel met 48 bestanden van elk 256 KiB en 2.001 rijen in 44 tabellen geslaagd in lokale Miniflare. De meting omvat geen live CPU-tijd.
+- Aanvullende lokale mobiele overwerkproef met de echte Worker-routes gaf 200 op aanmaken, bijwerken en verwijderen. Operatoruren toonde 7,25 uur en na verwijdering verdween die waarde. De eerdere stagingproef en beperkingen staan hieronder.
+- Eerstvolgende acties zijn de volgende automatische productieback-up van formaat 3 onafhankelijk verifiëren, de beheerprocedure voor volledig herstel uitwerken en de resterende rollen-, apparaat- en ontvangstproeven vastleggen. De live herstelknop is beperkt tot planning. Uitvoering en technische bewaking blijven actief.
+
 ## Aangemelde stagingproeven van 12 december na publicatie van 300dd3e
 
 Deze proeven op e0acdc1 vullen de eerdere geïsoleerde browserproeven aan. De testsite gebruikt fictieve gegevens. Er is geen aangemelde productiesessie gebruikt.

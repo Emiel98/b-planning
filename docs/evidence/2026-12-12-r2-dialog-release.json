@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-12",
+  "pullRequests": [
+    58,
+    59
+  ],
+  "fix": "608e22847d24d0147e70ab9d9b69cf7bff44aa61",
+  "release": "e8a1c287dfc12c1980cdf9befecc270396504fa2",
+  "staging": {
+    "sha": "5cf427b2bbbd53eafd815403932af600c0ef32f6",
+    "build": "09ddc2f2-2610-4ac0-9e8b-9502d234affe",
+    "version": "b88cd6d8-6b9f-4f34-a79b-f24f38a79953",
+    "tests": "ℹ pass 334",
+    "release": true
+  },
+  "production": {
+    "sha": "f5d6854444fe4d3a2e4718d44b4c58421a502584",
+    "build": "cc387fe7-c2b3-4f6c-a3ad-84ca8fa42c22",
+    "version": "efac4fb9-b41b-463e-a4a1-0b139356bf4f",
+    "tests": "ℹ pass 334",
+    "release": true
+  },
+  "ci": [
+    49002298130,
+    49002388429,
+    49003095767,
+    49003207596
+  ],
+  "checkpoint": {
+    "id": "3a56df5d-8e27-450c-83b2-b5ba263e149a",
+    "ts": 1797095987405,
+    "digest": "8c4d5dfcc0d22ff99d59432cb83e90318b190540fcfac4fe3a3b0a869e7a31de",
+    "status": "verified",
+    "tables": 56,
+    "documents": 2
+  },
+  "live": {
+    "productionD1ms": 25,
+    "stagingD1ms": 24,
+    "health": 200,
+    "login": 200,
+    "unauthenticatedVerification": "redirected to login",
+    "anonymousBootstrapMobileForecast": 401,
+    "foreignKeyFailures": 0,
+    "quickCheck": "ok",
+    "difference": [
+      "wrangler.jsonc"
+    ],
+    "shortHost": 503
+  },
+  "isolatedTests": {
+    "result": {
+      "ok": true,
+      "tables": 44,
+      "rows": 2001,
+      "documents": 48
+    },
+    "elapsedBackupVerify": 5986,
+    "elapsedRestore": 12267,
+    "fileBytes": 262144,
+    "timeUnit": "ms",
+    "dialog": [
+      "verified 51 tables with 1 document",
+      "removed synthetic external file",
+      "D1 intact, external failure reported"
+    ],
+    "mobileOvertime": {
+      "create": 200,
+      "edit": 200,
+      "netMinutes": 435,
+      "operatorHours": 7.25,
+      "delete": 200,
+      "removedFromOperatorHours": true
+    }
+  }
+}
