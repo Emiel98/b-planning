@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-12",
+  "pullRequest": 52,
+  "release": "5f3c65b60914dcd19e3279a8abbe2e22589e35d4",
+  "staging": {
+    "sha": "e0acdc1554d2cdb57716925b2ded2d2ad7ad5c9b",
+    "build": "5b1e03e9-659b-40c3-b9ce-a15e0c36d241",
+    "version": "092c3422-2cae-491f-a129-f460736ebd7f",
+    "tests": "ℹ pass 332"
+  },
+  "production": {
+    "sha": "300dd3e22a3ffe64240e6abec017bc1b1b84d517",
+    "build": "994b364c-bfab-4d0e-99c5-e74f75e76e4d",
+    "version": "95f4e9c7-3da6-4270-9387-41c0ed211155",
+    "tests": "ℹ pass 332"
+  },
+  "treeDifferences": [
+    "wrangler.jsonc"
+  ],
+  "ci": {
+    "staging": 48967519549,
+    "release": 48967755417,
+    "main": 48967854877,
+    "android": 48967555283
+  },
+  "backup": {
+    "id": "9129b555-f840-4fb1-adbf-56fe7306f333",
+    "ts": 1797074218737,
+    "digest": "e2112d788d0ccb03b3a43f3977e6cc82007615433181ac4ec3ab61a47869ce74",
+    "status": "verified",
+    "tables": 56,
+    "documents": 2
+  },
+  "productionChecks": {
+    "hostname": "ploeg-b-planning.planningb.workers.dev",
+    "health": 200,
+    "databaseMs": 16,
+    "launch": 200,
+    "login": [
+      390,
+      1440
+    ],
+    "anonymous401": [
+      "GET /api/bootstrap",
+      "GET /api/mobile-navigation",
+      "GET /api/personnel-forecast",
+      "POST /api/personnel-forecast/print",
+      "POST /api/personnel-planning/print"
+    ],
+    "androidAppLinks": "matched certificate of nl.ploegb.planning.android",
+    "d1quickCheck": "ok",
+    "foreignKeyErrors": 0,
+    "r2LiveMonitorUTC": "2026-12-12T11:21:06Z",
+    "r2": "ok",
+    "mail": "unknown",
+    "push": "unknown",
+    "shortHostObservedHTTP": 503
+  },
+  "android": {
+    "sha": "ad8a0670480ba89d6f3dd30ee8e39905944f5a0b",
+    "unsigned": true,
+    "artifact": 16613847367,
+    "artifactDigest": "sha256:2882b38fe0f73a0638d47b586ce0ec3882cf86bc8049342bd2c15b0f26186ed2",
+    "physicalDeviceTested": false
+  },
+  "isolatedBrowser": {
+    "screens": 82,
+    "forecastPdfOrientations": 2,
+    "otherPdfRenderings": 26,
+    "liveAuthenticated": false
+  },
+  "node24Synthetic30DayForecast": {
+    "timeUnit": "ms",
+    "sixProcesses": true,
+    "people6": [
+      196,
+      135.1,
+      146.6,
+      98.7,
+      183.6,
+      135.3
+    ],
+    "people12": [
+      143.3,
+      122.2,
+      132.6,
+      141.3,
+      107.5,
+      103.5
+    ],
+    "people24": [
+      212.6,
+      169.2,
+      159.1,
+      151,
+      154.5,
+      152.2
+    ]
+  }
+}

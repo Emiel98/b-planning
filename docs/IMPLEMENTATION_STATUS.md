@@ -2,6 +2,31 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Actuele stand na productiepublicatie op 12 december 2026
+
+Dit overzicht vervangt de eerdere tussenstanden verderop. [Meetresultaten en exacte versies](evidence/2026-12-12-production.json). De publicatie is uitgevoerd. De volledige opdracht blijft open.
+
+- PR #57 (0210f21) via [CI 48967424483](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48967424483) naar staging e0acdc1. Cloudflare-build 5b1e03e9-659b-40c3-b9ce-a15e0c36d241 is geslaagd.
+- Laatste herstelpunt vóór productie 9129b555-f840-4fb1-adbf-56fe7306f333, extern opnieuw geverifieerd met 56 applicatietabellen en twee documenten. SHA-256 e2112d788d0ccb03b3a43f3977e6cc82007615433181ac4ec3ab61a47869ce74. Alle vier tijdelijke onderhouds- en testworkers zijn ontoegankelijk gemaakt en hebben nul resterende koppelingen.
+- [PR #52](https://github.com/emiellotharverhagen-cpu/b-planning/pull/52) via commit 5f3c65b en [CI 48967755417](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48967755417) naar main 300dd3e. [CI op main](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48967854877) en Cloudflare-build 994b364c-bfab-4d0e-99c5-e74f75e76e4d geslaagd. Productieversie 95f4e9c7-3da6-4270-9387-41c0ed211155. Node 24, 332 tests en twee migratieproeven geslaagd. Geen open PR's direct na publicatie. Alleen wrangler.jsonc verschilt tussen staging en main.
+- [Productie](https://ploeg-b-planning.planningb.workers.dev/) en [staging](https://ploeg-b-planning-test.planningb.workers.dev/) beantwoorden health, start en aanmeldpagina met 200. Vijf afgeschermde API’s per omgeving weigeren anonieme toegang met 401. Mobiele en desktopaanmeldschermen functioneel gecontroleerd zonder een echte code in te dienen. De korte host planningb.workers.dev gaf binnen de meetomgeving 503.
+- Beide D1-databases geven quick_check ok en nul foreign key-fouten. Vier afzonderlijke R2-buckets. De productiemonitor van 11.21.06 UTC bevestigt SHA-256 voor gegevens, documentmetadata en bestanden. De vorige meting op de oude versie gaf een fout bij het nieuwe archiefformaat. De eerstvolgende automatische productieback-up op formaat 3 moet nog worden gecontroleerd.
+
+| Onderdeel | Bewijs en huidige stand | Eerstvolgende controle |
+|---|---|---|
+| Herstel | #49 en #56, 11/11 lokaal, afzonderlijke Cloudflare-proef met 57 tabellen en 3 bestanden, inclusief rollback | Beheerprocedure voor volledig herstel en schaalproef voor grotere archieven. De live herstelknop herstelt alleen planning. |
+| Rollen | #50, #53, #55. Op beide live databases 9 ontbrekende overwerkrechten toegevoegd volgens de bestaande matrix. Herhaling 0 wijzigingen, 0 afwijkingen. De 3 gewone rollen hadden op productie geen prognoserechten ingeschakeld. Beheerkeuzes behouden. | Test per account en handeling met persoonlijke en tijdelijke uitzonderingen op staging. |
+| Navigatie en UI | #50, #54. Ingelogde lokale browser met fictieve accounts, 41 schermen op twee breedtes, synchronisatie met tweede browsercontext. | Echte aangemelde stagingproef, controle met APK en toegankelijkheidscontrole. |
+| Planning en prognose | #53 en #55. 18 synthetische Node 24-berekeningen van 30 dagen met 6, 12 en 24 medewerkers en zes processen, 98,7 tot 212,6 ms. Telkens 12 vrije dagen. | Worker-CPU meten, begeleidings- en uitvalscenario’s praktijktesten. |
+| Dienstcontrole | #56. Herstel behoudt gesloten diensten. Mailtaken van 5 en 10 december en cyclus vanaf 30 november geblokkeerd door niet definitief afgesloten diensten. | Na echte dienstafsluiting afleverstatus en checklistmeldingen verifiëren. Geen dienstgegevens aangepast. |
+| Extern overwerk | #55. Rechten, duplicaten, conflicten en historische B-regels getest. | Uren en exports per medewerker met aangemeld testaccount vergelijken. |
+| Rapporten | #55 en #57. 26 PDF-proeven via renderer, 2 prognose-PDF’s via geïsoleerde browser, twee privacyregressies hersteld. | Echte e-mailontvangst, visuele controle van alle afdrukvarianten en rechten per rapport. |
+| APK en push | [Android-build 48967555283](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48967555283) op ad8a067, build en lint geslaagd, niet-ondertekend artefact 16613847367. Live assetlinks.json komt overeen met het publieke certificaat van de 1.2-broncode. | Fysieke push, biometrie, apparaatintrekking en APK-browserproef met ondertekende app. |
+| Bewaking | GitHub-deploymentcontrole op productie herkende 300dd3e. Push en mail hebben de status onbekend. | Volgende nachtelijke back-up verifiëren. Technische bewaking actief houden. Geen eindrapport tot alle acceptatiecriteria zijn bewezen. |
+
+## Historische tussenstanden
+
+
 ## Actieve uitvoering
 
 - PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49) en [#50](https://github.com/emiellotharverhagen-cpu/b-planning/pull/50) zijn samengevoegd en gepubliceerd op staging. PR #53 is daarna gepubliceerd via `de94b299e1635b8b91580b021960a88b0070b362` (Cloudflare `af513f81-3aac-4312-8568-17e9feea246d`).
