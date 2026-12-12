@@ -55,3 +55,24 @@ test('invalid forecast requests and cross-origin writes leave the saved snapshot
  assert.equal((await a.request(endpoint,{cookie,method:'DELETE'})).status,405);
  assert.deepEqual(await(await a.request(endpoint,{cookie})).json(),before);
 }));
+
+test('printing requires current view and print rights but no generation or intelligent planning grant',withApp(async a=>{
+ const cookie=a.cookies.supervisor,print=endpoint+'/print',plan='/api/personnel-planning/print';
+ const user=await a.DB.prepare("SELECT id FROM user_accounts WHERE person_id='person-0'").first();
+ const deny=key=>a.DB.prepare('INSERT OR REPLACE INTO pb_right_exceptions VALUES(?,?,0,NULL)').bind(user.id,key).run();
+ const save=await a.request(endpoint,{cookie,method:'POST',json:{period:'range',start:'2026-12-01',horizon:14}});
+ const {generatedAt}=await save.json();
+ const options={cookie,method:'POST',json:{generatedAt}};
+ assert.equal((await a.request(plan,options)).status,200);
+ await deny('planning.afdrukken');
+ assert.equal((await a.request(plan,options)).status,403);
+ await deny('planning.intelligent');await deny('planning.prognose_genereren');
+ const printable=await a.request(print,options);assert.equal(printable.status,200);
+ const data=await printable.json();assert.equal(data.plans.length,14);assert.equal(data.generatedBy,'Test Supervisor');
+ assert.equal((await a.request(print,{...options,json:{generatedAt:generatedAt-1}})).status,409);
+ assert.equal((await a.request(print,{...options,headers:{Origin:'https://foreign.invalid'}})).status,403);
+ assert.equal((await a.request(print,{...options,cookie:a.cookies.operator})).status,403);
+ await deny('planning.prognose_afdrukken');
+ assert.equal((await a.request(print,options)).status,403);
+ assert.equal((await a.request(endpoint,{cookie})).status,200);
+}));

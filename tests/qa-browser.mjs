@@ -13,5 +13,5 @@ writeFileSync(join(dir,'local.json'),JSON.stringify({origin,pin}),{mode:0o600});
 console.log(dir);
 process.on('SIGTERM',async()=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});process.exit(0)});
 const {spawn}=await import('node:child_process');
-const child=spawn('python3',['-u','scripts/qa/browser-check.py',dir],{stdio:'inherit'});
+const child=spawn('python3',['-u',process.argv.includes('--forecast-pdf')?'scripts/qa/forecast-pdf.py':'scripts/qa/browser-check.py',dir],{stdio:'inherit'});
 child.on('exit',async code=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});process.exit(code??1)});
