@@ -116,8 +116,12 @@ export async function restoreIsolatedArchive({db, documents:target, backups, key
       replacements.set(file.key,newKey);
     }
     const writes = [db.prepare('PRAGMA defer_foreign_keys = ON')];
-    for (const table of source.tables) writes.push(db.prepare('DELETE FROM ' + identifier(table.name)));
-    for (const table of source.tables) {
+    // The real shift/checklist triggers must remain installed. Clear locks first
+    // and restore them last, all inside the same atomic batch as their data.
+    const locks = source.tables.filter(table => table.name === 'pb_shift_locks');
+    const data = source.tables.filter(table => table.name !== 'pb_shift_locks');
+    for (const table of [...locks, ...data]) writes.push(db.prepare('DELETE FROM ' + identifier(table.name)));
+    for (const table of [...data, ...locks]) {
       const columns = table.columns.map(c => c.name);
       for (const saved of table.rows) {
         const row = {...saved};

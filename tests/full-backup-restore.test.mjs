@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Miniflare} from 'miniflare';
-import {initDb,pbSnapshot,pbBackupInspect} from '../worker.js';
+import {initDb,pbShiftLocks,pbSnapshot,pbBackupInspect} from '../worker.js';
 import {captureDatabase,restoreIsolatedArchive,verifyArchive,pruneArchives} from '../backup-archive.js';
 
 test('Full isolated application recovery, metadata and failure safety',{timeout:60000},async t=>{
@@ -9,6 +9,11 @@ test('Full isolated application recovery, metadata and failure safety',{timeout:
  try{
   const db=await mf.getD1Database('SOURCE'),target=await mf.getD1Database('TARGET'),documents=await mf.getR2Bucket('DOCUMENTS'),backups=await mf.getR2Bucket('BACKUPS'),restored=await mf.getR2Bucket('RESTORED');
   await initDb(db);await initDb(target);
+  for(const instance of [db,target]){
+   await pbShiftLocks(instance);
+   await instance.prepare("INSERT INTO planner_data VALUES('session/2026-12-11','{}',1)").run();
+   await instance.prepare("INSERT INTO pb_shift_locks VALUES('session/2026-12-11',42,'fixture')").run();
+  }
   await db.prepare('CREATE TABLE pb_future_feature(id TEXT PRIMARY KEY, payload BLOB)').run();
   await db.prepare('INSERT INTO pb_future_feature VALUES(?,?)').bind('new',new Uint8Array([0,1,128,255])).run();
   await db.prepare('INSERT INTO planner_data VALUES(?,?,?)').bind('tasks','["Fictief proces"]',7).run();
@@ -68,6 +73,11 @@ test('Full isolated application recovery, metadata and failure safety',{timeout:
    assert.equal(await(await restored.get('existing.pdf')).text(),'untouched');
    assert.equal((await target.prepare('PRAGMA foreign_key_check').all()).results.length,0);
    assert.equal(Object.values((await target.prepare('PRAGMA quick_check').first()))[0],'ok');
+  });
+  await t.test('closed shifts survive full recovery and remain protected on repeated restore',async()=>{
+   await restoreIsolatedArchive(options());
+   assert.equal((await target.prepare("SELECT closed_at FROM pb_shift_locks WHERE key='session/2026-12-11'").first()).closed_at,42);
+   await assert.rejects(target.prepare("DELETE FROM planner_data WHERE key='session/2026-12-11'").run(),/PB_SHIFT_LOCKED/);
   });
   await t.test('missing source file blocks external success without losing local recovery data',async()=>{
    await documents.delete('doc/v1.pdf');const failed=await pbSnapshot(db,env,'Handmatig');
