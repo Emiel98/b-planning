@@ -2,6 +2,17 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Laatste publicatie op 12 december 2026
+
+[Releasebewijs](evidence/2026-12-12-r2-dialog-release.json) · [Productie](https://ploeg-b-planning.planningb.workers.dev/) · [Staging](https://ploeg-b-planning-test.planningb.workers.dev/)
+
+- De nieuwe pop-up is gepubliceerd op beide omgevingen. [PR #58](https://github.com/emiellotharverhagen-cpu/b-planning/pull/58), 608e228, staging 5cf427b en Cloudflare 09ddc2f2-2610-4ac0-9e8b-9502d234affe. [PR #59](https://github.com/emiellotharverhagen-cpu/b-planning/pull/59), e8a1c28, main f5d6854 en Cloudflare cc387fe7-c2b3-4f6c-a3ad-84ca8fa42c22. Geen open PR's na publicatie. Alleen de Worker-configuratie verschilt.
+- [GitHub CI op main](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49003207596) geslaagd. Cloudflare draaide op beide branches 334 tests, migratiecontrole en audit met succes. Beide healthroutes en inlogschermen gaven 200. Drie afgeschermde API’s per omgeving gaven anoniem 401. De herstelcontrole leidde anonieme bezoekers naar het inlogscherm. Nieuwe aangemelde pop-up alleen geïsoleerd getest. D1 quick_check ok en geen foreign key-fouten. De verkorte host planningb.workers.dev gaf bij de afzonderlijke controle HTTP 503.
+- Productieherstelpunt 3a56df5d-8e27-450c-83b2-b5ba263e149a opnieuw uit R2 gelezen en volledig geverifieerd vóór integratie. 56 tabellen, twee documenten, SHA-256 8c4d5dfcc0d22ff99d59432cb83e90318b190540fcfac4fe3a3b0a869e7a31de. Tijdelijke onderhoudsroute gesloten en alle koppelingen verwijderd.
+- Geïsoleerde mobiele Chromium-proef met een opzettelijk ontbrekend R2-bestand toont nu een fout én de juiste lokale uitkomst. Herstel met 48 bestanden van elk 256 KiB en 2.001 rijen in 44 tabellen geslaagd in lokale Miniflare. De meting omvat geen live CPU-tijd.
+- Aanvullende lokale mobiele overwerkproef met de echte Worker-routes gaf 200 op aanmaken, bijwerken en verwijderen. Operatoruren toonde 7,25 uur en na verwijdering verdween die waarde. De eerdere stagingproef en beperkingen staan hieronder.
+- Eerstvolgende acties zijn de volgende automatische productieback-up van formaat 3 onafhankelijk verifiëren, de beheerprocedure voor volledig herstel uitwerken en de resterende rollen-, apparaat- en ontvangstproeven vastleggen. De live herstelknop is beperkt tot planning. Uitvoering en technische bewaking blijven actief.
+
 ## Aangemelde stagingproeven van 12 december na publicatie van 300dd3e
 
 Deze proeven op e0acdc1 vullen de eerdere geïsoleerde browserproeven aan. De testsite gebruikt fictieve gegevens. Er is geen aangemelde productiesessie gebruikt.
