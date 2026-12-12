@@ -313,3 +313,44 @@ test('optimized pause scoring preserves exact staffing outcome of the original a
  for(const n of state.minimum){n.afternoon=n.morning;n.night=n.morning;}
  const forecast=run(state,'range','2026-12-01',90);assert.equal(forecast.plans.length,90);assert.ok(forecast.plans.some(p=>p.hourPlan?.rows.length===6));
 });
+
+
+test('Trainees can use the entire supervised process window without losing the shared tasks',()=>{
+ for(const mode of ['full','fixed','flex','max']){
+  const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:0.5},{task:'Schoonmaak',hours:1}],
+   minimum:[{task:'X',morning:1,planMode:mode,planHours:mode==='max'?4:6.5}],
+   qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'B',task:'X',level:'In opleiding'}]});
+  const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),mentor=plan.rows.find(r=>r.name==='A'),r=plan.rows.find(r=>r.name==='B');
+  assert.equal(r?.mentor,'A',mode);assert.ok(r.reviewOnly);
+  assert.equal(r.tasks.find(t=>t.task==='X').hours,mode==='max'?4:6.5);
+  assert.equal(r.unassigned,0,mode);assert.equal(r.tasks.reduce((n,t)=>n+t.hours,0),8);
+  assert.equal(r.tasks.find(t=>t.task==='Pauze').hours,.5);
+  for(const [i,w] of r.windows.entries()){
+   assert.ok(w.end>w.start&&w.end<=800);assert.equal(w.start,i?r.windows[i-1].end:0);
+   if(w.task==='X')assert.ok(mentor.windows.some(m=>m.task==='X'&&m.start<=w.start&&m.end>=w.end));
+  }
+  assert.ok(!plan.warnings.some(w=>w.includes('B: opleiding vereist handmatige controle')));
+ }
+});
+test('An unrelated shortage does not suppress valid supervision or turn a trainee into a replacement',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'B',task:'X',level:'In opleiding'}]});
+ const p=c.pbPersonnelPlan('2026-12-01');
+ assert.equal(p.shortages[0].task,'Y');
+ assert.equal(c.pbPersonnelHourPlans(p).rows.find(r=>r.name==='B')?.mentor,'A');
+ const absent=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:0,absenceType:'ziek',absenceHours:8,tasks:[]}]);
+ assert.ok(absent.shortages.some(n=>n.task==='X'));
+ assert.ok(!c.pbPersonnelHourPlans(absent).rows.some(r=>r.mentor||r.tasks.some(t=>t.task==='X')));
+});
+test('A dated vacation shift remains excluded even when the daily record is absent',()=>{
+ const c=fixture({vacations:[{personId:'a',applied:['2026-12-01_0'],hours:8}]});
+ assert.deepEqual(Array.from(c.pbPersonnelPlan('2026-12-01').unavailable),['A']);
+ assert.ok(!c.pbPersonnelPlan('2026-12-02').unavailable.length);
+});
+test('Partial capacity is counted exactly once on the shift card and never shown as extra unplanned hours',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.esc=String;
+ const p=c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:4,absenceType:'geen',availabilityStart:'08:00',availabilityEnd:'12:00',tasks:[]},{name:'B',attendance:8,absenceType:'geen',tasks:[]}]);
+ const plan=c.pbPersonnelHourPlans(p),out=c.pbPersonnelHoursTable(p,plan);
+ assert.ok(out.includes('4 u / 4 u'));
+ assert.ok(out.includes('12 / 12 u'));
+ assert.ok(!out.includes('Niet ingepland')&&!out.includes('Nog te verdelen'));
+});

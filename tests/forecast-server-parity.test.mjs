@@ -20,3 +20,18 @@ test('cycle has six shifts and ten calendar days',()=>{const r=compare(fixture,'
 test('leave, partial availability and qualification shortages agree',()=>{const s=structuredClone(fixture);s.vacations=[{personId:'a',start:'2026-11-10',end:'2026-11-10',hours:8},{personId:'c',start:'2026-11-10',end:'2026-11-10',hours:4}];const r=compare(s,'range','2026-11-10',7);assert.equal(r.plans[0].status,'Tekort');assert.deepEqual(r.plans[0].unavailable,['A']);assert.deepEqual(r.plans[0].partial,['C']);});
 
 test('server and browser agree with independent intelligent process hours',()=>{for(const mode of ['flex','fixed','max','full']){const state=structuredClone(fixture);state.taskDefaults=[{task:'Centrifuges',hours:2}];Object.assign(state.minimum[0],{planMode:mode,...(mode==='full'?{}:{planHours:4})});compare(state,'range','2026-11-10',7);}});
+
+test('An absent mentor is replaced by a qualified colleague only, retaining the break and supervision limits',()=>{
+ const s=structuredClone(fixture),day='2026-11-10';
+ s.minimum[0].planMode='full';s.taskDefaults=[{task:'Pauze',hours:0.5},{task:'Schoonmaak',hours:1}];
+ s.sessions[day+'_0']={date:day,shift:0,rows:[{name:'A',attendance:0,absenceType:'ziek',absenceHours:8}]};
+ const plan=compare(s,'range',day,30).plans[0],r=plan.hourPlan.rows.find(r=>r.name==='B');
+ assert.equal(r.mentor,'C');assert.equal(r.reviewOnly,true);
+ assert.equal(r.tasks.find(t=>t.task==='Centrifuges').hours,6.5);
+ assert.equal(r.tasks.reduce((n,t)=>n+t.hours,0),8);
+ assert.ok(!plan.hourPlan.rows.some(r=>r.name==='A'));
+ s.sessions[day+'_0'].rows.push({name:'C',attendance:0,absenceType:'ziek',absenceHours:8});
+ const missing=compare(s,'range',day,7).plans[0];
+ assert.equal(missing.shortages[0].count,1);
+ assert.ok(!missing.hourPlan.rows.some(r=>r.tasks.some(t=>t.task==='Centrifuges')));
+});

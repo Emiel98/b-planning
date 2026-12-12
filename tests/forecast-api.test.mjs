@@ -76,3 +76,29 @@ test('printing requires current view and print rights but no generation or intel
  assert.equal((await a.request(print,options)).status,403);
  assert.equal((await a.request(endpoint,{cookie})).status,200);
 }));
+
+test('Vacation API partial absence remains review-only in a stored forecast, explicit absence remains excluded',withApp(async a=>{
+ const cookie=a.cookies.owner,day='2026-12-01';
+ const bootstrap=async()=>await (await a.request('/api/bootstrap',{cookie})).json();
+ const load=async()=>{
+  const r=await a.request(endpoint,{cookie,method:'POST',json:{period:'range',start:day,horizon:7}});
+  assert.equal(r.status,200);
+  return (await (await a.request(endpoint,{cookie})).json()).snapshot.data.plans[0];
+ };
+ for(const [personId,hours] of [['person-0',4],['person-1',8]]){
+  const r=await a.request('/api/vacations',{cookie,method:'POST',json:{personId,hours,start:day,end:day,versions:(await bootstrap()).versions}});
+  assert.equal(r.status,200);
+ }
+ const p=await load();
+ assert.ok(p.partial.includes('Test Supervisor'));
+ assert.equal(p.assignments.find(r=>r.name==='Test Supervisor')?.hours,4);
+ assert.ok(p.unavailable.includes('Test Tweede'));
+ const row=p.hourPlan.rows.find(r=>r.name==='Test Supervisor');
+ assert.equal(row.reviewOnly,true);assert.ok(!row.partialReady);
+ assert.ok(row.tasks.reduce((sum,t)=>sum+t.hours,0)<=4);
+ const original=(await bootstrap()).state.sessions[day+'_0'];
+ assert.equal(original.rows[0].attendance,0);
+ original.rows[0].absenceType='ziek';
+ await a.DB.prepare('UPDATE planner_data SET value=? WHERE key=?').bind(JSON.stringify(original),'session/'+day+'_0').run();
+ assert.ok((await load()).unavailable.includes('Test Supervisor'));
+}));
