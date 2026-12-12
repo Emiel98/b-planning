@@ -1,0 +1,130 @@
+{
+  "checkedAt": "2026-12-11T03:49:46.285Z",
+  "readOnly": true,
+  "checks": [
+    {
+      "key": "ploeg-b/2026-11-25/a698c760-534a-4333-8888-d8c468f12e46.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-25/ea4f5b68-6160-476f-92d7-45679a0b392c.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-26/098a00d4-6025-42ec-9cc5-e6c83d3404b3.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-26/b096a026-da00-479a-96ec-a45ef7dc2276.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-27/43f79a3e-34b4-4df8-807d-1ba935cb8f4c.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-28/67bba927-2507-4100-a303-31f7d2c2f1cf.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-29/87e9e18f-232f-498c-bbb8-0efe816c758b.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-11-30/9513e663-0c5e-4129-88a8-650007a4760e.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-12-01/1247c411-b126-40a1-af60-ec3295f06fdf.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-12-02/4311da18-58a9-431b-92be-15d2b3deac29.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-12-03/e60db9b7-a070-48f5-acdb-3b9940c82d79.json",
+      "status": "legacy-unverifiable",
+      "reason": "No original SHA-256 manifest"
+    },
+    {
+      "key": "ploeg-b/2026-12-04/f76d3d7c-1736-4467-a4fe-8f0999363936.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-05/dcafa906-9787-4646-9373-40d7b21b899d.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-06/0f9d823f-e6b1-43d0-ae40-fe97069d71f2.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-07/354d9d7c-3ee6-4214-b94d-9d0169d49fa9.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-08/80d2d419-8f9f-45cb-a0ec-6b14f52fa69a.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-09/5ccb866a-a9f1-4c21-9b2c-516f41c43fcf.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-10/41c2b136-847e-4625-b043-07b3fb9ac9e8.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    },
+    {
+      "key": "ploeg-b/2026-12-11/05be8580-d23c-4465-aafa-20d1a0cba21f.json",
+      "schema": 3,
+      "dataDigestMatches": true,
+      "status": "verified",
+      "documents": 2,
+      "tables": 56
+    },
+    {
+      "key": "ploeg-b/2026-12-11/0c0523c1-ce98-41c3-bde2-0cb696088fe8.json",
+      "schema": 2,
+      "dataDigestMatches": true,
+      "status": "legacy-database-only",
+      "reason": "Original database digest intact, no document integrity index"
+    }
+  ],
+  "counts": {
+    "legacy-unverifiable": 11,
+    "legacy-database-only": 8,
+    "verified": 1
+  }
+}

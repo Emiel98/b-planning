@@ -118,7 +118,7 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
   assert.deepEqual(normalize(items),normalize(local),'D1 en R2 bevatten exact dezelfde gegevens');
   const manifest=JSON.parse(items.find(x=>x.key==='backup/manifest').value);
   const data=items.filter(x=>x.key!=='backup/manifest');
-  assert.equal(manifest.schema,2);assert.equal(manifest.entries,data.length);
+  assert.equal(manifest.schema,3);assert.equal(manifest.entries,data.length);
   assert.equal(createHash('sha256').update(JSON.stringify(normalize(data))).digest('hex'),manifest.digest);
   for(const entry of data)assert.doesNotThrow(()=>JSON.parse(entry.value),entry.key);
   assert.ok(data.some(x=>x.key==='people'&&JSON.parse(x.value).every(p=>p.id.startsWith('test-'))),'Uitsluitend fictieve personeelsgegevens');
@@ -161,3 +161,4 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Geen externe netwerkverzoeken',()=>assert.equal(outbound,0));
  }finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true});}
 });
+

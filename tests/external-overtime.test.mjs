@@ -50,12 +50,6 @@ test('Extern overwerk is opgenomen in urenrapportage en automatische managementr
  assert.ok(reportSource.includes("['Extern overwerk',h(externalOvertime.filter"));
  assert.ok(reportSource.includes('externalOvertime.filter(r=>dates.includes(r.work_date))'),'dag-, cyclus- en maandrapportages volgen exact de gekozen datums');
 });
-test('Extern overwerk wordt meegenomen in herstelpunten en terugzetdata',()=>{
- assert.ok(source.includes("SELECT * FROM pb_external_overtime ORDER BY work_date,employee_name"));
- assert.ok(source.includes("items.push({key:'externalOvertime',value:JSON.stringify(external),version:1})"));
- assert.ok(source.includes("externalOvertime:[]"));
- assert.ok(source.includes("key:'externalOvertime'"));
-});
 test('Externe urenberekening ondersteunt korte nachtdiensten en valideert pauzes',()=>{
  const match=source.match(/function pbExternalOvertimeMinutes\(start,end,pause\)\{[\s\S]*?\n\}/);
  assert.ok(match);
@@ -77,3 +71,4 @@ test('Server weigert een medewerker die op de gekozen datum niet actief was',()=
  const route=source.slice(source.indexOf('async function pbExternalOvertimeRoute'),source.indexOf('async function pbYearData'));
  assert.ok(route.includes("if(!pbStaffOn(person,date))return {error:'Deze medewerker was op de gekozen datum niet actief.'};"));
 });
+

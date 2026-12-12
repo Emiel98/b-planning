@@ -1,0 +1,136 @@
+# Ploeg B Planning — permanente uitvoeringsregistratie
+
+Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+
+## Actieve uitvoering
+
+- PR [#49](https://github.com/emiellotharverhagen-cpu/b-planning/pull/49) en [#50](https://github.com/emiellotharverhagen-cpu/b-planning/pull/50) zijn samengevoegd en gepubliceerd op staging. PR #53 is daarna gepubliceerd via `de94b299e1635b8b91580b021960a88b0070b362` (Cloudflare `af513f81-3aac-4312-8568-17e9feea246d`).
+- Basis: `bc99f0f59802563e6f50c806f8ed9414ba76265b`; eerdere commits `8f15b5e`, `9509e76`, `bc99f0f` gecontroleerd.
+- Dit wijzigingspakket: `Complete database archives and verified isolated document recovery` (exacte SHA beschikbaar in de geschiedenis van dit bestand).
+- Automatische uitvoeringstaken tijdelijk gepauzeerd tijdens deze handmatige uitvoering om concurrerende wijzigingen te voorkomen. Technische bewaking actief. Hervat uitvoeringstaken bij overdracht zolang de opdracht open is.
+- PR #7 gemerged (`5fcbebd`), #12 gemerged (`9ecc399`), #40 gemerged (`ca5ff88`). #49 was de enige open PR bij aanvang.
+
+## Back-ups en herstel — eerste prioriteit
+
+Uitgevoerd in PR #49:
+
+- Formaat 3: consistente D1-batch voor alle bestaande applicatietabellen, inclusief documentmetadata, rechten, accounts, voorkeuren en nieuwe tabellen. Tabelschema en kolommen vastgelegd.
+- Expliciete uitsluitingen: recursieve back-upcatalogus `pb_backups`/`pb_backup_values`; SQLite/Cloudflare-infrastructuur en `d1_migrations` vallen buiten applicatieherstel.
+- Snapshotgebonden documentkopieën met SHA-256, HTTP-metadata en R2-custom-metadata; controle van iedere metadatareferentie en bestandsgrootte.
+- Manifest bindt database én documentindex aan dezelfde digest. Oudere back-ups worden als gedeeltelijk herkenbaar gehouden; nooit gepresenteerd als volledige dekking.
+- Systeemstatus en handmatige verificatie controleren R2-bestandsinhoud opnieuw.
+- Volledig herstel naar expliciet geïsoleerde, vooraf geïnitialiseerde database. R2-bestanden eerst onder nieuwe sleutels; één D1-transactie wisselt alle verwijzingen. Bij fout blijven bestaande bestanden en database behouden; alleen tijdelijke herstelbestanden worden verwijderd.
+- Lokale snapshots worden alleen opgeschoond na een nieuw geverifieerd extern exemplaar. Extern: 90 dagen en minimaal 14 geverifieerde recente snapshots; ongeldige en oude gedeeltelijke back-ups blijven behouden.
+- Gevoelige volledige databasearchieven worden niet toegevoegd aan de bestaande planning-JSON-download voor supervisors.
+
+Bewijs:
+
+- Ongewijzigde basis: `npm run check`: **306/306 geslaagd**.
+- Back-upsuite in GitHub CI: **316/316 geslaagd**, run `48707035138`, commit `75ce657`. Gecombineerd met navigatie: **320/320 geslaagd**, staging CI-run `48707613498`, commit `6295ff0`. Cloudflare release gate bevestigt 320 tests, twee migratietests en een schone dependency-audit.
+- D1-rechtenmigratie: **2/2 Python-tests geslaagd**.
+- `npm audit --omit=dev --audit-level=low` en testafhankelijkheden: **0 kwetsbaarheden**.
+- Volledig lokaal applicatieherstel: **10/10 tests geslaagd** (inbegrepen in suite). Succes, ontbrekend/beschadigd bestand, fout digest, R2-schrijffout, afgedwongen SQL-rollback, documentmetadata, BLOB, FK/quick_check.
+- Echte Cloudflare D1/R2-herstelproef: **15/15 controles geslaagd**, zes fictieve tabellen en één PDF. Zie [bewijs](evidence/2026-12-10-r2-restore-drill.json) en reproduceerbare [harness](../scripts/qa/backup-drill.mjs).
+- Tijdelijke test-Worker deployment: `0770a284f2ab4030be08d31d1a09e142`. Publiek endpoint na de proef uitgeschakeld.
+- Bron-D1 `5c8287bd-65d9-476b-b1e0-1ae4efc1510a`; doel-D1 `bfdad22b-7622-4080-ae3f-5765d265ba16`. Buckets `ploeg-b-drill-20261210-{documents,restored,backups}`. Bevatten uitsluitend fictieve gegevens.
+- Live bindings gecontroleerd: productie DB `e1eca765-a74e-4e3e-927e-587880cae2a7`, staging DB `e7c1ea96-dd27-496d-998b-49c35bb603b4`; back-up- en documentbuckets gescheiden.
+
+Nog open:
+
+- Aangemelde functionele stagingcontrole in browser/APK nog open. Live publieke healthcheck en anonieme API-weigering zijn geslaagd; dit vervangt geen aangemelde praktijktest.
+- Productieherstelpunt en onafhankelijke R2-verificatie zijn voltooid, zie releasebewijs hieronder. Main-integratie, productiepublicatie en live eindcontrole nog open; geen productiepublicatie zonder de resterende stagingcontrole.
+- Beheerdersinterface voor volledig applicatieherstel: bestaande `/api/restore` blijft planningherstel; nieuwe volledige herstelroutine is opzettelijk alleen voor geïsoleerde omgevingen toegankelijk. Productieherstel vereist onderhouds-/concurrencybeveiliging en afzonderlijke autorisatietests.
+- Opschoning van ongepubliceerde documentkopieën na afgebroken back-up en oude herstelbestanden; geen automatische verwijdering zonder bewezen referentieveiligheid.
+- Schaaltest bij grote archieven: huidige implementatie gebruikt één D1-batch en per bestand een geheugenbuffer. Geen onbewezen claim over onbeperkte omvang of Worker CPU.
+
+## Overige onderdelen
+
+| Onderdeel | Status en uitgevoerd bewijs | Commit / PR / deployment | Resterend / eerstvolgende concrete actie |
+|---|---|---|---|
+| GitHub/integratie | #7/#12/#40/#49/#50 gemerged; main volledig voorouder van staging; geen force push | `6295ff0`, PR #49/#50 | Productieconfiguratie behouden bij main-integratie |
+| Rollen/rechten | Bestaande positieve/negatieve suites en 2 migratietests geslaagd | Basis bc99f0f + #49 | Iedere route/handeling inventariseren; uitzonderingen, intrekking en API live bevestigen |
+| Mobiele navigatie | Operator-PUT gerepareerd; rechtenverlies persistent opgeschoond; positieve/negatieve API-tests geslaagd | `d93bab9`, PR #50, staging `556b34bd-ddcb-46aa-8af4-9fd456bcadb3` | Echte browser/APK-apparaatsynchronisatie controleren |
+| Intelligente planning | Bestaande planningssuite geslaagd | Basis bc99f0f | Praktijkgevallen gedeeltelijke beschikbaarheid, begeleiding en herverdeling nalopen |
+| Prognose | Bestaande serverpariteitstest geslaagd; snapshot-tabel valt onder dynamische back-updekking | #49 | 7/14/30 dagen live en CPU/prestaties meten |
+| Dienstregistratie/controle | Bestaande sluit-/heropen-/concept-/concurrentietests geslaagd | Basis bc99f0f | Desktop/mobiele praktijkcontrole en herinneringen |
+| Extern overwerk | Bestaande functionele tests geslaagd; volledige tabel en compatibele export opgenomen | #49 | Rechten per bewerken/verwijderen en alle rapportagevarianten controleren |
+| Rapportages/documenten | Bestaande renderer-/documenttests geslaagd; herstel metadata en bestanden bewezen | #49 | Alle PDF-varianten visueel, printrechten, mailontvangst |
+| Meldingen/APK | Bestaande push-/apparaat-/negatieve tests geslaagd | Basis bc99f0f | Fysieke ontvangst niet getest; browser/Android-ontvangstbewijs nodig |
+| Betrouwbaarheid | Dependency-audits schoon; backup-integriteit en echte D1/R2-proef geslaagd | #49 | Live systeemstatus, sessies/PIN/biometrie en performance verder controleren |
+| UI desktop/mobiel | Bestaande HTML-/layouttests geslaagd | Basis bc99f0f | Echte visuele browsercontrole alle pagina's nog niet uitgevoerd |
+| Publicatie | PR #49 en #50 op staging gepubliceerd; main nog ongewijzigd | Staging `556b34bd-ddcb-46aa-8af4-9fd456bcadb3` | Aangemelde stagingcontrole, productieintegratie en live eindcontrole |
+| Eindrapport/automatisering | Niet afgerond | Geen PDF | Pas na volledige aantoonbare afronding PDF en uitvoeringstaak definitief uitschakelen |
+
+Een geautomatiseerde test, provideracceptatie of codecontrole is geen bewijs van fysieke pushontvangst of volledig functionerende productie. Hervat bij de hierboven genoemde concrete acties; herhaal controles alleen na relevante wijzigingen of nieuwe fouten.
+
+## Vervolg: mobiele navigatie
+
+- Eerste upload `29c81d0` had een afgekapt Worker-bestand; CI-run `48601341202` faalde. Hersteld in `75ce657` met identieke lokale/remote Git-blobhash; CI-run `48707035138` geslaagd. Navigatiebranch eveneens hersteld in `d93bab9`, CI-run `48707040264` geslaagd. Foute commits blijven in de geschiedenis; geen force push.
+- Concrete fout gerepareerd: de algemene API-schrijfblokkade voor operators stond vóór de mobiele-navigatieroute. Daardoor werd opslaan ondanks het juiste aanpasrecht geweigerd. Uitsluitend de eigen mobiele-navigatie-PUT passeert nu die algemene blokkade; de eigen route blijft bekijken/aanpassen/CSRF/rechten controleren.
+- Snelkoppelingen waarvoor rechten vervallen worden voortaan in D1 verwijderd. Opnieuw toekennen van rechten brengt verwijderde snelkoppelingen niet terug. Vergelijk-en-wijzig voorkomt overschrijven van gelijktijdige voorkeurswijzigingen.
+- Nieuwe echte Worker-API-tests: vier rollen, anoniem, max. vier, dubbele/verboden routes, CSRF, accountisolatie, reset, persoonlijke intrekking, verlopen tijdelijke uitzondering, onafhankelijk bekijken/aanpassen en gelijktijdige wijziging. Gerichte suite **19/19 geslaagd**.
+- PR #50 samengevoegd in `6295ff01cf18c39cb005ede38a0756ef444e4c2a`; Cloudflare-build `21f113d9-618a-443b-989d-a5d854fc0e9d` heeft de release gate en deployment succesvol afgerond. Fysieke APK/browser-synchronisatie niet geclaimd.
+
+## Releasebewijs 11 december 2026
+
+- PR #49 stagingmerge `5e562e91dab0767a2e3c415089c1e14df9b8661e`; Cloudflare-build `7ddc4694-93ea-4430-99ce-a3507e345ad3` succesvol.
+- PR #50 stagingmerge `6295ff01cf18c39cb005ede38a0756ef444e4c2a`; Cloudflare-versie `556b34bd-ddcb-46aa-8af4-9fd456bcadb3`, publicatie voltooid 11 december 2026 om 04:43 CET.
+- Stagingherstelpunt `863acb42-64c5-4fc5-b2cd-a664e5f304bc`: alle 57 applicatietabellen, 0 documenten, SHA-256 `874ac07f231dc03b44859fadb1233e1082a9b46b0defddfb54ed89af34de47d3`. Aangemaakt en geverifieerd met dezelfde archiefmodule via tijdelijke onderhouds-Worker, niet via de aangemelde applicatieroute.
+- Productieherstelpunt `05be8580-d23c-4465-aafa-20d1a0cba21f`: alle 56 applicatietabellen en 2 documenten, SHA-256 `98e64d9595d63d030ccf25eaf9eda27be09ac39e022d0d42dd69c90fde28fc56`. Tweede afzonderlijke HTTP-aanvraag heeft het volledige R2-archief opnieuw gelezen en met de D1-manifestdigest vergeleken: `verified`.
+- Beide tijdelijke onderhouds-endpoints uitgeschakeld na gebruik. Productiegegevens alleen gelezen; uitsluitend back-upcatalogus en nieuwe back-upobjecten toegevoegd. Geen herstel uitgevoerd op productie.
+- Live D1-controle: beide databases `quick_check=ok`, geen FK-fouten en 0 verweesde documentversies. Productie bevat 2 documentversies, totaal 1.646.349 bytes. Bindings na stagingdeploy nog steeds gescheiden.
+- Staging `/api/health`: HTTP 200, environment `staging`, header `isolated-test`; anonieme `/api/bootstrap` en `/api/mobile-navigation`: HTTP 401. Gemeten externe rondreistijd bevat de uitvoeringsproxy en is geen Worker-CPU-meting.
+- De opgegeven root-URL `https://planningb.workers.dev` levert vanuit de uitvoeringsomgeving HTTP 503. Geconfigureerde productie-Worker en de bestaande systeemmonitor gebruiken `https://ploeg-b-planning.planningb.workers.dev`; De canonieke productie-URL is gecontroleerd: `/api/health` HTTP 200, environment `production`; anonieme bootstrap HTTP 401.
+- Bewijsbestanden: [herstelpunten](evidence/2026-12-11-checkpoints.json), [publieke HTTP-controles](evidence/2026-12-11-public-http.json). Geen persoonsgegevens of credentials opgenomen.
+- Blokkade voor volledige functionele eindcontrole: aangemelde testbrowsersessie ontbreekt; fysieke Android-push en e-mailontvangst niet waargenomen.
+- Eerstvolgende actie: aangemelde stagingpraktijktest uitvoeren, veilige main-integratie met behoud van productieconfiguratie en groene CI, daarna productiepublicatie. Volledig productieherstel en overige open punten blijven expliciet open.
+
+## Prognose-API-regressie 11 december 2026
+
+- Nieuwe uitvoerbare `tests/forecast-api.test.mjs`: 7/14/30 kalenderdagen inclusief vrije dagen, zesdiensten-cyclus, D1-opslag, generatornaam/tijdstip, bekijken/genereren apart, directe persoonlijke intrekking, verlopen uitzondering, ongeldige datum/periode, CSRF en onveranderde snapshot bij weigering.
+- Gerichte API-suite 3/3 geslaagd. Volledige lokale `npm run check`: **323/323 geslaagd**, 0 mislukt/overgeslagen. CI van de nieuwe testcommit volgt; dit zijn lokale uitslagen, geen fysieke browserproeven.
+- Beide GitHub-workflows zijn actief: System tests (`431013453`) en Android release APK (`439810637`). De Android-buildworkflow is apart aan `android-release-1.2` gekoppeld; er is in deze uitvoering geen nieuwe APK gebouwd of fysieke pushontvangst bevestigd.
+- PR #51 met releasebewijzen is gemerged in staging (`65709e4`). Productievoorstel [#52](https://github.com/emiellotharverhagen-cpu/b-planning/pull/52) is een concept; oorspronkelijke releasehead `95f47cf` heeft groene CI (`48708285115`). Main is nog niet gewijzigd.
+
+## Eerdere R2-archieven gecontroleerd
+
+- Alle 20 aanwezige productiearchieven onder `ploeg-b/` daadwerkelijk gelezen op 11 december 2026 om 04:49 CET, uitsluitend leesoperaties. [Volledig resultaat](evidence/2026-12-11-historical-archive-audit.json).
+- 1 nieuw formaat-3-archief volledig geverifieerd: 56 tabellen en 2 documenten.
+- 8 formaat-2-archieven hebben een overeenkomende oorspronkelijke SHA-256 voor de database-items, maar geen documentintegriteitsindex. Dit bewijst geen volledige databasedekking of documentherstel.
+- 11 oudere archieven hebben geen oorspronkelijke SHA-256-manifest. Hun oorspronkelijke integriteit kan niet achteraf worden bewezen; zij zijn niet als geslaagd gemarkeerd.
+- Geen aantoonbare hashafwijking in de 9 archieven die een oorspronkelijke digest hebben. Geen oud archief verwijderd of aangepast. De nieuwe veilige bewaartermijn telt deze 19 oude gedeeltelijke/onverifieerbare archieven niet mee als volledig geverifieerde herstelkopieën.
+- De prognose-API-commit `9b8a6b4` heeft groene GitHub CI, run `48708556932`.
+
+## 12 december — back-upstatus en browsercontrole
+
+- PR #53 met historische controle en prognosetests afgerond. CI [48708764335](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48708764335) geslaagd voor `1ab6ac0`. Productievoorstel #52 is nog een concept.
+- Staging heeft om 02.00.43 UTC automatisch herstelpunt `a571bdbb-66c3-4574-889f-e566aa1b4fb6` gemaakt (formaat 3, extern bevestigd). Productie draaide om 02.00.29 UTC nog op formaat 2. Het nieuwe formaat moet voor publicatie opnieuw worden veiliggesteld.
+- De monitor meldde voor staging ten onrechte simulatie bij de back-ups. De nieuwe versie toont de werkelijke uitkomst. E-mail en push blijven simulaties op staging.
+- Oude archieven met een geldige gegevensdigest en zonder documentindex worden als gedeeltelijk getoond. Onbekend formaat, ontbrekende tabel en onvolledige rij blokkeren volledige verificatie. 19 van 19 gerichte back-upcontroles geslaagd.
+- Chromium 158.0.8127.0 met geïsoleerde lokale staging-Worker en fictieve gegevens. Op 390 px liep de rechtenmatrix 53 px buiten het scherm. Negen directe links toonden de dienstpagina. De gebundelde datumcode gaf op het aanmeldscherm een fout. Deze drie problemen zijn gecorrigeerd.
+- [Browserproef](../scripts/qa/browser-check.py) via `node tests/qa-browser.mjs` met Python Playwright en Chromium (eventueel PB_CHROMIUM). Alle 41 routes geopend op zowel 1440 als 390 px. In alle 82 gevallen klopten de actieve route, paginabreedte en zichtbaarheid van de navigatie. Geen JavaScript-fouten. Volgorde gewijzigd, voorbeeld bekeken, opgeslagen en teruggezet. Beide wijzigingen door een tweede aangemelde browsercontext gelezen.
+- De browserproef gebruikt geen live toegangsgegevens of fysiek toestel. Aangemelde controle op het gepubliceerde stagingdomein, fysieke push, volledig beheerherstel en overige open punten blijven apart te bevestigen.
+
+## 12 december — extern overwerk en afdrukrechten
+
+- PR #54 met commit 4444e49 is na groene CI [48965611975](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48965611975) samengevoegd naar staging (39a9f13). Cloudflare-build ca83ea90-578c-42b6-9ee9-2d6a33e3c59f is geslaagd, versie 16e1301b-a764-4333-baac-1ecb83eeef36.
+- Toevoegen, wijzigen en verwijderen van extern overwerk hebben afzonderlijke rechten naast het algemene beheerrecht. Kijk bij persoonlijke uitzonderingen ook de drie actierechten na. Het scherm en de exports filteren op medewerker en maand. Nieuwe registraties voor eigen ploeg B, duplicaten en verouderde wijzigingen worden geweigerd. Oude B-regels blijven bewerkbaar.
+- De server controleert de bevoegdheid bij afdrukken van intelligente planning en prognose. Een vervangen prognose kan niet per ongeluk met oude gegevens worden afgedrukt. Rechten op bekijken en genereren blijven afzonderlijk getest.
+- Lokale Node 24-controle met npm run check geslaagd, 329/329. Geïsoleerde Chromium-proef met 30 kalenderdagen, 155 ms gemeten tussen klik en antwoord op deze machine. Beide afdrukverzoeken HTTP 200, drie staande en vijf liggende pagina’s met tekst. Geen meting van Cloudflare CPU of fysieke afdruk. Herhaal met node tests/qa-browser.mjs --forecast-pdf en PyMuPDF.
+- Volgende stap is CI voor dit pakket, stagingpublicatie en functionele controles. De productieback-up van 11 december wordt vóór integratie opnieuw gemaakt en geverifieerd.
+
+## 12 december — staging en herstel van afgesloten diensten
+
+- PR #55 (5fa957f) samengevoegd na [CI 48966232516](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48966232516). Staging f5d37ee gepubliceerd via Cloudflare 00e06ec1-72fd-41c5-9578-50049959d604, versie 732fc84a-1303-4ca4-a6b5-62a529331f8b.
+- Live start, login en health geslaagd. Vijf afgeschermde API’s leverden anoniem 401. Mobiele cijfertoetsen en desktopinvoer gecontroleerd met de live aanmeldpagina via een HTTPS-transport voor Chromium, zonder inloggen. Aangemelde proeven op geïsoleerde stagingcode opnieuw geslaagd, 82 schermen en beide PDF-standen.
+- Beide D1-databases geven quick_check ok en geen foreign key-fouten. Live koppelingen gebruiken vier afzonderlijke R2-buckets. Automatisch stagingarchief a571bdbb-66c3-4574-889f-e566aa1b4fb6 opnieuw uitgelezen en geverifieerd met 57 tabellen en 0 documenten.
+- Productieherstelpunt 65d2285c-30a1-4d5b-b370-bb1ed99ce279 uit R2 opnieuw geverifieerd met 56 tabellen en 2 documenten. SHA-256 fbc3dba4ed39b98370079adb286e300250cc6ba28f06d8f8f421f2b498cbcc78. Tijdelijke onderhoudsroutes uitgeschakeld. Releasevoorstel #52 (201f4d3) nog niet samengevoegd.
+- Extra hersteltest met afgesloten dienst gaf PB_SHIFT_LOCKED. De hersteltransactie zet de vergrendelingen nu als laatste terug zonder triggers uit te zetten. 11/11 lokale herstelcontroles geslaagd inclusief herhaalde terugzetting en blokkade van een verwijdering na herstel. Volgende stap is een geïsoleerde proef met het echte databaseschema en alleen fictieve records.
+
+## 12 december — Cloudflare-herstelproef en rapportageprivacy
+
+- PR #56 met commit b6f22b7 samengevoegd na [CI 48966856778](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/48966856778). Staging 31df93e gepubliceerd via Cloudflare 6456fe80-e290-4993-b1eb-4d450b12c8ac, versie 8905b4bb-1c84-47ac-be72-0ee5cfddc162. Alle 330 tests en 2 migratieproeven geslaagd.
+- Geïsoleerde D1-proef met 57 applicatietabellen en de indexen en triggers van staging, uitsluitend fictieve gegevens. Drie bestanden, een opzettelijke SQL-fout met rollback, succesvol herstel en daarna opnieuw blokkade van een verwijdering in de gesloten dienst. [Meetresultaten](evidence/2026-12-12-closed-shift-restore.json). Testendpoint uitgeschakeld.
+- Volgende productieherstelpunt 812dd41d-2b81-477a-9129-073404720537 uit R2 opnieuw gecontroleerd, 56 tabellen en 2 documenten. SHA-256 01d99529c7df2488d5e1906dbd76b95aea724e39d7456b33997aa409184f8a3b.
+- Rapportageprivacy had twee reproduceerbare fouten. In afgeschermde rapporten bleven namen of afwezigheidsredenen in notities, titels van checklistpunten en overwerkopmerkingen staan. Vrije tekst wordt in beide afgeschermde standen weggelaten met behoud van uren en uitvoeringsstatus. 9/9 gerichte tests en 332/332 lokale tests geslaagd. Volgende stap is CI en productievoorstel #52 bijwerken na staging en hercontrole van het herstelpunt.
+- Lokale proef met Chromium via node tests/qa-browser.mjs --reports-pdf. Alle 13 selecties in staande en liggende weergave gegenereerd. Afdrukstand, inhoud en fictieve namen in de afgeschermde selectie gecontroleerd. De proef gebruikt de renderer rechtstreeks met lokale testgegevens en toetst geen verzending of fysieke printer.

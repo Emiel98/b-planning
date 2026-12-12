@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-12",
+  "target": "ploeg-b-drill-lock-20261212",
+  "schema": "staging application tables, indexes and triggers, no user records copied",
+  "source": "synthetic only",
+  "result": {
+    "ok": true,
+    "tables": 57,
+    "rows": 5,
+    "documents": 3
+  },
+  "checks": [
+    "57 tables",
+    "verified",
+    "SQL failure rejected",
+    "rollback",
+    "restore",
+    "data",
+    "PDF, metadata and digest",
+    "shift still locked",
+    "FK",
+    "integrity"
+  ],
+  "digest": "113a2d93011abd5f1b1703dec85500dbd0c32d17a59800c3534238ee686afd4c",
+  "key": "ploeg-b/2026-12-12/a8aea95f-19aa-45af-93f7-09c1b86870bb.json"
+}

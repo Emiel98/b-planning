@@ -1,3 +1,4 @@
+import {verifyArchive} from './backup-archive.js';
 // Technical monitoring stores only fixed diagnostic codes and aggregate measurements.
 const schema = new WeakMap();
 const labels={production:'Productieomgeving',staging:'Testomgeving',database:'D1-database',integrity:'Database-integriteit',r2:'R2-back-upopslag',backups:'Automatische back-ups',push:'Pushmeldingen',mail:'E-mailservice',deployments:'GitHub-deployments'};
@@ -16,7 +17,7 @@ export async function systemSchema(db){
 export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID()){
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty'].includes(source)?source:'request';
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED'].includes(code)?code:'UNEXPECTED';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED'].includes(code)?code:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
@@ -75,7 +76,7 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  };
  await save('database',async()=>{await env.DB.prepare('SELECT 1').first();return {status:'ok',detail:'Leesquery uitgevoerd via de D1-binding van deze omgeving.'};});
  await save('integrity',()=>inspectIntegrity(env.DB));
- await save('backups',async()=>{const row=await env.DB.prepare("SELECT ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();return env.PB_TEST_MODE?{status:'simulation',detail:'Automatische productiecron staat uit in staging.'}:!row?{status:'error',detail:'Geen automatisch herstelpunt gevonden.'}:{status:now-Number(row.ts)>26*3600000?'error':row.external?'ok':'warning',detail:`Laatste automatische back-up: ${new Date(Number(row.ts)).toISOString()}; extern bevestigd: ${row.external?'ja':'nee'}.`};});
+ await save('backups',async()=>{const row=await env.DB.prepare("SELECT ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();return !row?{status:'error',detail:'Geen automatisch herstelpunt gevonden.'}:{status:now-Number(row.ts)>26*3600000?'error':row.external?'ok':'warning',detail:`Laatste automatische back-up: ${new Date(Number(row.ts)).toISOString()}; extern bevestigd: ${row.external?'ja':'nee'}.`};});
  await save('r2',async()=>{
  if(!env.BACKUPS)return {status:env.PB_TEST_MODE?'unknown':'error',detail:'Geen R2-binding voor deze omgeving.'};
  if(!inspectBackup)return {status:'unknown',detail:'Inhoudelijke verificatie niet beschikbaar.'};
@@ -91,10 +92,8 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  const key='ploeg-b/'+new Date(Number(latest.ts)).toISOString().slice(0,10)+'/'+latest.id+'.json';
  const object=await env.BACKUPS.get(key);if(!object)return {status:'error',detail:'Extern herstelpunt ontbreekt in R2.'};
  if(object.size>16*1024*1024)return {status:'warning',detail:'Herstelpunt groter dan veilige controlelimiet van 16 MiB.'};
- const copy=JSON.parse(await object.text());const items=copy.items.filter(x=>x.key!=='backup/manifest');
- const canonical=JSON.stringify(items.map(x=>[x.key,x.value,Number(x.version)]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0));
- const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical))),b=>b.toString(16).padStart(2,'0')).join('');
- return {status:digest===local.manifest.digest?'ok':'error',detail:digest===local.manifest.digest?'R2 teruggelezen; SHA-256 komt overeen met het D1-manifest.':'SHA-256 van R2 wijkt af van het D1-manifest.'};
+ const checked=await verifyArchive(env.BACKUPS,key,local.manifest.digest);
+ return {status:checked.status==='verified'?'ok':'warning',detail:checked.status==='verified'?'R2 teruggelezen; SHA-256 van database, documentmetadata en alle bestanden bevestigd.':checked.status==='legacy-database-only'?'Oud herstelpunt. De opgeslagen gegevens kloppen met de controlesom. Een documentindex ontbreekt.':'Oud herstelpunt. Bestanden gecontroleerd, volledige databasedekking niet bevestigd.'};
  });
  await save('push',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'Testuitvoer wordt lokaal vastgelegd; geen echte aflevering.'};if(!env.VAPID_PRIVATE_KEY||!env.VAPID_PUBLIC_KEY)return {status:'warning',detail:'Pushsleutels ontbreken.'};const row=await env.DB.prepare('SELECT MAX(provider_accepted_at) AS accepted,MAX(received_at) AS received,MAX(shown_at) AS shown FROM pb_push_deliveries').first();return {status:row.shown&&now-row.shown<86400000?'ok':'unknown',detail:`Laatste bevestigde weergave: ${row.shown?new Date(row.shown).toISOString():'geen'}. Providers accepteren is geen afleverbevestiging.`};});
  await save('mail',async()=>{if(env.PB_TEST_MODE)return {status:'simulation',detail:'E-mail wordt gesimuleerd en niet verstuurd.'};if(!env.GOOGLE_MAIL_URL||!env.GOOGLE_MAIL_SECRET)return {status:'warning',detail:'E-mailkoppeling ontbreekt.'};const row=await env.DB.prepare('SELECT status,updated FROM pb_report_jobs ORDER BY updated DESC LIMIT 1').first();return {status:row?.status==='Verzonden'&&now-row.updated<86400000?'ok':row?.status==='Mislukt'?'error':'unknown',detail:row?`Laatste rapportagetaak: ${row.status}; ${new Date(row.updated).toISOString()}. Geen controle van de inbox.`:'Geconfigureerd; nog geen rapportagetaak waargenomen.'};});
@@ -139,3 +138,4 @@ export function renderSystemStatus(data,{canReview=false}={}){
  <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen${data.issueSummary?' · '+esc(data.issueSummary.historicalEvents)+' totaal':''}. Historische gebeurtenissen zijn geen bewijs van een actuele storing. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+' · <strong>'+esc(e.resolved_at?'Beoordeeld':e.source==='monitor'?'Monitorhistorie · niet beoordeeld':data.generatedAt-Number(e.last_seen)<86400000?'Recente melding · niet beoordeeld':'Historisch · niet beoordeeld')+'</strong>'+(canReview&&!e.resolved_at?'<form method="POST" action="/system-status/review" style="display:inline-block;margin-left:8px"><input type="hidden" name="id" value="'+esc(e.id)+'"><button class="btn secondary small" type="submit">Markeren als beoordeeld</button></form>':'')+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
  <p><a href="https://github.com/emiellotharverhagen-cpu/b-planning/actions" target="_blank" rel="noopener">GitHub Actions openen</a> · <a href="/backups">Herstelpunten bekijken</a></p>`;
 }
+
