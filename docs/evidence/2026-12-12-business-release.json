@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-12",
+  "pullRequests": [
+    [
+      7,
+      "closed",
+      true,
+      "5fcbebd"
+    ],
+    [
+      12,
+      "closed",
+      true,
+      "9ecc399"
+    ],
+    [
+      40,
+      "closed",
+      true,
+      "ca5ff88"
+    ],
+    [
+      49,
+      "closed",
+      true,
+      "5e562e9"
+    ],
+    [
+      60,
+      "closed",
+      true,
+      "1fdc222"
+    ],
+    [
+      61,
+      "closed",
+      true,
+      "95f01b1"
+    ],
+    [
+      62,
+      "closed",
+      true,
+      "36accf1"
+    ]
+  ],
+  "openPullRequests": [],
+  "recoveryCommit": "c709a7fdaffbf1a33d494854c72c793dcd90f680",
+  "privacyCommit": "15120a2b7c8ccb21289afe1aaf7c0b73ecbf9f70",
+  "releaseCommit": "0a2080e4055b4d35a8e5f2ec6d23788990ad8cfb",
+  "stagingRecovery": {
+    "sha": "1fdc222d408e93afc0529867257d197e50383c1a",
+    "build": "8d8d280a-704e-42e8-9246-93d8536ccc2f",
+    "version": "a2d1fc8d-9b7f-4aa0-ad9a-6e8a30d49da3",
+    "tests": "ℹ pass 342",
+    "release": true
+  },
+  "staging": {
+    "sha": "95f01b1dbbbd98a4215fdc36199092d602ad9300",
+    "build": "73c4eeaa-a069-4c8d-a099-dc413bd38ad2",
+    "version": "8c0075fb-1e16-4d63-8465-d09ad1a654a6",
+    "tests": "ℹ pass 348",
+    "release": true
+  },
+  "production": {
+    "sha": "36accf1f0548300b7fc7b7dc10ab79cf7f9de56d",
+    "build": "1c56ad29-1428-4361-b7fa-dde453ed2784",
+    "version": "ac9cef8d-642f-412d-b59b-e6a219926e17",
+    "tests": "ℹ pass 348",
+    "release": true
+  },
+  "ci": [
+    49004673272,
+    49005283568,
+    49005394686,
+    49005813601,
+    49005944775
+  ],
+  "androidCI": {
+    "run": 48967555283,
+    "branch": "android-release-1.2",
+    "artifact": "unsigned",
+    "physicalTest": false
+  },
+  "checkpoint": {
+    "id": "bd5ee4d9-93ea-4b7f-bf93-4b2b9c879dfc",
+    "ts": 1797097559275,
+    "digest": "87e538a39549c220243abd54702d216d08d2644bac55adf4245593d3a5cb08d5",
+    "status": "verified",
+    "tables": 56,
+    "documents": 2
+  },
+  "maintenanceEndpoint": {
+    "enabled": false,
+    "bindings": 0
+  },
+  "syntheticScheduledHandler": {
+    "isolated": true,
+    "cron": "0 2 * * *",
+    "schema": 3,
+    "documents": 1,
+    "healthy": 2,
+    "failed": 2,
+    "warnings": 1,
+    "localAfterFailure": 17,
+    "localAfterSuccess": 14,
+    "priorR2": "verified"
+  },
+  "local": {
+    "node": 348,
+    "failed": 0,
+    "skipped": 0,
+    "pythonD1": 2,
+    "chromium": "158.0.8127.0",
+    "views": 41,
+    "widths": [
+      390,
+      1440
+    ],
+    "shortcutsSync": true,
+    "rendererPdf": 26,
+    "forecastPdf": 2,
+    "roleCells": 276,
+    "states": [
+      "all on",
+      "all off"
+    ]
+  },
+  "publicChecks": {
+    "landing": {
+      "staging": [
+        390,
+        1440
+      ],
+      "production": [
+        390,
+        1440
+      ],
+      "method": "Live HTML rendered locally with response security policy in Chromium, input and erase without login submission"
+    },
+    "health": 200,
+    "anonymous401": [
+      "bootstrap",
+      "mobile-navigation",
+      "personnel-forecast",
+      "business-restore"
+    ],
+    "backupVerification": "login",
+    "shortHostStatus": 503
+  },
+  "isolatedCloudflareWorker": {
+    "cpuUnit": "ms",
+    "definition": "pbServerForecast + serialization, synthetic data, no database or network calls",
+    "events": [
+      {
+        "route": "POST /test/24/30",
+        "utc": "2026-12-12T17:44:16.802Z",
+        "cpuMs": 409,
+        "wallMs": 417,
+        "outcome": "ok",
+        "http": 200
+      },
+      {
+        "route": "POST /test/12/30",
+        "utc": "2026-12-12T17:44:11.110Z",
+        "cpuMs": 373,
+        "wallMs": 381,
+        "outcome": "ok",
+        "http": 200
+      },
+      {
+        "route": "POST /test/6/30",
+        "utc": "2026-12-12T17:44:07.661Z",
+        "cpuMs": 418,
+        "wallMs": 424,
+        "outcome": "ok",
+        "http": 200
+      },
+      {
+        "route": "POST /test/6/14",
+        "utc": "2026-12-12T17:44:04.278Z",
+        "cpuMs": 253,
+        "wallMs": 263,
+        "outcome": "ok",
+        "http": 200
+      },
+      {
+        "route": "POST /test/6/7",
+        "utc": "2026-12-12T17:44:01.023Z",
+        "cpuMs": 183,
+        "wallMs": 188,
+        "outcome": "ok",
+        "http": 200
+      },
+      {
+        "route": "POST /test/6/0",
+        "utc": "2026-12-12T17:43:53.479Z",
+        "cpuMs": 211,
+        "wallMs": 220,
+        "outcome": "ok",
+        "http": 200
+      }
+    ],
+    "calendar30Days": [
+      {
+        "count": 6,
+        "horizon": 30,
+        "days": 30,
+        "free": 12,
+        "size": 76383,
+        "rows": 108,
+        "ok": true
+      },
+      {
+        "count": 12,
+        "horizon": 30,
+        "days": 30,
+        "free": 12,
+        "size": 141075,
+        "rows": 216,
+        "ok": true
+      },
+      {
+        "count": 24,
+        "horizon": 30,
+        "days": 30,
+        "free": 12,
+        "size": 256995,
+        "rows": 432,
+        "ok": true
+      }
+    ]
+  },
+  "systems": [
+    {
+      "env": "ploeg-b-planning-test",
+      "schema": [
+        {
+          "tables": 59,
+          "restoreRunsTable": 1
+        }
+      ],
+      "rights": [
+        {
+          "cells": 276,
+          "permissionCount": 92
+        }
+      ],
+      "monitor": [
+        {
+          "component": "backups",
+          "status": "ok",
+          "utc": "2026-12-12 17:50:35"
+        },
+        {
+          "component": "deployments",
+          "status": "unknown",
+          "utc": "2026-12-12 17:50:36"
+        },
+        {
+          "component": "integrity",
+          "status": "ok",
+          "utc": "2026-12-12 17:50:35"
+        },
+        {
+          "component": "r2",
+          "status": "ok",
+          "utc": "2026-12-12 17:50:36"
+        }
+      ],
+      "restoreRuns": [
+        {
+          "n": 0
+        }
+      ],
+      "check": [
+        {
+          "quick_check": "ok"
+        }
+      ],
+      "foreign": 0
+    },
+    {
+      "env": "ploeg-b-planning",
+      "schema": [
+        {
+          "tables": 57,
+          "restoreRunsTable": 1
+        }
+      ],
+      "rights": [
+        {
+          "cells": 276,
+          "permissionCount": 92
+        }
+      ],
+      "monitor": [
+        {
+          "component": "backups",
+          "status": "ok",
+          "utc": "2026-12-12 17:50:59"
+        },
+        {
+          "component": "deployments",
+          "status": "ok",
+          "utc": "2026-12-12 17:51:01"
+        },
+        {
+          "component": "integrity",
+          "status": "ok",
+          "utc": "2026-12-12 17:50:59"
+        },
+        {
+          "component": "r2",
+          "status": "ok",
+          "utc": "2026-12-12 17:51:00"
+        }
+      ],
+      "restoreRuns": [
+        {
+          "n": 0
+        }
+      ],
+      "check": [
+        {
+          "quick_check": "ok"
+        }
+      ],
+      "foreign": 0
+    }
+  ],
+  "delivery": {
+    "history": [
+      {
+        "status": "accepted",
+        "n": 7,
+        "accepted": 7,
+        "received": 7,
+        "shown": 7
+      },
+      {
+        "status": "expired",
+        "n": 2,
+        "accepted": 0,
+        "received": 0,
+        "shown": 0
+      }
+    ],
+    "webSubscribers": 0,
+    "nativeTokens": 0,
+    "mail": [
+      {
+        "kind": "Cyclus",
+        "status": "Geblokkeerd",
+        "total": 1
+      },
+      {
+        "kind": "Cyclus",
+        "status": "Verzonden",
+        "total": 1
+      },
+      {
+        "kind": "Dag",
+        "status": "Geblokkeerd",
+        "total": 2
+      },
+      {
+        "kind": "Dag",
+        "status": "Verzonden",
+        "total": 7
+      },
+      {
+        "kind": "Maand",
+        "status": "Verzonden",
+        "total": 1
+      }
+    ],
+    "physicalDeliveryConfirmed": false
+  },
+  "lastAutomaticBeforeRelease": [
+    {
+      "utc": "2026-12-12 02:00:29",
+      "external": 1,
+      "format": 2
+    }
+  ],
+  "liveDeploymentsAndCron": {
+    "staging": [
+      [
+        {
+          "version_id": "8c0075fb-1e16-4d63-8465-d09ad1a654a6",
+          "percentage": 100
+        }
+      ],
+      [
+        "0 2 * * *",
+        "*/5 * * * *"
+      ]
+    ],
+    "production": [
+      [
+        {
+          "version_id": "ac9cef8d-642f-412d-b59b-e6a219926e17",
+          "percentage": 100
+        }
+      ],
+      [
+        "0 2 * * *",
+        "*/5 * * * *"
+      ]
+    ]
+  },
+  "stagingAlignment": {
+    "table": "pb_shift_draft_archive",
+    "matchesProductionSchema": true,
+    "rows": 0,
+    "testOnly": [
+      "pb_test_meta",
+      "pb_test_events"
+    ]
+  },
+  "treeDifferences": [
+    "wrangler.jsonc"
+  ]
+}

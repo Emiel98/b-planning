@@ -1,0 +1,42 @@
+import {Miniflare} from 'miniflare';
+import assert from 'node:assert/strict';
+import worker,{initDb,pbBackupInspect} from '../worker.js';
+import {verifyArchive} from '../backup-archive.js';
+const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
+try {
+ const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS');
+ const env={DB,DOCUMENTS,BACKUPS,PB_TEST_MODE:true,TEST_OUTBOX:{record:async()=>({ok:true})}};
+ const cron=async (bindings)=>{
+  const promises=[];
+  await worker.scheduled({cron:'0 2 * * *'},bindings,{waitUntil:p=>promises.push(p)});
+  assert.equal(promises.length,1);
+  await Promise.all(promises);
+ };
+ await initDb(DB);
+ const run=sql=>DB.prepare(sql).run(),one=sql=>DB.prepare(sql).first();
+ await run("INSERT INTO planner_data VALUES('tasks','[1]',7)");
+ await run("INSERT INTO pb_documents VALUES('doc','Test','Overig','[]',1,0,10,20)");
+ await run("INSERT INTO pb_document_versions VALUES('v1','doc',1,'documents/doc/file','a.pdf','application/pdf',7,20,'fixture','Test')");
+ await DOCUMENTS.put('documents/doc/file','example',{httpMetadata:{contentType:'application/pdf'},customMetadata:{revision:'original'}});
+ await cron(env);
+ const b=await one('SELECT * FROM pb_backups');
+ assert.equal(b.origin,'Automatisch');assert.equal(b.external,1);
+ const backup=await pbBackupInspect(DB,b.id);
+ assert.equal(backup.manifest.schema,3);assert.equal(backup.status,'verified');
+ const verify=async()=>await verifyArchive(BACKUPS,'ploeg-b/'+new Date(b.ts).toISOString().slice(0,10)+'/'+b.id+'.json',backup.manifest.digest);
+ const archive=await verify();assert.equal(archive.status,'verified');assert.equal(archive.documents.length,1);
+ const obsolete=Array.from({length:14},(_,i)=>DB.prepare("INSERT INTO pb_backups(id,ts,origin,external) VALUES(?,?,'test',0)").bind('old-'+i,i));
+ await DB.batch(obsolete);
+ await DOCUMENTS.delete('documents/doc/file');
+ await cron(env);await cron(env);
+ const count=async()=> (await one('SELECT count(*) n FROM pb_backups')).n;
+ assert.equal(await count(),17);
+ const failed=(await one("SELECT count(*) n FROM pb_backups WHERE origin='Automatisch' AND external=0")).n;
+ const warnings=(await one("SELECT count(*) n FROM pb_report_alerts WHERE id LIKE 'backup-warning:%:external'")).n;
+ assert.equal(failed,2);assert.equal(warnings,1);assert.equal((await verify()).status,'verified');
+ await DOCUMENTS.put('documents/doc/file','example',{httpMetadata:{contentType:'application/pdf'},customMetadata:{revision:'original'}});
+ await cron(env);assert.equal(await count(),14);assert.equal((await verify()).status,'verified');
+ const healthy=(await one("SELECT count(*) n FROM pb_backups WHERE origin='Automatisch' AND external=1")).n;
+ assert.equal(healthy,2);
+ console.log(JSON.stringify({isolated:true,cron:'0 2 * * *',schema:backup.manifest.schema,documents:archive.documents.length,healthy,failed,warnings,localAfterFailure:17,localAfterSuccess:14,priorR2:'verified'}));
+} finally {await mf.dispose()}
