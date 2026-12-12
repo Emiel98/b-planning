@@ -2,9 +2,25 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Afdrukrechten op 12 december 2026
+
+Branch fix/enforce-report-print-permissions. Vier nieuwe API-tests faalden vóór de correctie en slagen nu. De volledige lokale reeks gaf 358 geslaagde Node-tests en twee migratieproeven.
+
+- De server controleert onderliggende kijkrechten en de afdrukbevoegdheid per onderdeel. Nieuwe rechten voor algemene rapporten, rooster, vakantie, overwerk, kwalificaties, medewerkeroverzicht en het eigen profiel. De standaardwaarde volgt de bestaande rol voor rapportagegeneratie, voor het eigen profiel de bestaande inzage in diensten.
+- De rapportfunctie stopt bij ontbrekende toestemming, ook als het venster al openstond. Alleen de sessie die een afdruk registreerde kan de eigen historieregel eenmalig sluiten. De app kan geen fysieke printer of opslag door de gebruiker bevestigen. Afdrukken buiten de app via het besturingssysteem blijft mogelijk.
+- Lokale Chromium-proef via node tests/qa-browser.mjs --print-access op 390 en 1440 pixels. Gesimuleerde 403 blokkeerde het rooster en de kwalificatiematrix. Werkelijke lokale toestemming gaf per actie één aanroep van de afdrukfunctie. Publicatie en migratie worden apart bevestigd.
+
+## Publicatie van de planningscorrectie
+
+[Releasebewijs](evidence/2026-12-12-forecast-release.json). [PR #63](https://github.com/emiellotharverhagen-cpu/b-planning/pull/63) 70d56ef → staging 579019e. [PR #64](https://github.com/emiellotharverhagen-cpu/b-planning/pull/64) 226753f → productie ba35000. GitHub CI en beide Cloudflare-builds geslaagd, 354 tests. Beide versies bedienen 100% van het verkeer. Alleen wrangler.jsonc verschilt.
+
+- Herstelpunt 31a52343-818f-43a8-ab2c-0670e8e0b0d3 vóór integratie teruggelezen. SHA-256, 57 tabellen en 2 bestanden bevestigd. Gescheiden koppelingen en D1-controles geslaagd. Tijdelijke routes uitgeschakeld en alle koppelingen verwijderd.
+- De volledige prognose-API is ook met vier fictieve medewerkers op een afzonderlijke Cloudflare Worker en D1 getest. Opslaan, teruglezen en afdruktoestemming gaven 200 voor 7, 14 en 30 dagen. D1 bevatte 30 dagen met tijdstip en auteur. De proef voor 30 dagen gebruikte 76 ms CPU inclusief login, opslaan, lezen en afdruktoestemming. 303 ms verstreken tijdens de opslagaanvraag. Geen garantie voor andere teamgroottes.
+- Op beide live omgevingen health en login 200, vijf anonieme API’s 401 inclusief prognoseafdruk. 82 lokale schermcontroles en afdrukproeven voor de prognose in beide standen geslaagd.
+
 ## Planning bij verlof en uitval op 12 december 2026
 
-Branch fix/forecast-supervision-availability, voor staging. Publicatiestatus wordt na de controles bijgewerkt.
+Gepubliceerd op beide omgevingen via #63 en #64.
 
 - Gedeeltelijk automatisch ingevoerd verlof begrenst het voorstel tot de resterende uren. De nulwaarde uit een aparte aanwezigheidsregistratie blijft leidend. Alleen exact gekoppelde verlofregels zonder taken krijgen een voorlopig voorstel. Zonder bevestigd tijdvak telt dit niet als bezetting.
 - Begeleiding gebruikt uitsluitend werkvensters van een aanwezige, zelfstandig gekwalificeerde begeleider. De leerling telt niet mee als zelfstandige bezetting. Pauze en schoonmaak vallen buiten de begeleide procesuren. Een tekort op een ander proces blokkeert dit voorstel niet.
