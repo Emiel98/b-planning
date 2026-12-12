@@ -35,7 +35,7 @@ test('Managementrapport toont of een dienst definitief is afgesloten en door wie
   assert.match(rendererSource, /Niet definitief afgesloten/);
 });
 
-function managementReportFor(lock = true, flags = ['names', 'reasons']) {
+function managementReportFor(lock = true, flags = ['names', 'reasons'], selection = null) {
   const state = {
     people: [{ name: 'Robin' }],
     sessions: {
@@ -77,7 +77,7 @@ function managementReportFor(lock = true, flags = ['names', 'reasons']) {
   });
   return renderer.pbManagementReport(false, {
     dates: ['2026-12-01'],
-    parts: ['summary', 'calendar', 'tasks', 'staff', 'absence', 'daily', 'taskdetail', 'notes', 'checks', 'issues', 'externalOvertime', ...flags]
+    parts: selection ?? ['summary', 'calendar', 'tasks', 'staff', 'absence', 'daily', 'taskdetail', 'notes', 'checks', 'issues', 'externalOvertime', ...flags]
   });
 }
 
@@ -108,4 +108,31 @@ test('Reason masking also protects free text while keeping operator names and ho
   assert.match(hidden, /Afgevinkt/);
   const original = managementReportFor();
   for (const word of ['overdracht','vervanging','toelichting']) assert.ok(original.includes(word));
+});
+
+test('Bundel geeft het rooster geen volgnummer als maandoptie mee', () => {
+  const calls = [];
+  const renderer = createReportRenderer({
+    REPORT_OPTIONS: [['alles', 'Alle rapporten'], ['dag','Dag'], ['uren','Uren'], ['rooster','Rooster']],
+    monthFilter: '2026-12', year: 2026, esc: String,
+    printReportSection(type, options = null) {
+      calls.push([type, options]);
+      return '<section>'+type+'</section>';
+    }
+  });
+  const result = renderer.printDocument('alles');
+  assert.deepEqual(calls, [['uren',null],['rooster',null]]);
+  assert.match(result, /<section>uren<\/section><section>rooster<\/section>/);
+});
+
+test('Werkzaamheden per operator toont apart alleen dienst, operator en taken', () => {
+  const output = managementReportFor(true, [], ['taskdetail']);
+  assert.match(output, /Werkzaamheden en uren/);
+  assert.match(output, /Autoclaven: 8 u/);
+  assert.match(output, /Operator [0-9]/);
+  assert.doesNotMatch(output, /Robin|Supervisor|Statusuren|Aanwezig \(u\)/);
+  const combined = managementReportFor(true, [], ['daily','taskdetail','names']);
+  assert.equal(combined.split('Autoclaven: 8 u').length,2);
+  assert.match(combined, /Robin/);
+  assert.match(combined, /Statusuren/);
 });

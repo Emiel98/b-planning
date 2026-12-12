@@ -1,0 +1,262 @@
+{
+  "date": "2026-12-12",
+  "stagingPR": 65,
+  "productionPR": 66,
+  "commits": [
+    "cae6fa84c9cc2d095287cf67e79471e50b773d0f",
+    "37750460c0c31db86ee1af8401990fd8c8c9b495",
+    "7919c0b2209481d6716fcc8d9ee9945bda52b41c",
+    "640c92592b8b138bd8f170248311ee620fec433c"
+  ],
+  "actions": [
+    [
+      {
+        "url": "https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49035561098",
+        "name": "System tests",
+        "state": "completed",
+        "result": "success"
+      }
+    ],
+    [
+      {
+        "url": "https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49035645401",
+        "name": "System tests",
+        "state": "completed",
+        "result": "success"
+      }
+    ],
+    [
+      {
+        "url": "https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036011741",
+        "name": "System tests",
+        "state": "completed",
+        "result": "success"
+      }
+    ],
+    [
+      {
+        "url": "https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036123092",
+        "name": "System tests",
+        "state": "completed",
+        "result": "success"
+      }
+    ]
+  ],
+  "github": {
+    "diff": [
+      "wrangler.jsonc"
+    ],
+    "open": []
+  },
+  "checkpoint": {
+    "id": "ce235d3e-0367-4900-9e29-215c34b0aac5",
+    "ts": 1797115413310,
+    "digest": "f70626816f8c2fdea82ba4b71d264a93b39f822dbad4ac489c5dc3d1d7744682",
+    "status": "verified",
+    "tables": 57,
+    "documents": 2
+  },
+  "checkpointCleanup": {
+    "routeEnabled": false,
+    "bindings": 0
+  },
+  "local": {
+    "node": 358,
+    "migration": 2,
+    "screenChecks": 82,
+    "sync": true,
+    "reportPdfs": 26,
+    "forecastPdfs": 2,
+    "simulatedDenialAndRealLocalApproval": [
+      390,
+      1440
+    ]
+  },
+  "environments": [
+    {
+      "deployment": {
+        "sha": "37750460c0c31db86ee1af8401990fd8c8c9b495",
+        "build": "8ab89547-d35f-49e7-9af8-0eadc7cceb49",
+        "version": "e7b7cb0a-1767-4c55-9ffd-b61bb2af4c54",
+        "tests": "ℹ pass 358",
+        "release": true
+      },
+      "matrix": {
+        "env": "ploeg-b-planning-test",
+        "before": {
+          "expected": 21,
+          "present": 0,
+          "customized": 0
+        },
+        "inserted": 21,
+        "after": {
+          "expected": 21,
+          "present": 21,
+          "customized": 0
+        },
+        "repeat": 0,
+        "matrix": {
+          "cells": 297,
+          "permissionCount": 99
+        },
+        "integrity": "ok",
+        "versions": [
+          {
+            "version_id": "e7b7cb0a-1767-4c55-9ffd-b61bb2af4c54",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        "staging database_ms 18",
+        "/api/health 200  True",
+        "/api/mobile-navigation 401  True",
+        "/api/bootstrap 401  True",
+        "/api/business-restore 401  True",
+        "staging 390 login controls ok, no submission",
+        "staging 1440 login controls ok, no submission",
+        "/login 200 login True",
+        "/api/report-history 401  True",
+        "/api/personnel-forecast 401  True",
+        "/api/personnel-forecast/print 401  True",
+        "/api/report-print-authorize 401  True",
+        "/backups/verify 200 login True",
+        "ALL_OK"
+      ],
+      "isolation": {
+        "bindings": [
+          "e7c1ea96-dd27-496d-998b-49c35bb603b4",
+          "ploeg-b-backups-test",
+          "ploeg-b-documents-test"
+        ],
+        "quick": "ok",
+        "foreign": 0,
+        "monitor": [
+          {
+            "component": "backups",
+            "status": "ok",
+            "utc": "2026-12-12 22:45:37"
+          },
+          {
+            "component": "deployments",
+            "status": "unknown",
+            "utc": "2026-12-12 22:45:39"
+          },
+          {
+            "component": "integrity",
+            "status": "ok",
+            "utc": "2026-12-12 22:45:37"
+          },
+          {
+            "component": "r2",
+            "status": "ok",
+            "utc": "2026-12-12 22:45:39"
+          }
+        ]
+      }
+    },
+    {
+      "deployment": {
+        "sha": "640c92592b8b138bd8f170248311ee620fec433c",
+        "build": "248c54ba-7b05-4163-9099-bb7c024be763",
+        "version": "6116f18b-a88e-4cea-b163-8441549c0f36",
+        "tests": "ℹ pass 358",
+        "release": true
+      },
+      "matrix": {
+        "env": "ploeg-b-planning",
+        "before": {
+          "expected": 21,
+          "present": 0,
+          "customized": 0
+        },
+        "inserted": 21,
+        "after": {
+          "expected": 21,
+          "present": 21,
+          "customized": 0
+        },
+        "repeat": 0,
+        "matrix": {
+          "cells": 297,
+          "permissionCount": 99
+        },
+        "integrity": "ok",
+        "versions": [
+          {
+            "version_id": "6116f18b-a88e-4cea-b163-8441549c0f36",
+            "percentage": 100
+          }
+        ]
+      },
+      "checks": [
+        "production database_ms 18",
+        "/api/health 200  True",
+        "/api/bootstrap 401  True",
+        "/api/business-restore 401  True",
+        "/api/mobile-navigation 401  True",
+        "production 390 login controls ok, no submission",
+        "production 1440 login controls ok, no submission",
+        "/login 200 login True",
+        "/api/personnel-forecast/print 401  True",
+        "/api/report-print-authorize 401  True",
+        "/api/report-history 401  True",
+        "/api/personnel-forecast 401  True",
+        "/backups/verify 200 login True",
+        "ALL_OK"
+      ],
+      "isolation": {
+        "bindings": [
+          "e1eca765-a74e-4e3e-927e-587880cae2a7",
+          "ploeg-b-backups",
+          "ploeg-b-documents"
+        ],
+        "quick": "ok",
+        "foreign": 0,
+        "monitor": [
+          {
+            "component": "backups",
+            "status": "ok",
+            "utc": "2026-12-12 22:45:59"
+          },
+          {
+            "component": "deployments",
+            "status": "warning",
+            "utc": "2026-12-12 22:46:02"
+          },
+          {
+            "component": "integrity",
+            "status": "ok",
+            "utc": "2026-12-12 22:45:59"
+          },
+          {
+            "component": "r2",
+            "status": "ok",
+            "utc": "2026-12-12 22:46:00"
+          }
+        ]
+      }
+    }
+  ],
+  "isolatedWorker": {
+    "synthetic": true,
+    "role": "supervisor",
+    "expiry": "simulated",
+    "checks": {
+      "activation": 303,
+      "initial": 200,
+      "crossSession": 403,
+      "ownSession": 200,
+      "deny": 200,
+      "blocked": 403,
+      "grant": 200,
+      "temporary": 200,
+      "reverted": 200,
+      "expiryEvents": 1,
+      "remove": 200
+    },
+    "ok": true,
+    "routeEnabled": false,
+    "bindings": 0
+  }
+}

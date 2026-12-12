@@ -2,13 +2,25 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Afdrukrechten gepubliceerd op 12 december 2026
+
+[Releasebewijs](evidence/2026-12-12-print-release.json)
+
+- [PR #65](https://github.com/emiellotharverhagen-cpu/b-planning/pull/65) cae6fa8 → staging 3775046. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49035561098) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49035645401) geslaagd. Cloudflare e7b7cb0a op 100%.
+- [PR #66](https://github.com/emiellotharverhagen-cpu/b-planning/pull/66) 7919c0b → main 640c925. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036011741) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036123092) geslaagd. Cloudflare 6116f18b op 100%.
+- Vóór integratie met main is herstelpunt ce235d3e-0367-4900-9e29-215c34b0aac5 aangemaakt en vanuit R2 geverifieerd. SHA-256, 57 tabellen en 2 documenten gecontroleerd. De tijdelijke Worker is uitgeschakeld en alle koppelingen zijn verwijderd.
+- Beide omgevingen gaven 200 voor health en login en 401 voor zeven API’s zonder sessie. D1 quick_check ok, geen referentiefouten, vier afzonderlijke R2-buckets en twee gescheiden D1-databases. Alleen wrangler.jsonc verschilde bij de controle. Geen open PR’s.
+- Beide D1-migraties hebben 21 ontbrekende rolwaarden toegevoegd. Bij herhaling nul wijzigingen. 99 rechten voor 3 rollen, 297 cellen. 358 Node-tests, 2 migratieproeven, 82 schermen en 28 PDF-proeven geslaagd.
+- Op een geïsoleerde Cloudflare Worker met fictieve accounts en een aparte D1-database is toegang met een andere sessie geweigerd. De eigen sessie mocht de historieregel sluiten. Een persoonlijke weigering gaf direct 403, tijdelijk toestaan 200. Na gesimuleerd verlopen gold het rolrecht en was er precies één logregel. Worker uitgeschakeld en koppelingen verwijderd.
+- De productiecontrole van GitHub tijdens de build gaf een waarschuwing. De definitieve CI en de actieve Cloudflare-versie zijn rechtstreeks gecontroleerd. De interne stagingmeting is onbekend in testmodus.
+
 ## Afdrukrechten op 12 december 2026
 
 Branch fix/enforce-report-print-permissions. Vier nieuwe API-tests faalden vóór de correctie en slagen nu. De volledige lokale reeks gaf 358 geslaagde Node-tests en twee migratieproeven.
 
 - De server controleert onderliggende kijkrechten en de afdrukbevoegdheid per onderdeel. Nieuwe rechten voor algemene rapporten, rooster, vakantie, overwerk, kwalificaties, medewerkeroverzicht en het eigen profiel. De standaardwaarde volgt de bestaande rol voor rapportagegeneratie, voor het eigen profiel de bestaande inzage in diensten.
 - De rapportfunctie stopt bij ontbrekende toestemming, ook als het venster al openstond. Alleen de sessie die een afdruk registreerde kan de eigen historieregel eenmalig sluiten. De app kan geen fysieke printer of opslag door de gebruiker bevestigen. Afdrukken buiten de app via het besturingssysteem blijft mogelijk.
-- Lokale Chromium-proef via node tests/qa-browser.mjs --print-access op 390 en 1440 pixels. Gesimuleerde 403 blokkeerde het rooster en de kwalificatiematrix. Werkelijke lokale toestemming gaf per actie één aanroep van de afdrukfunctie. Publicatie en migratie worden apart bevestigd.
+- Lokale Chromium-proef via node tests/qa-browser.mjs --print-access op 390 en 1440 pixels. Gesimuleerde 403 blokkeerde het rooster en de kwalificatiematrix. Werkelijke lokale toestemming gaf per actie één aanroep van de afdrukfunctie. Publicatie en migratie staan bij PR #65 en #66.
 
 ## Publicatie van de planningscorrectie
 

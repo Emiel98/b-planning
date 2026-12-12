@@ -63,3 +63,12 @@ test('Standalone prints recheck profile scope, qualifications, session and origi
  await set('rapportages.profiel_afdrukken');assert.equal((await post(path,profile)).status,403);
  await set('kwalificaties.bekijken');assert.equal((await post(path,q)).status,403);
 }));
+
+test('Afdruk van werkzaamheden per operator vereist ureninzage, ook als enige keuze',fixture(async({start,set})=>{
+ const options={parts:1,sections:['taskdetail']};
+ assert.equal((await start('custom',options)).status,200);
+ await set('uren.bekijken');
+ assert.equal((await start('custom',options)).status,403);
+ assert.equal((await start('cyclus')).status,403);
+ assert.equal((await start('custom',{parts:1,sections:['checks']})).status,200);
+}));
