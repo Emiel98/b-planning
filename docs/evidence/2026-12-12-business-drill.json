@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-12",
+  "node": "24.24.0",
+  "local": {
+    "passed": 342,
+    "failed": 0,
+    "skipped": 0,
+    "pythonD1": 2,
+    "browser": [
+      390,
+      1440
+    ]
+  },
+  "cloudflare": {
+    "isolated": true,
+    "synthetic": true,
+    "database": "ploeg-b-drill-admin-20261212",
+    "sourceId": "1031c71e-c185-468e-be8e-d4b0c35a7a2f",
+    "safety": "3c16ae8b-0d4f-4bc4-b08c-432d1b96eb80",
+    "negative": "stale",
+    "checks": {
+      "rollback": true,
+      "restored": true,
+      "bytes": true,
+      "metadata": true,
+      "tasks": true,
+      "title": true,
+      "read": true,
+      "locks": true,
+      "foreignKeys": true,
+      "quick": true
+    },
+    "summary": {
+      "tables": 12,
+      "records": 6,
+      "currentRecords": 5,
+      "documents": 1,
+      "versions": 1,
+      "currentVersions": 1
+    },
+    "ok": true,
+    "maintenanceRouteEnabled": false,
+    "remainingBindings": 0
+  }
+}
