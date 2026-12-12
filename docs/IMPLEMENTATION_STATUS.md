@@ -2,14 +2,21 @@
 
 Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Toegangscontrole en historie op 12 december
+
+- De persoonlijke toekenning van een los instellingenrecht kon interne notities zichtbaar maken. Dezelfde selectie van gegevens geldt nu bij openen, hernoemen en vakantiewijzigingen. Ingetrokken dienstrechten schermen registraties van anderen af. De eigen uren blijven afhankelijk van het eigen recht.
+- Niet-bestaande vervaldata worden geweigerd. De periodieke taak en het eerste verzoek na afloop kunnen het verval registreren. Dubbele vastlegging wordt in één transactie voorkomen.
+- Lokaal 348 van 348 Node-tests en beide D1-migratieproeven geslaagd. Zes gerichte proeven gebruiken fictieve accounts en de Worker-routes. Alle matrixcellen zijn in twee standen getest, met afzonderlijke controles op mobiel, prognose, herstel, mutatieantwoorden en rechtenhistorie. Dit bewijst de effectieve matrix, niet iedere mogelijke combinatie van API-handelingen.
+- Volgende stap is CI en staging voor fix/rights-session-privacy, gevolgd door een gezamenlijke publicatie na de verplichte controles.
+
 ## Beveiligd bedrijfsherstel op 12 december
 
-Versie voor staging, branch feature/guarded-business-restore. [Bewijs van de geïsoleerde proef](evidence/2026-12-12-business-drill.json).
+PR #60, c709a7f, CI 49004673272 geslaagd en samengevoegd naar staging 1fdc222. Cloudflare-build 8d8d280a-704e-42e8-9246-93d8536ccc2f geslaagd met 342 tests. Worker a2d1fc8d-9b7f-4aa0-ad9a-6e8a30d49da3. Live health en login 200, vier beveiligde API’s anoniem 401 inclusief bedrijfsherstel. D1 quick_check ok, nul referentiefouten en gescheiden koppelingen. Stagingmonitor voor deployments gaf onbekend, de build is rechtstreeks gecontroleerd. [Bewijs van de geïsoleerde proef](evidence/2026-12-12-business-drill.json).
 
 - Onder Herstelpunten → Controleren → Herstel voorbereiden ziet alleen de hoofdbeheerder de aantallen en het tijdstip. De bevestiging is vijf minuten geldig voor dezelfde sessie en gegevens. Na pincode en eventueel tweestapsverificatie wordt een nieuwe externe veiligheidskopie gecontroleerd. De server weigert onbevoegde aanvragen, onvolledige archieven, gewijzigde gegevens en afwijkende schema’s.
 - Het herstel zet bedrijfsgegevens inclusief diensten, vergrendelingen, overwerk, taken, prognose indien aanwezig, documenten, versies en leesbevestigingen terug. Beveiligingsinstellingen, accounts, sessies, rechten, verzendhistorie en wijzigingslog blijven actueel. De volledige databaseproef blijft apart en geïsoleerd. Eerdere R2-objecten worden behouden. Bij een onzekere uitkomst eerst de historie controleren. Vermijd herhaald herstellen wegens extra opslag.
 - Lokaal 342/342 Node-tests, twee migratietests en Chromium op 390 en 1440 pixels geslaagd. Cloudflare met fictieve gegevens in een eigen D1 en testbuckets bevestigde de terugdraaiing bij conflict en vervolgens alle tien controles bij herstel. De tijdelijke Worker is uitgeschakeld en losgekoppeld.
-- Volgende stap is CI en staging, daarna alleen bij geslaagde controles en een nieuw geverifieerd productieherstelpunt promoveren. Geen destructieve live hersteltest.
+- Productie volgt samen met de correctie van de toegangscontrole. Geen destructieve live hersteltest.
 
 ## Eerdere publicatie op 12 december 2026
 
