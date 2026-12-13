@@ -2,6 +2,15 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Machinetypen op 13 december 2026 · uitsluitend staging
+
+[PR #79](https://github.com/emiellotharverhagen-cpu/b-planning/pull/79) · 2c98a64 · staging 8db6613 · Cloudflare 4fb93ce6-fdcc-47e6-9762-b5a1b45c37c7
+
+- De hoofdbeheerder kan ook bestaande machines van type veranderen, een kopie maken of een eigen type invullen. De knoppen voor toevoegen en opslaan blijven tijdens het scrollen boven de lijst. Een nieuw item vereist een expliciete typekeuze.
+- Standaardtypen veranderen de beschikbare capaciteit bij een nieuwe berekening. Eigen typen worden alleen geregistreerd. De reeds opgeslagen dagberekeningen blijven intact. Er is geen echte machinelijst aangepast.
+- 390 Node-tests, 2 D1-tests en 82 schermcontroles geslaagd. Op 390 en 1440 px zijn ook bestaande typewijzigingen, toevoegen, een eigen type opslaan, dupliceren en verwijderen getest. GitHub Actions 49142570571 en 49142677393 geslaagd.
+- Actieve testversie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang zijn gecontroleerd. Volgende stap is praktijkcontrole van het machinepark. Voor capaciteit van eigen typen zijn afzonderlijke rekenregels nodig.
+
 ## BB-profielen en KPI op 13 december 2026 · uitsluitend staging
 
 [PR #78](https://github.com/emiellotharverhagen-cpu/b-planning/pull/78) · 2483cf9 · staging 7b9e906 · Cloudflare 1f142c43-bd23-401c-84bd-9c56b928d1d7
