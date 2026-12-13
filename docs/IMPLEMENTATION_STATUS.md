@@ -2,6 +2,15 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Machinebeheer en productvorm op 13 december 2026 · alleen staging
+
+[PR #77](https://github.com/emiellotharverhagen-cpu/b-planning/pull/77) · c5e1628 en a227a02 · staging cdc4a7a · Cloudflare 797fbd96-1651-42e7-83f8-d0d179d73621
+
+- De hoofdbeheerder kan via Beheer & beveiliging of de mobiele instellingen machines toevoegen, hernoemen, uitzetten en verwijderen. De server controleert rechten, versie, type en unieke naam. De capaciteit volgt het aantal actieve machines per type. Oude dagberekeningen blijven staan.
+- De invoer toont kg vloeibaar product vóór en kg droog poeder na de centrifuge. De opbrengst per machine-uur is productspecifiek.
+- Drie navigatietests faalden door de locatie van de klikhandler. Na verplaatsing slaagden alle 387 Node-tests, 2 D1-tests en 82 schermcontroles. Machinebeheer en productieorders getest met fictieve gegevens op 390 en 1440 px. Geen wijzigingen aan de echte machinelijst uitgevoerd.
+- GitHub Actions 49141584186 en 49141714527 geslaagd. Staging gecontroleerd op actieve versie, D1-integriteit, bindings en anonieme weigering. Geen uitrol naar main. Volgende stap is controle van de producteenheden en KPI met de ploeg.
+
 ## Productieplanning in kg op 13 december 2026 · uitsluitend staging
 
 [PR #76](https://github.com/emiellotharverhagen-cpu/b-planning/pull/76) · [Testresultaten](evidence/2026-12-13-productieplanning-staging.json)
