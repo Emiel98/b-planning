@@ -73,3 +73,28 @@ test('Alleen staging, afgeschermde API, versiecontrole, preview, dagplanning en 
  assert.equal((await(await get()).json()).day,null);
  }finally{a.close();}
 });
+test('Machinebeheer bewaart oude profielen, rekent op type en weigert dubbele namen',()=>{
+ const c=fixture(),old=structuredClone(c);delete old.equipment;
+ assert.deepEqual(calc(line,old),calc(line,c));
+ c.equipment.splice(3,1);c.machines.splice(3,1);
+ c.equipment.push({type:0,name:'AC extra'});c.machines.push(true);
+ assert.deepEqual(calc(line,c).machineHours.map(x=>x.available),[16,8,24,24]);
+ c.equipment[0].name=' AC EXTRA ';assert.throws(()=>normalizePlant(c));
+ c.equipment[0]={name:'A',type:5};assert.throws(()=>normalizePlant(c));
+});
+test('Machinebeheer alleen voor eigenaar, versiecontrole en behoud opgeslagen orders',async()=>{
+ const a=await app();try{
+ a.env.PB_TEST_MODE=true;
+ const req=(json,cookie=a.cookies.owner)=>a.request(url,{cookie,method:'POST',json});
+ const c=fixture();assert.equal((await req({action:'catalog',version:'0',catalog:c})).status,200);
+ const preview=calc();assert.equal((await req({action:'apply',version:'1',lines:[line],preview,confirm:true})).status,200);
+ c.equipment[0].name='Groot X';c.machines.pop();c.equipment.pop();
+ const save={action:'machines',version:'2',...c};
+ assert.equal((await req(save,a.cookies.supervisor)).status,403);
+ assert.equal((await req({action:'catalog',version:'2',catalog:c})).status,403);
+ const r=await req(save);assert.equal(r.status,200);
+ const data=await r.json();assert.deepEqual(data.day,preview);assert.equal(data.catalog.products[0].name,'Fictief');
+ assert.equal(data.catalog.equipment[0].name,'Groot X');assert.equal(data.catalog.equipment.length,9);
+ assert.equal((await req(save)).status,409);
+ }finally{a.close();}
+});

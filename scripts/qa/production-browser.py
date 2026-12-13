@@ -38,12 +38,35 @@ with sync_playwright() as pw:
         d=page.locator('dialog[open]').filter(has=page.locator('#factory-title'))
         def click(key):
             d.locator('[data-f="'+key+'"]').click()
+        if width==390:
+            page.goto(origin+'/?view=instellingen')
+            page.locator('#app [data-machine-admin]').click()
+        else:
+            page.click('[data-nav-group=beheer]')
+            page.locator('[data-machine-admin]:visible').first.click()
+        expect(d.locator('[data-name]')).to_have_count(10)
+        d.locator('[data-name]').first.fill('AC XL '+str(width))
+        click('new')
+        d.locator('[data-name]').last.fill('Centrifuge extra')
+        click('save')
+        expect(d.locator('[role=status]')).to_contain_text('Instellingen opgeslagen')
+        expect(d.locator('[data-name]')).to_have_count(11)
+        assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        page.once('dialog',lambda msg:msg.accept())
+        d.locator('[data-f=remove]').last.click()
+        click('save')
+        expect(d.locator('[data-name]')).to_have_count(10)
+        expect(d.locator('[role=status]')).to_contain_text('Instellingen opgeslagen')
+        click('close')
+        page.goto(origin+'/?view=intelligente-planning')
         page.click('#pb-factory')
         click('machines')
+        expect(d).to_contain_text('AC XL '+str(width))
         assert d.locator('[data-machine]').count()==10
         assert d.locator('[data-machine]:checked').count()==9
         if width==390:
             click('catalog')
+            expect(d).to_contain_text('Droog poeder')
             d.locator('[name=name]').fill('Fictief')
             d.locator('[name=route]').select_option('both')
             for k,v in dict(large=2000,small=1000,rate=500,feedRate=800,batchTime=2,batchWork=1,centrifugeWork=.5,prep=0,wash=0,tankIn=1250,tankOut=3000,tankTime=1,tankWork=.5,directIn=500,directWork=1).items():
