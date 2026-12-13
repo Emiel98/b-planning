@@ -496,3 +496,28 @@ test('Uitval benut bevestigde vrije capaciteit zonder te schrijven of onzekere i
  assert.equal(updated[0],groups[0]);assert.equal(updated[1].tasks.find(t=>t.task==='X').hours,7);
  groups[1].attendance='';assert.equal(c.pbPersonnelOptimization('2026-12-01',groups).changes.length,0);
 });
+
+test('planning roles exclude tasks without removing qualifications and allow date-specific operator duties',()=>{
+ const c=fixture({people:[{name:'A',active:true,role:'X',planningRole:'supervisor',planningRoleOverrides:{'2026-12-02':'operator'}},{name:'B',active:true,role:'Y',planningRole:'second'}],
+ tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,supervisorLimit:0,secondLimit:2},{task:'Y',morning:1}],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ assert.equal(c.pbPersonnelRoleCap({name:'A'},'X','2026-12-01'),0);
+ assert.equal(c.pbPersonnelRoleCap({name:'A'},'X','2026-12-02'),Infinity);
+ assert.equal(c.pbPersonnelRoleCap({name:'B'},'X','2026-12-01'),200);
+ const p=c.pbPersonnelPlan('2026-12-01',null,{pins:[{name:'A',task:'X',hours:3.5}]}),plan=c.pbPersonnelHourPlans(p);
+ assert.ok(!plan.rows.find(r=>r.name==='A').tasks.some(t=>t.task==='X'));
+ assert.ok(plan.errors.length);
+ assert.ok((plan.rows.find(r=>r.name==='B').tasks.find(t=>t.task==='X')?.hours||0)<=2);
+ assert.ok(c.state.qualifications.some(q=>q.name==='A'&&q.task==='X'&&q.level==='Zelfstandig'));
+ const next=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-02',null,{pins:[{name:'A',task:'X',hours:3.5}]}));
+ assert.equal(next.rows.find(r=>r.name==='A').tasks.find(t=>t.task==='X')?.hours,3.5);
+});
+test('role limits hold in the standard planner and mandatory break stays available',()=>{
+ const c=fixture({people:[{name:'A',active:true,role:'X',planningRole:'supervisor'}],tasks:['X','Y','Pauze','Schoonmaak'],
+ minimum:[{task:'X',morning:1,supervisorLimit:1},{task:'Y',morning:1,supervisorLimit:0},{task:'Schoonmaak',supervisorLimit:0},{task:'Pauze',supervisorLimit:0}],
+ taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')),row=plan.rows.find(r=>r.name==='A');
+ assert.equal(row.tasks.find(t=>t.task==='X')?.hours,1);
+ assert.ok(!row.tasks.some(t=>t.task==='Y'||t.task==='Schoonmaak'));
+ assert.equal(row.tasks.find(t=>t.task==='Pauze')?.hours,.5);
+ assert.ok(plan.coverage.find(g=>g.task==='X').missingHours>0);
+});
