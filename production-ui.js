@@ -16,7 +16,8 @@ export async function pbPlantDialog(date,manage=false){
  const routes={tank:'Via mengtanks',direct:'Direct naar jackering',both:'Beide routes mogelijk'};
  const field=(k,label,v)=>'<label style="min-width:0">'+esc(label)+'<input type="number" step="any" min="0" inputmode="decimal" style="width:100%;min-width:0" name="'+k+'" value="'+esc(String(v??''))+'"></label>';
  const options=(products,id)=>products.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===id?'selected':'')+'>'+esc(p.name)+'</option>').join('');
- let lines=(data.day?.orders||[]).map(({id,tank,tankUnit='kg',direct,feed,ready})=>({id,tank,tankUnit,direct,feed,ready}));
+ const liquid=u=>u==='m3'?'m³':u==='L'?'liter':'kg';
+ let lines=(data.day?.orders||[]).map(({id,tank,tankUnit='kg',feedUnit='kg',direct,feed,ready})=>({id,tank,tankUnit,feedUnit,direct,feed,ready}));
  let preview=null,pending=false;
  const message=t=>{const box=$('[role=status]');if(box){box.textContent=t;box.scrollIntoView({block:'nearest'});}};
  const send=async body=>{
@@ -40,10 +41,10 @@ export async function pbPlantDialog(date,manage=false){
  const summary=r=>'<section data-result style="background:#edf6f3;padding:12px;border-radius:12px"><h3>'+(preview?'Voorstel':'Opgeslagen')+' · personeelsuren</h3>'+
  Object.entries(r.needs).map(([k,v])=>'<p style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><b>'+fmt(v)+' u</b></p>').join('')+
  r.warnings.map(x=>'<p class="warn">'+esc(x)+'</p>').join('')+
- r.orders.map(o=>'<div style="border-top:1px solid #b2cdc6;padding-top:10px"><strong>'+esc(o.name)+'</strong><p>Per centrifuge per uur · '+fmt(o.rate)+' kg poeder.'+(o.tanksPerHour?' Dat is '+fmt(o.tanksPerHour)+' tankvullingen per uur. Alle beschikbare centrifuges samen leveren theoretisch '+fmt(o.groupTanks)+' vullingen per uur als ze dit product draaien.':'')+'</p><p>Autoclaven · '+o.a+' grote en '+o.b+' kleine batches. Resterend vloeibaar product '+fmt(o.extraFeed)+' kg.</p><p>Centrifuges · '+fmt(o.input)+' kg vloeibaar product voor '+fmt(o.output)+' kg poeder. Samen '+fmt(o.centrifuge)+' machine-uren.</p><p>'+o.tanks+' mengtankvullingen · '+fmt(o.extraFinal)+(o.tankUnit==='m3'?' m³':' kg')+' extra eindproduct. Direct naar jackering '+fmt(o.direct)+' kg eindproduct. Resterend poeder '+fmt(o.extraReady)+' kg.</p></div>').join('')+
+ r.orders.map(o=>'<div style="border-top:1px solid #b2cdc6;padding-top:10px"><strong>'+esc(o.name)+'</strong><p>Per centrifuge per uur · '+fmt(o.rate)+' kg poeder.'+(o.tanksPerHour?' Dat is '+fmt(o.tanksPerHour)+' tankvullingen per uur. Alle beschikbare centrifuges samen leveren theoretisch '+fmt(o.groupTanks)+' vullingen per uur als ze dit product draaien.':'')+'</p><p>Autoclaven · '+o.a+' grote en '+o.b+' kleine batches. Resterend vloeibaar product '+fmt(o.extraFeed)+' '+liquid(o.feedUnit)+'.</p><p>Centrifuges · '+fmt(o.input)+' '+liquid(o.feedUnit)+' vloeibaar product voor '+fmt(o.output)+' kg poeder. Samen '+fmt(o.centrifuge)+' machine-uren.</p><p>'+o.tanks+' mengtankvullingen · '+fmt(o.extraFinal)+(o.tankUnit==='m3'?' m³':' kg')+' extra eindproduct. Direct naar jackering '+fmt(o.direct)+' kg eindproduct. Resterend poeder '+fmt(o.extraReady)+' kg.</p></div>').join('')+
  '<h3>Machine-uren nodig / beschikbaar</h3>'+r.machineHours.map(x=>'<p>'+esc(x.label)+' · '+fmt(x.needed)+' / '+fmt(x.available)+' u</p>').join('')+
  '<p class="help">Raming voor deze dienst. Machines van hetzelfde type delen de beschikbare uren. Volgorde, ombouw, toezicht en de werkelijke voorraad controleer je zelf. Voorraad wordt niet automatisch doorgeschoven.</p></section>';
- const readLines=()=>all('[data-line]').map(el=>{const obj={id:el.querySelector('select').value,tankUnit:el.dataset.unit};for(const input of el.querySelectorAll('input'))obj[input.name]=input.value===''?0:input.valueAsNumber;return obj;});
+ const readLines=()=>all('[data-line]').map(el=>{const obj={id:el.querySelector('select').value,feedUnit:el.dataset.feed,tankUnit:el.dataset.unit};for(const input of el.querySelectorAll('input'))obj[input.name]=input.value===''?0:input.valueAsNumber;return obj;});
  function draw(tab,profile={}){
   const c=data.catalog,products=c.products;
   const header=manage?'<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="factory-title">Machines beheren</h2>'+button('close','Sluiten')+'</div><p>Beheerdersinstellingen · staging</p>':'<header style="display:flex;gap:8px;align-items:center;justify-content:space-between"><h2 id="factory-title">Productieplanning</h2>'+button('close','Sluiten')+'</header><p>Testomgeving · '+esc(pDate(date))+' · kg en m³</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+button('day','Orders',tab==='day')+(data.canEdit?button('catalog','Producten',tab==='catalog')+button('bags','BB’s & KPI',tab==='bags')+button('machines','Machines',tab==='machines'):'')+'</div>';
@@ -67,9 +68,15 @@ export async function pbPlantDialog(date,manage=false){
 
    const fields=(title,rows)=>(title?'<h3>'+title+'</h3>':'')+'<div style="'+grid+'">'+rows.map(([k,label])=>field(k,label,profile[k]??(['prep','wash'].includes(k)?0:''))).join('')+'</div>';
    content='<label>Product bewerken<select data-select><option value="">Nieuw product</option>'+options(products,profile.id)+'</select></label><div style="'+grid+'"><label>Productnaam of code<input name="name" maxlength="80" value="'+esc(profile.name||'')+'"></label><label>Route<select name="route">'+Object.entries(routes).map(([k,l])=>'<option value="'+k+'" '+(profile.route===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
-   fields('1 · Autoclaven',[['large','Kg vloeibaar product per grote batch'],['small','Kg vloeibaar product per kleine batch'],['batchTime','Machine-uren per batch'],['batchWork','Personeelsuren per batch']])+
+   '<h3>1 · Autoclaven</h3><label>Eenheid vloeibaar product<select name="feedUnit"><option value="kg">Kilogram (kg)</option><option value="m3">Kubieke meter (m³)</option><option value="L">Liter</option></select></label>'+
+   fields('',[['large','Kg vloeibaar product per grote batch'],['small','Kg vloeibaar product per kleine batch'],['batchTime','Machine-uren per batch'],['batchWork','Personeelsuren per batch']])+
    '<p class="help">De autoclaaf levert vloeibaar product aan de centrifuge. Vul 0 in voor een ongeschikt formaat.</p>'+
-   fields('2 · Centrifuges',[['feedRate','Vloeibare invoer (kg per machine-uur)'],['rate','Droog poeder (kg per machine-uur)'],['centrifugeWork','Personeelsuren per machine-uur']])+
+   '<h3>2 · Centrifuges</h3><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="estimateFeed" style="width:20px;flex:none">Invoer berekenen uit autoclaafbatches</label>'+
+   '<div data-measure hidden><p>Hoeveel is tijdens dezelfde meting verwerkt? Een halve batch is 0,5. Laat een ongebruikt formaat op 0. Tel achtergebleven vloeistof niet mee.</p><div style="'+grid+'">'+
+   field('largeUsed','Grote batches verwerkt',profile.measure?.largeUsed??0)+field('smallUsed','Kleine batches verwerkt',profile.measure?.smallUsed??0)+
+   field('measuredHours','Duur van de meting (uur)',profile.measure?.measuredHours)+field('measuredCount','Centrifuges bij de meting',profile.measure?.measuredCount)+
+   '</div><p data-estimate aria-live="polite"></p></div>'+
+   fields('',[['feedRate','Vloeibare invoer (kg per machine-uur)'],['rate','Droog poeder (kg per machine-uur)'],['centrifugeWork','Personeelsuren per machine-uur']])+
    '<div data-tank><h3>3 · Mengtanks</h3><label>Eenheid eindproduct per tank<select name="tankUnit"><option value="kg">Gewicht (kg)</option><option value="m3">Vloeibaar eindproduct (m³)</option></select></label><p class="help">De order gebruikt dezelfde eenheid. De poederinvoer blijft in kg.</p>'+fields('',[['tankIn','Kg poeder per tank'],['tankOut','Kg eindproduct per tank'],['tankTime','Machine-uren per tank'],['tankWork','Personeelsuren per tank']])+'</div>'+
    '<div data-direct>'+fields('3 · Direct naar jackering',[['directIn','Kg poeder per 1.000 kg eindproduct'],['directWork','Personeelsuren per 1.000 kg eindproduct']])+'</div>'+
    fields('Extra personeelsuren per product per dienst',[['prep','Voorbereiding'],['wash','Extra schoonmaak']])+
@@ -81,7 +88,8 @@ export async function pbPlantDialog(date,manage=false){
     content+=lines.map((l,i)=>{
      const p=products.find(x=>x.id===l.id);
      const unit=p?.tankUnit||'kg',changed=l.tank&&unit!==(l.tankUnit||'kg');
-     return (changed?'<p class="warn">Eenheid gewijzigd. Vul de order voor de mengtanks opnieuw in.</p>':'')+'<section data-line data-unit="'+unit+'" style="padding:12px;border:1px solid #bed4ce;border-radius:12px;margin:8px 0"><label>Product<select style="width:100%"><option value="">Kies product</option>'+options(products,l.id)+'</select></label>'+(p?'<div style="'+grid+'">'+(p.route==='direct'?'':field('tank',unit==='m3'?'Vloeibaar eindproduct (m³)':'Via mengtanks (kg)',changed?'':l.tank||''))+(p.route==='tank'?'':field('direct','Direct naar jackering (kg)',l.direct||''))+'</div><details '+(l.ready||l.feed?'open':'')+'><summary>Beschikbare tussenvoorraad</summary><div style="'+grid+'">'+field('feed','Vloeibaar product vóór centrifuge (kg)',l.feed||'')+field('ready','Droog poeder na centrifuge (kg)',l.ready||'')+'</div></details>':'')+button('drop'+i,'Regel verwijderen')+'</section>';
+     const fu=p?.feedUnit||'kg',resetFeed=l.feed&&fu!==(l.feedUnit||'kg');
+     return (resetFeed?'<p class="warn">Eenheid gewijzigd. Controleer de vloeibare voorraad.</p>':'')+(changed?'<p class="warn">Eenheid gewijzigd. Vul de order voor de mengtanks opnieuw in.</p>':'')+'<section data-line data-feed="'+fu+'" data-unit="'+unit+'" style="padding:12px;border:1px solid #bed4ce;border-radius:12px;margin:8px 0"><label>Product<select style="width:100%"><option value="">Kies product</option>'+options(products,l.id)+'</select></label>'+(p?'<div style="'+grid+'">'+(p.route==='direct'?'':field('tank',unit==='m3'?'Vloeibaar eindproduct (m³)':'Via mengtanks (kg)',changed?'':l.tank||''))+(p.route==='tank'?'':field('direct','Direct naar jackering (kg)',l.direct||''))+'</div><details '+(l.ready||l.feed?'open':'')+'><summary>Beschikbare tussenvoorraad</summary><div style="'+grid+'">'+field('feed','Vloeibaar product vóór centrifuge ('+liquid(fu)+')',resetFeed?'':l.feed||'')+field('ready','Droog poeder na centrifuge (kg)',l.ready||'')+'</div></details>':'')+button('drop'+i,'Regel verwijderen')+'</section>';
     }).join('')+button('add','Product toevoegen')+(lines.length?button('preview','Berekenen',true):'');
    }else if(!products.length)content+='<p>Maak eerst een productprofiel via Producten of vraag de beheerder om dit te doen.</p>';
    if(preview||data.day)content+=summary(preview||data.day);
@@ -151,7 +159,7 @@ export async function pbPlantDialog(date,manage=false){
       const p=products.find(x=>x.name.toLowerCase()===name.toLowerCase());
       if(p?.route==='direct'){message('Kies een product met mengtankroute.');return;}
       const volume=!p||p.tankUnit==='m3';
-      draw('catalog',{...p,name,rate:r.rate,tankIn:r.tankIn,...(volume?{tankUnit:'m3',tankOut:r.profile.volume}:{})});d.scrollTop=0;
+      draw('catalog',{...p,name,...(!p||p.measure?{measure:{measuredHours:r.profile.hours,measuredCount:r.profile.count}}:{}),rate:r.rate,tankIn:r.tankIn,...(volume?{tankUnit:'m3',tankOut:r.profile.volume}:{})});d.scrollTop=0;
      });
     }catch(e){if(output.isConnected)message(e.message);}
    };
@@ -160,6 +168,35 @@ export async function pbPlantDialog(date,manage=false){
    if(profile.id)calculate();
   }
   if(tab==='catalog'){
+   const flowUnit=$('[name=feedUnit]'),liquidLabel=()=>liquid(flowUnit.value);
+   flowUnit.value=profile.feedUnit||'kg';
+   const auto=$('[name=estimateFeed]'),feed=$('[name=feedRate]'),est=$('[data-measure]'),explain=$('[data-estimate]');
+   let manual=profile.measure?'':feed.value;
+   auto.checked=!!profile.measure;
+   const updateFeed=()=>{
+    est.hidden=!auto.checked;feed.readOnly=auto.checked;
+    if(!auto.checked){feed.value=manual;return;}
+    const [big,small,a,b,h,n]=['large','small','largeUsed','smallUsed','measuredHours','measuredCount'].map(k=>Number($('[name='+k+']').value));
+    const total=a*big+b*small,mh=h*n;
+    feed.value='';
+    if(!Number.isInteger(n)||n<1||n>100||h<=0||a<0||b<0||!(total>0)||(a&&!(big>0))||(b&&!(small>0))){
+     explain.textContent='Vul de opbrengst en het verwerkte deel van minstens één batch in, plus de meetduur en het aantal centrifuges.';return;
+    }
+    feed.value=String(Number((total/mh).toPrecision(12)));
+    explain.textContent='Schatting · '+fmt(total)+' '+liquidLabel()+' gedeeld door '+fmt(mh)+' machine-uren = '+fmt(total/mh)+' '+liquidLabel()+' per centrifuge per uur.';
+   };
+   auto.onchange=()=>{if(auto.checked)manual=feed.value;updateFeed();};
+   for(const k of ['large','small','largeUsed','smallUsed','measuredHours','measuredCount'])$('[name='+k+']').oninput=()=>{if(auto.checked)updateFeed();};
+   updateFeed();
+   const updateLabels=()=>{
+    for(const [key,text] of [['large','Vloeibaar product per grote batch'],['small','Vloeibaar product per kleine batch'],['feedRate','Vloeibare invoer per machine-uur']]){
+     $('[name='+key+']').parentElement.firstChild.textContent=text+' ('+liquidLabel()+')';
+    }
+   };
+   updateLabels();flowUnit.onchange=()=>{
+    for(const key of ['large','small'])$('[name='+key+']').value='';
+    manual='';updateLabels();updateFeed();
+   };
    const unit=$('[name=tankUnit]'),out=$('[name=tankOut]');
    unit.value=profile.tankUnit||'kg';
    const labelUnit=()=>{out.parentElement.firstChild.textContent=unit.value==='m3'?'M³ vloeibaar eindproduct per tank':'Kg eindproduct per tank';};
@@ -169,11 +206,13 @@ export async function pbPlantDialog(date,manage=false){
    $('[data-select]').onchange=e=>draw('catalog',products.find(x=>x.id===e.target.value));
    bind('copy',()=>draw('catalog',{...profile,id:undefined,name:profile.name+' kopie'}));
    bind('save-product',()=>{
-    const r={name:$('[name=name]').value.trim(),id:profile.id||crypto.randomUUID(),route:route.value,tankUnit:unit.value};
+    const r={name:$('[name=name]').value.trim(),id:profile.id||crypto.randomUUID(),route:route.value,tankUnit:unit.value,feedUnit:flowUnit.value};
+    if(auto.checked){updateFeed();r.measure={};if(!feed.value){message('Controleer de verwerkte batches en de centrifugemeting.');return;}}
     for(const input of all('input[type=number]')){
      if(input.closest('[hidden]'))continue;
      if(!input.value||!input.checkValidity()){message('Controleer '+input.parentElement.textContent+'.');return;}
-     r[input.name]=input.valueAsNumber;
+     if(input.closest('[data-measure]'))r.measure[input.name]=input.valueAsNumber;
+     else r[input.name]=input.valueAsNumber;
     }
     send({action:'catalog',catalog:{...c,products:[...products.filter(x=>x.id!==r.id),r]}});
    });

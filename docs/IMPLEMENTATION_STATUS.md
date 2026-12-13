@@ -2,6 +2,15 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Vloeibaar eindproduct op 13 december 2026 · uitsluitend staging
+
+[PR #80](https://github.com/emiellotharverhagen-cpu/b-planning/pull/80) · b3eac04 · staging 008c238 · Cloudflare 1e412e63-3877-4575-91f6-380b0613a9a4
+
+- Voor mengtanks kiest de gebruiker per product kg of m³ eindproduct. Nieuwe profielen uit de BB-meting nemen m³ over. De poederhoeveelheid, vloeibare invoer en voorraad blijven in kg. De directe route naar de jackering blijft in kg.
+- Bij een andere eenheid moet de hoeveelheid opnieuw worden ingevoerd. Oude profielen en orders zonder maateenheid blijven kg. Voorbeeldcontrole met 4,5 m³ besteld en 2,5 m³ per tank geeft twee tankvullingen en 0,5 m³ extra.
+- 391 Node-tests, 2 D1-tests en 82 schermcontroles geslaagd. Op 390 en 1440 px zijn overname uit BB-profiel, eenheid wisselen, orderberekening, toepassen en heropenen getest. GitHub Actions 49143076994 en 49143220033 geslaagd.
+- Actieve testversie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang gecontroleerd. Main is onveranderd. Resterend is de praktijkcontrole met werkelijke batch-, invoer- en personeelsgegevens. Er is geen klantprofiel ingevuld.
+
 ## Machinetypen op 13 december 2026 · uitsluitend staging
 
 [PR #79](https://github.com/emiellotharverhagen-cpu/b-planning/pull/79) · 2c98a64 · staging 8db6613 · Cloudflare 4fb93ce6-fdcc-47e6-9762-b5a1b45c37c7
