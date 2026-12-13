@@ -543,3 +543,29 @@ test('redistribution comparison counts only confirmed work actually adopted, not
  const actual=r.changes[0]?.after||groups[0].tasks;
  for(const g of r.comparison)assert.equal(g.after,Math.max(0,g.requiredHours-actual.filter(t=>t.task===g.task).reduce((n,t)=>n+t.hours,0)));
 });
+
+test('qualified chain repair moves work across two employees without increasing another deficit',()=>{
+ const c=fixture({tasks:['X','Y','Z','Pauze','Schoonmaak'],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'A',task:'Y',level:'Zelfstandig'},{name:'B',task:'Y',level:'Zelfstandig'}],
+ minimum:[{task:'X',morning:1,planMode:'flex',planHours:4,priority:1},{task:'Y',morning:1,planMode:'flex',planHours:6.5,priority:2}],
+ taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const p=c.pbPersonnelPlan('2026-12-01');p.assignments=[{name:'A',task:'Y'},{name:'B',task:'Z'}];
+ const plan=c.pbPersonnelHourPlans(p),a=plan.rows.find(r=>r.name==='A'),b=plan.rows.find(r=>r.name==='B');
+ assert.equal(plan.coverage.find(g=>g.task==='X').missingHours,0);
+ assert.equal(plan.coverage.find(g=>g.task==='Y').missingHours,0);
+ assert.equal(a.tasks.find(t=>t.task==='X').hours,4);
+ assert.ok(!b.tasks.some(t=>t.task==='X'));
+ for(const r of [a,b]){assert.equal(r.tasks.reduce((n,t)=>n+t.hours,0),8);assert.equal(r.tasks.find(t=>t.task==='Pauze').hours,.5);assert.ok(r.tasks.find(t=>t.task==='Schoonmaak').hours>=1);}
+ c.state.people[0].planningRole='supervisor';c.state.minimum[0].supervisorLimit=0;
+ const restricted=c.pbPersonnelHourPlans(p);
+ assert.equal(restricted.coverage.find(g=>g.task==='X').missingHours,4);
+ assert.ok(!restricted.rows.some(r=>r.tasks.some(t=>t.task==='X')));
+});
+test('chain repair uses otherwise unassigned time without changing fixed process hours',()=>{
+ const c=fixture({people:[{id:'a',name:'A',active:true,role:'X'}],tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,planMode:'fixed',planHours:4},{task:'Y',morning:1,planMode:'max',planHours:2}],
+ taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const p=c.pbPersonnelPlan('2026-12-01'),plan=c.pbPersonnelHourPlans(p),r=plan.rows.find(r=>r.name==='A');
+ assert.equal(r.tasks.find(t=>t.task==='X').hours,4);
+ assert.ok((r.tasks.find(t=>t.task==='Y')?.hours||0)<=2);
+ assert.equal(r.tasks.find(t=>t.task==='Pauze').hours,.5);
+ assert.equal(r.tasks.reduce((n,t)=>n+t.hours,0),8);
+});
