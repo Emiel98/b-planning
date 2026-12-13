@@ -569,3 +569,15 @@ test('chain repair uses otherwise unassigned time without changing fixed process
  assert.equal(r.tasks.find(t=>t.task==='Pauze').hours,.5);
  assert.equal(r.tasks.reduce((n,t)=>n+t.hours,0),8);
 });
+
+test('role limits hold in the standard planner and mandatory break stays available',()=>{
+ const c=fixture({people:[{name:'A',active:true,role:'X',planningRole:'supervisor'}],tasks:['X','Y','Pauze','Schoonmaak'],
+ minimum:[{task:'X',morning:1,supervisorLimit:1},{task:'Y',morning:1,supervisorLimit:0},{task:'Schoonmaak',supervisorLimit:0},{task:'Pauze',supervisorLimit:0}],
+ taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')),row=plan.rows.find(r=>r.name==='A');
+ assert.equal(row.tasks.find(t=>t.task==='X')?.hours,1);
+ assert.ok(!row.tasks.some(t=>t.task==='Y'||t.task==='Schoonmaak'));
+ assert.equal(row.tasks.find(t=>t.task==='Pauze')?.hours,.5);
+ assert.ok(plan.coverage.find(g=>g.task==='X').missingHours>0);
+});
+
