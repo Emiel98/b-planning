@@ -1,0 +1,138 @@
+// Staging only. Quantities in kg. Machine time and labour are separate.
+export const plantDefaults=()=>({machines:[true,true,false,true,true,true,true,true,true,true],products:[]});
+const stages=['Autoclaven','Centrifuges','Mengtanks','Jackering'];
+const round=n=>Math.round(n*100)/100;
+function check(ok,message){if(!ok)throw new Error(message);}
+function amount(n,label,zero=false,max=10000000){
+ check(typeof n==='number'&&Number.isFinite(n)&&n<=(max)&&n>=(zero?0:0.001),label+' controleren.');
+ return n;
+}
+export function normalizePlant(input){
+ check(Array.isArray(input?.machines)&&input.machines.length===10&&input.machines.every(x=>typeof x==='boolean'),'Controleer de machinestatus.');
+ check(Array.isArray(input.products)&&input.products.length<=500,'Maximaal 500 productprofielen.');
+ const ids=new Set(),names=new Set();
+ const products=input.products.map(r=>{
+  const name=typeof r?.name==='string'?r.name.trim():'';
+  check(name&&name.length<=80&&!names.has(name.toLowerCase()),'Geef elk product een unieke naam.');
+  check(/^[A-Za-z0-9-]{1,48}$/.test(r.id)&&typeof r.id==='string'&&!ids.has(r.id),'Ongeldige productcode.');
+  ids.add(r.id);names.add(name.toLowerCase());
+  check(['tank','direct','both'].includes(r.route),'Kies een route.');
+  const p={name,id:r.id,route:r.route};
+  for(const key of ['large','small','rate','feedRate','batchTime','batchWork','centrifugeWork','prep','wash','tankIn','tankOut','tankTime','tankWork','directIn','directWork']){
+   const inactive=key.startsWith('tank')&&p.route==='direct'||key.startsWith('direct')&&p.route==='tank';
+   p[key]=inactive?0:amount(r[key],name+' · '+key,['prep','wash','large','small'].includes(key),['batchTime','batchWork','centrifugeWork','prep','wash','tankTime','tankWork','directWork'].includes(key)?1000:10000000);
+  }
+  check(p.large||p.small,'Vul de opbrengst van ten minste één type autoclaaf in.');
+  return p;
+ });
+ return {machines:[...input.machines],products};
+}
+export function calculateDay(catalog,lines,duration){
+ const {machines:m,products}=normalizePlant(catalog);
+ check(Number.isFinite(duration)&&duration>0&&duration<=24,'Controleer de dienstduur.');
+ check(Array.isArray(lines)&&lines.length>0&&lines.length<=100,'Voeg één tot honderd producten toe.');
+ const capacity=[Number(m[0]),m.slice(1,3).filter(Boolean).length,m.slice(3,7).filter(Boolean).length,m.slice(7).filter(Boolean).length];
+ const seen=new Set(),labor=[0,0,0,0],load=[0,0,0,0],warnings=[],orders=[];
+ let canApply=true;
+ for(const item of lines){
+  const p=products.find(p=>p.id===item?.id);
+  check(p&&!seen.has(p.id),'Gebruik één regel per product en tel orders van hetzelfde product op.');
+  seen.add(p.id);
+  const [tank,direct,ready,feed]=['tank','direct','ready','feed'].map(k=>amount(item[k]??0,'Hoeveelheid in kg',true));
+  check((tank||direct)&&!(tank&&p.route==='direct')&&!(direct&&p.route==='tank'),'Controleer de ordergrootte en productroute.');
+  const tanks=tank?Math.ceil(Number((tank/p.tankOut).toPrecision(14))):0;
+  const net=tanks*p.tankIn+direct*p.directIn/1000;
+  const output=Math.max(0,net-ready),centrifuge=output/p.rate;
+  const input=centrifuge*p.feedRate,deficit=Math.max(0,input-feed);
+  const large=capacity[0]?p.large:0,small=capacity[1]?p.small:0;
+  let best=null;
+  // Enumerate only combinations that can fit in one shift. Report excess demand explicitly.
+  const availableLarge=large?Math.max(0,Math.floor((duration-load[0])/p.batchTime)):0;
+  const availableSmall=small?Math.max(0,Math.floor((duration*capacity[1]-load[1])/p.batchTime)):0;
+  const consider=(a,b)=>{
+   const surplus=a*large+b*small-deficit;
+   if(surplus<-.000001)return;
+   const over=Math.max(0,a-availableLarge)+Math.max(0,b-availableSmall);
+   if(!best||over<best.over||over===best.over&&(surplus<best.surplus||surplus===best.surplus&&a+b<best.a+best.b))best={a,b,surplus,over};
+  };
+  if(!deficit)consider(0,0);
+  else if(large||small){
+   const count=large?Math.ceil(deficit/large):0;
+   for(let a=0;a<=Math.min(count,availableLarge,500);a++)consider(a,small?Math.ceil(Math.max(0,deficit-a*large)/small):0);
+   if(large)consider(count,0);
+   if(large&&small)consider(Math.ceil(Math.max(0,deficit-availableSmall*small)/large),availableSmall);
+  }
+  if(!best)canApply=false;
+  if(!best)warnings.push(p.name+' · geen geschikte autoclaaf beschikbaar. De personeelsvraag is onvolledig.');
+  const {a=0,b=0,surplus=0}=best||{};
+  const hours=[(a+b)*p.batchWork,centrifuge*p.centrifugeWork,tanks*p.tankWork,direct*p.directWork/1000];
+  const first=hours.findIndex(h=>h>0),last=hours.findLastIndex(h=>h>0);
+  if(first>=0){hours[first]+=p.prep;hours[last]+=p.wash;}
+  hours.forEach((v,i)=>{check(v<=100000,'Onrealistische uren. Controleer kg en opbrengst.');labor[i]+=v;});
+  load[0]+=a*p.batchTime;load[1]+=b*p.batchTime;load[2]+=centrifuge;load[3]+=tanks*p.tankTime;
+  const possible=p.tankIn?Math.floor((ready+Math.max(0,capacity[2]*duration-(load[2]-centrifuge))*p.rate-direct*p.directIn/1000)/p.tankIn):0;
+  orders.push({id:p.id,name:p.name,tank,direct,ready,feed,tanks,extraFinal:round(tanks*p.tankOut-tank),net:round(net),output:round(output),input:round(input),centrifuge:round(centrifuge),a,b,extraFeed:round(Math.max(0,feed-input)+surplus),extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
+ }
+ const machineHours=load.map((h,i)=>{
+  const available=capacity[i]*duration;
+  const label=['Grote autoclaaf','Kleine autoclaven','Centrifuges','Mengtanks'][i];
+  if(h>available+1e-8)warnings.push(label+' · '+round(h-available)+' machine-uren tekort.');
+  return {label,needed:round(h),available:round(available)};
+ });
+ const needs=Object.fromEntries(stages.map((t,i)=>[t,Math.max(0,Math.ceil(labor[i]*100-1e-7))/100]));
+ return {canApply,orders,needs,machineHours,warnings};
+}
+
+const storageKey='pb_factory_v1';
+export async function readPlant(db){
+ const row=await db.prepare("SELECT value,version FROM planner_data WHERE key=?").bind(storageKey).first();
+ return row?{...JSON.parse(row.value),version:String(row.version)}:{catalog:plantDefaults(),days:{},version:'0'};
+}
+export async function orderDemand(db){
+ const {days}=await readPlant(db);
+ return Object.fromEntries(Object.entries(days).map(([date,d])=>[date,{needs:d.needs,warnings:d.warnings}]));
+}
+export function plantReader(permit){
+ return ['planning.intelligent','werkzaamheden.bekijken','operators.minimum_bekijken','dienst.bekijken','operators.bekijken','kwalificaties.bekijken','vakantie.alle_bekijken'].every(permit);
+}
+export async function plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks}){
+ if(env.PB_TEST_MODE!==true)return respond({error:'Niet beschikbaar.'},404);
+ if(role!=='admin'||!plantReader(permit))return respond({error:'Geen toegang.'},403);
+ const db=env.DB;
+ const date=url.searchParams.get('date'),k=scheduledServer(date);
+ if(k<0||k>3||date<'2000-01-01'||date>'2100-12-31')return respond({error:'Ongeldige datum.'},400);
+ await pbShiftLocks(db);
+ const key='session/'+date+'_'+k;
+ const data=await readPlant(db),canEdit=permit('planning.procesuren')&&permit('planning.genereren');
+ const canPlan=permit('planning.genereren')&&permit('dienst.bewerken');
+ const closed=!!(await db.prepare('SELECT 1 FROM pb_shift_locks WHERE key=?').bind(key).first());
+ const info=()=>({version:data.version,catalog:data.catalog,day:data.days[date]||null,canEdit,canPlan:canPlan&&k<3&&!closed,closed,free:k===3});
+ if(request.method==='GET')return respond(info());
+ if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
+ if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
+ const body=await parseBody(request);
+ const action=body?.action;
+ if(!['catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
+ if(action==='catalog'?!canEdit:!canPlan)return respond({error:'Geen wijzigingsrecht.'},403);
+ if(String(body.version)!==data.version)return respond({error:'Gegevens gewijzigd. Sluit en open de productieplanning opnieuw.'},409);
+ if(action!=='catalog'&&(closed||k===3))return respond({error:'Deze dienst is gesloten of vrij.'},409);
+ if(action==='catalog'){
+  try{data.catalog=normalizePlant(body.catalog);}catch(e){return respond({error:e.message},400);}
+ }else if(action==='reset')delete data.days[date];
+ else{
+  const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();
+  const cfg=JSON.parse(row?.value||'{}');
+  const times=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]).split(':').map(Number);return h*60+m;});
+  let result;
+  try{result=calculateDay(data.catalog,body.lines,((times[(k+1)%3]-times[k]+1440)%1440)/60);}catch(e){return respond({error:e.message},400);}
+  if(action==='preview')return respond({result});
+  if(!result.canApply||body.confirm!==true||JSON.stringify(result)!==JSON.stringify(body.preview))return respond({error:'Bekijk en bevestig eerst de actuele berekening.'},409);
+  data.days[date]=result;
+ }
+ const value=JSON.stringify({catalog:data.catalog,days:data.days});
+ if(new TextEncoder().encode(value).length>850000)return respond({error:'Opslaglimiet bereikt. Bestaande gegevens blijven bewaard.'},413);
+ const write=await db.prepare("INSERT INTO planner_data(key,value,version) SELECT ?,?,1 WHERE (?=0 OR EXISTS(SELECT 1 FROM planner_data WHERE key=?)) AND (?=1 OR NOT EXISTS(SELECT 1 FROM pb_shift_locks WHERE key=?)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1 WHERE planner_data.version=?").bind(storageKey,value,Number(data.version),storageKey,action==='catalog'?1:0,key,Number(data.version)).run();
+ if(write.meta.changes!==1)return respond({error:'De dienst of versie is gewijzigd. Open de pagina opnieuw.'},409);
+ data.version=String(Number(data.version)+1);
+ return respond(info());
+}
