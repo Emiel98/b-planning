@@ -62,7 +62,7 @@ export function iosClient(){
 export function addIosSupport(html){
  if(!/<html\b/i.test(html)||!/<\/head>/i.test(html)||!/<\/body>/i.test(html))return html;
  // Do not change report-only documents.
- if(/class=["']printing-report/i.test(html))return html;
+ if(/<body\b[^>]*\bclass=["'][^"']*\bprinting-report\b/i.test(html.slice(0,html.toLowerCase().indexOf('</head>')+500)))return html;
  const tags=[
   [/rel=["']manifest["']/i,'<link rel="manifest" href="/manifest.webmanifest">'],
   [/rel=["']apple-touch-icon["']/i,'<link rel="apple-touch-icon" href="/app-icon-192.png">'],
@@ -70,9 +70,10 @@ export function addIosSupport(html){
   [/name=["']apple-mobile-web-app-title["']/i,'<meta name="apple-mobile-web-app-title" content="Ploeg B">'],
   [/name=["']apple-mobile-web-app-status-bar-style["']/i,'<meta name="apple-mobile-web-app-status-bar-style" content="default">']
  ];
- const head=html.slice(0,html.search(/<\/head>/i));
+ const headEnd=html.toLowerCase().indexOf('</head>');
+ const head=html.slice(0,headEnd);
  const missing=tags.filter(([pattern])=>!pattern.test(head)).map(([,tag])=>tag).join('');
- if(!head.includes('id="pb-ios-style"'))html=html.replace(/<\/head>/i,()=>missing+'<style id="pb-ios-style">'+IOS_CSS+'</style></head>');
- if(!html.includes('id="pb-ios-client"'))html=html.replace(/<\/body>/i,()=>'<script id="pb-ios-client">('+iosClient.toString()+')();</script></body>');
+ if(!head.includes('id="pb-ios-style"'))html=html.slice(0,headEnd)+missing+'<style id="pb-ios-style">'+IOS_CSS+'</style>'+html.slice(headEnd);
+ if(!html.includes('id="pb-ios-client"')){const end=html.toLowerCase().lastIndexOf('</body>');html=html.slice(0,end)+'<script id="pb-ios-client">('+iosClient.toString()+')();</script>'+html.slice(end);}
  return html;
 }
