@@ -120,3 +120,11 @@ test('Een BB-profiel vereist geen autoclaafcijfers en blijft na product- of mach
  assert.equal(r.status,200);const data=await r.json();assert.equal(data.catalog.bags[0].kg,650);assert.equal(data.day,null);
  }finally{a.close();}
 });
+test('Type aanpassen verplaatst capaciteit en een eigen type telt niet als standaardmachine',()=>{
+ const c=fixture();
+ c.equipment[3].type=3;
+ c.equipment[4]={name:'J1',type:4,label:' Jackering '};
+ assert.deepEqual(calc(line,c).machineHours.map(x=>x.available),[8,8,16,32]);
+ assert.equal(normalizePlant(c).equipment[4].label,'Jackering');
+ for(const label of ['','  ','Centrifuge','a'.repeat(61)]){c.equipment[4].label=label;assert.throws(()=>normalizePlant(c));}
+});

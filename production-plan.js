@@ -33,6 +33,11 @@ export function normalizePlant(input){
   const name=typeof x?.name==='string'?x.name.trim().replace(/\s+/g,' '):'';
   const key=name.toLowerCase();
   check(name&&name.length<=60&&!unique.has(key),'Geef iedere machine een unieke naam van maximaal 60 tekens.');
+  if(x.type===4){
+   const label=typeof x.label==='string'?x.label.trim().replace(/\s+/g,' '):'';
+   check(label&&label.length<=60&&!['autoclaaf groot','autoclaaf klein','centrifuge','mengtank'].includes(label.toLowerCase()),'Geef een eigen type een unieke naam of kies het bestaande type.');
+   unique.add(key);return {name,type:4,label};
+  }
   check([0,1,2,3].includes(x.type),'Kies een geldig machinetype.');
   unique.add(key);return {name,type:x.type};
  });
@@ -56,7 +61,7 @@ export function calculateDay(catalog,lines,duration){
  const {equipment,machines:m,products}=normalizePlant(catalog);
  check(Number.isFinite(duration)&&duration>0&&duration<=24,'Controleer de dienstduur.');
  check(Array.isArray(lines)&&lines.length>0&&lines.length<=100,'Voeg één tot honderd producten toe.');
- const capacity=[0,0,0,0];equipment.forEach(({type},i)=>{if(m[i])capacity[type]++;});
+ const capacity=[0,0,0,0];equipment.forEach(({type},i)=>{if(m[i]&&type<4)capacity[type]++;});
  const seen=new Set(),labor=[0,0,0,0],load=[0,0,0,0],warnings=[],orders=[];
  let canApply=true;
  for(const item of lines){
