@@ -2,6 +2,18 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Intelligente planning en personeelsprognose gepubliceerd op 13 december 2026
+
+[Tests, herstelpunt en versies](evidence/2026-12-13-forecast-coverage.json) · [Staging #72](https://github.com/emiellotharverhagen-cpu/b-planning/pull/72) · [Productie #73](https://github.com/emiellotharverhagen-cpu/b-planning/pull/73)
+
+- Wijziging 455ce65 verdeelt resturen ook over gekwalificeerd werk met alleen een gewenste bezetting. Een onoplosbaar tekort bij één proces blokkeert de overige processen niet meer. Pauze en schoonmaak kunnen verspringen als de minimale bezetting dat toelaat. Vaste procesuren, maxima en volledige inzet blijven beschermd.
+- Bestaande deeltijdregistraties blijven zichtbaar met de juiste capaciteit. De planning, opgeslagen nieuwe prognoses en afdruk tonen ontbrekende personeelsuren. De status ‘Bezetting controleren’ waarschuwt ook als er op papier voldoende medewerkers zijn. Een leerling telt niet als zelfstandige vervanger. Bij al geregistreerde uren zonder tijdvak blijft handmatige controle nodig.
+- Node 24 gaf 371 geslaagde tests, inclusief 6 nieuwe regressietests. Ook twee D1-tests, 82 schermcontroles op 390 en 1440 pixels en de staande en liggende prognoseafdruk slaagden. Na de stagingpublicatie is in een geïsoleerde browserproef de 30-daagse prognose opnieuw aangemaakt en heropend met 12 vrije dagen, vervanging, begeleiding en deeltijd.
+- De [reproduceerbare proef](../scripts/qa/forecast-coverage.cjs) controleert elk tijdvak los van de samenvatting. In de fictieve roosters met 6, 12 en 24 breed inzetbare medewerkers daalde het aantal ongedekte personeelsuren per rooster van 36 naar 0 over 18 diensten. Aanvullend zijn 200 combinaties van kwalificaties en procesuren gecontroleerd met 2.831 procesblokken, waarvan 94 onder begeleiding. De metingen zijn lokaal en bewijzen geen optimale verdeling voor elk rooster of vaste rekentijd op Cloudflare.
+- Staging 8ebe128 en main 80477ab verschillen alleen in wrangler.jsonc. De GitHub-controles en Cloudflare-publicaties slaagden en beide versies bedienen 100% van hun eigen verkeer. De D1-databases en R2-buckets zijn gescheiden. Beide databases doorstonden quick_check zonder verwijzingsfouten. Vóór main is herstelpunt b2ae65f4-4504-41ad-af63-45c666974246 opnieuw uit R2 gelezen en met SHA-256 gecontroleerd op 57 tabellen en 2 bestanden. De tijdelijke onderhoudsroute is gesloten en alle koppelingen zijn verwijderd.
+- De openbare gezondheidscontrole en aanmeldpagina gaven op beide omgevingen HTTP 200. Vier afgeschermde routes weigerden anonieme toegang met 401. De ingelogde tests gebruikten lokale fictieve accounts. Er is geen nieuwe productieprognose opgeslagen. De aanmaaktijd en lengte van de bestaande zesdaagse prognose zijn ongewijzigd.
+- Volgende controle bij regulier gebruik is een nieuw gegenereerde prognose met de werkelijke kwalificaties en eventuele resterende tekorten. Laat de bestaande prognose tot dat moment staan. Overige openstaande praktijktests blijven van kracht.
+
 ## Testmelding op productie bevestigd op 13 december 2026
 
 [Ontvangstbewijs zonder apparaat- of accountgegevens](evidence/2026-12-13-web-push-receipt.json) · [PR #71](https://github.com/emiellotharverhagen-cpu/b-planning/pull/71) · main 5a4f842
