@@ -11,7 +11,7 @@ export async function pbPlantDialog(date,manage=false){
  const button=(id,label,primary=false)=>'<button type="button" class="btn '+(primary?'':'secondary')+'" data-f="'+id+'" style="white-space:normal">'+label+'</button>';
  const $=s=>d.querySelector(s),all=s=>[...d.querySelectorAll(s)];
  const fmt=n=>Number(n).toLocaleString('nl-NL',{maximumFractionDigits:3});
- const types=['Autoclaaf groot','Autoclaaf klein','Centrifuge','Mengtank'];
+ const types=['Autoclaaf groot','Autoclaaf klein','Centrifuge','Mengtank','Eigen type'];
  if(manage&&(!data.owner||!data.canEdit)){d.remove();showToast('Geen beheerrechten.',true);return;}
  const routes={tank:'Via mengtanks',direct:'Direct naar jackering',both:'Beide routes mogelijk'};
  const field=(k,label,v)=>'<label style="min-width:0">'+esc(label)+'<input type="number" step="any" min="0" inputmode="decimal" style="width:100%;min-width:0" name="'+k+'" value="'+esc(String(v??''))+'"></label>';
@@ -49,10 +49,10 @@ export async function pbPlantDialog(date,manage=false){
   const header=manage?'<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="factory-title">Machines beheren</h2>'+button('close','Sluiten')+'</div><p>Beheerdersinstellingen · staging</p>':'<header style="display:flex;gap:8px;align-items:center;justify-content:space-between"><h2 id="factory-title">Productieplanning</h2>'+button('close','Sluiten')+'</header><p>Testomgeving · '+esc(pDate(date))+' · kg en m³</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+button('day','Orders',tab==='day')+(data.canEdit?button('catalog','Producten',tab==='catalog')+button('bags','BB’s & KPI',tab==='bags')+button('machines','Machines',tab==='machines'):'')+'</div>';
   let content='';
   if(manage){
-   content='<p>Pas een naam aan of voeg een machine toe. Vink een machine uit bij tijdelijke uitval. Wijzigingen gelden na opslaan voor nieuwe berekeningen.</p><div data-list></div>'+
-    button('new','Machine toevoegen')+button('save','Wijzigingen opslaan',true);
+   content='<div data-toolbar style="position:sticky;top:-15px;z-index:5;background:white;padding:10px 0;display:flex;flex-wrap:wrap;gap:6px">'+button('new','+ Machine toevoegen')+button('save','Wijzigingen opslaan',true)+'</div>'+
+    '<p>Wijzig de naam of het type. De vier standaardtypen tellen mee voor de capaciteit. Eigen typen zijn alleen voor registratie.</p><div data-list></div>';
   }else if(tab==='machines'){
-   content='<p>Vink alleen beschikbare machines aan. De instellingen gelden voor nieuwe berekeningen.</p><div style="'+grid+'">'+c.equipment.map((m,i)=>'<label style="display:flex;gap:8px;align-items:center;padding:9px;border:1px solid #c5dad6;border-radius:9px"><input type="checkbox" style="width:20px;flex:none" data-machine '+(c.machines[i]?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</div>'+button('save-machines','Machines opslaan',true);
+   content='<p>Vink alleen beschikbare machines aan. De instellingen gelden voor nieuwe berekeningen.</p><div style="'+grid+'">'+c.equipment.map((m,i)=>'<label style="display:flex;gap:8px;align-items:center;padding:9px;border:1px solid #c5dad6;border-radius:9px"><input type="checkbox" style="width:20px;flex:none" data-machine '+(c.machines[i]?'checked':'')+'>'+esc(m.name)+' · '+esc(m.label||types[m.type])+'</label>').join('')+'</div>'+button('save-machines','Machines opslaan',true);
   }else if(tab==='bags'){
    const fields=rows=>'<div style="'+grid+'">'+rows.map(([k,label])=>field(k,label,profile[k]||'')).join('')+'</div>';
    content='<label>BB-profiel<select data-bag-id><option value="">Nieuw profiel</option>'+options(c.bags||[],profile.id)+'</select></label>'+
@@ -92,22 +92,37 @@ export async function pbPlantDialog(date,manage=false){
   bind('close',()=>d.close());
   if(manage){
    const list=$('[data-list]');
-   function add(item,checked){
+   function add(item,checked,copy=false){
     const row=document.createElement('section');
     row.style.cssText='padding:12px;border:1px solid #bed4ce;border-radius:12px;margin:10px 0';
-    row.innerHTML='<div style="'+grid+'"><label style="min-width:0">Machinenaam<input data-name maxlength="60" style="width:100%;min-width:0" placeholder="Naam"></label><label>Type<select style="width:100%">'+types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label></div><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:20px">Beschikbaar</label>'+button('remove','Verwijderen')+'</div>';
+    row.innerHTML='<div style="'+grid+'"><label style="min-width:0">Machinenaam<input data-name maxlength="60" style="width:100%;min-width:0" placeholder="Naam"></label><label>Type<select style="width:100%"><option value="">Kies type</option>'+types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><label data-custom>Eigen type<input maxlength="60" placeholder="Bijv. Jackering" style="min-width:0;width:100%"></label></div><div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:20px">Beschikbaar</label>'+button('copy-machine','Dupliceren')+button('remove','Verwijderen')+'</div>';
     const name=row.querySelector('[data-name]'),type=row.querySelector('select');
-    name.value=item?.name||'';type.value=String(item?.type??2);type.disabled=!!item;
+    name.value=item?.name||'';type.value=String(item?.type??'');
+    const custom=row.querySelector('[data-custom]');
+    custom.querySelector('input').value=item?.label||'';
+    type.onchange=()=>{custom.hidden=type.value!=='4';custom.style.display=custom.hidden?'none':'';};
+    type.onchange();
+    row.querySelector('[data-f=copy-machine]').onclick=()=>{
+     if(!pending)add({name:(name.value.slice(0,53)+' kopie').trim(),type:type.value,label:custom.querySelector('input').value},row.querySelector('[type=checkbox]').checked,true);
+    };
     row.querySelector('[type=checkbox]').checked=checked;
-    row.querySelector('button').onclick=()=>{if(!pending&&(!item||confirm('Machine “'+item.name+'” verwijderen na opslaan? Bestaande dagberekeningen blijven bewaard.')))row.remove();};
+    row.querySelector('[data-f=remove]').onclick=()=>{if(!pending&&(!item||copy||confirm('Machine “'+item.name+'” verwijderen na opslaan? Bestaande dagberekeningen blijven bewaard.')))row.remove();};
     list.append(row);
-    if(!item)row.scrollIntoView({block:'center'});
+    if(!item||copy)row.scrollIntoView({block:'center'});
    }
    c.equipment.forEach((item,i)=>add(item,c.machines[i]));
    bind('new',()=>add(null,true));
    bind('save',()=>{
     const rows=[...list.children];
-    send({action:'machines',equipment:rows.map(r=>({name:r.querySelector('[data-name]').value,type:Number(r.querySelector('select').value)})),machines:rows.map(r=>r.querySelector('[type=checkbox]').checked)});
+    const equipment=[];
+    for(const row of rows){
+     const name=row.querySelector('[data-name]').value.trim(),v=row.querySelector('select').value,label=row.querySelector('[data-custom] input').value.trim();
+     if(!name||!v||v==='4'&&!label){
+      message('Vul de machinenaam en het type in.');row.scrollIntoView({block:'center'});return;
+     }
+     equipment.push({name,type:Number(v),...(v==='4'?{label}:{})});
+    }
+    send({action:'machines',equipment,machines:rows.map(r=>r.querySelector('[type=checkbox]').checked)});
    });
    return;
   }
