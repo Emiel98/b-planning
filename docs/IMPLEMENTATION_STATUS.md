@@ -2,6 +2,64 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Vloeibaar eindproduct op 13 december 2026 · uitsluitend staging
+
+[PR #80](https://github.com/emiellotharverhagen-cpu/b-planning/pull/80) · b3eac04 · staging 008c238 · Cloudflare 1e412e63-3877-4575-91f6-380b0613a9a4
+
+- Voor mengtanks kiest de gebruiker per product kg of m³ eindproduct. Nieuwe profielen uit de BB-meting nemen m³ over. De poederhoeveelheid, vloeibare invoer en voorraad blijven in kg. De directe route naar de jackering blijft in kg.
+- Bij een andere eenheid moet de hoeveelheid opnieuw worden ingevoerd. Oude profielen en orders zonder maateenheid blijven kg. Voorbeeldcontrole met 4,5 m³ besteld en 2,5 m³ per tank geeft twee tankvullingen en 0,5 m³ extra.
+- 391 Node-tests, 2 D1-tests en 82 schermcontroles geslaagd. Op 390 en 1440 px zijn overname uit BB-profiel, eenheid wisselen, orderberekening, toepassen en heropenen getest. GitHub Actions 49143076994 en 49143220033 geslaagd.
+- Actieve testversie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang gecontroleerd. Main is onveranderd. Resterend is de praktijkcontrole met werkelijke batch-, invoer- en personeelsgegevens. Er is geen klantprofiel ingevuld.
+
+## Machinetypen op 13 december 2026 · uitsluitend staging
+
+[PR #79](https://github.com/emiellotharverhagen-cpu/b-planning/pull/79) · 2c98a64 · staging 8db6613 · Cloudflare 4fb93ce6-fdcc-47e6-9762-b5a1b45c37c7
+
+- De hoofdbeheerder kan ook bestaande machines van type veranderen, een kopie maken of een eigen type invullen. De knoppen voor toevoegen en opslaan blijven tijdens het scrollen boven de lijst. Een nieuw item vereist een expliciete typekeuze.
+- Standaardtypen veranderen de beschikbare capaciteit bij een nieuwe berekening. Eigen typen worden alleen geregistreerd. De reeds opgeslagen dagberekeningen blijven intact. Er is geen echte machinelijst aangepast.
+- 390 Node-tests, 2 D1-tests en 82 schermcontroles geslaagd. Op 390 en 1440 px zijn ook bestaande typewijzigingen, toevoegen, een eigen type opslaan, dupliceren en verwijderen getest. GitHub Actions 49142570571 en 49142677393 geslaagd.
+- Actieve testversie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang zijn gecontroleerd. Volgende stap is praktijkcontrole van het machinepark. Voor capaciteit van eigen typen zijn afzonderlijke rekenregels nodig.
+
+## BB-profielen en KPI op 13 december 2026 · uitsluitend staging
+
+[PR #78](https://github.com/emiellotharverhagen-cpu/b-planning/pull/78) · 2483cf9 · staging 7b9e906 · Cloudflare 1f142c43-bd23-401c-84bd-9c56b928d1d7
+
+- De beheerder kan per product een BB-meting en volume per tank opslaan zonder volledige ordergegevens. Het KPI-doel is optioneel en geldt per gekozen periode. Het aantal beschikbare centrifuges bepaalt de theoretische poederopbrengst. De oorspronkelijke meting blijft ongewijzigd.
+- De gebruiker neemt kg poeder per machine-uur en per tank expliciet over in het productformulier. Het werkelijke eindgewicht en de overige productgegevens blijven nodig voor de dagorder. Een KPI reserveert geen medewerkers en maakt geen order aan.
+- Alle 389 Node-tests en 2 D1-tests geslaagd. Browserproeven op 390 en 1440 px inclusief profiel opslaan, heropenen en overnemen. Ook 82 schermcontroles en de afdrukproeven zijn geslaagd. GitHub Actions 49142048781 en 49142154551 geslaagd.
+- Op staging zijn actieve versie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang gecontroleerd. Main blijft ongewijzigd. Nog te doen is een praktijkvergelijking met een eigen profiel en het werkelijke doel per periode.
+
+## Machinebeheer en productvorm op 13 december 2026 · alleen staging
+
+[PR #77](https://github.com/emiellotharverhagen-cpu/b-planning/pull/77) · c5e1628 en a227a02 · staging cdc4a7a · Cloudflare 797fbd96-1651-42e7-83f8-d0d179d73621
+
+- De hoofdbeheerder kan via Beheer & beveiliging of de mobiele instellingen machines toevoegen, hernoemen, uitzetten en verwijderen. De server controleert rechten, versie, type en unieke naam. De capaciteit volgt het aantal actieve machines per type. Oude dagberekeningen blijven staan.
+- De invoer toont kg vloeibaar product vóór en kg droog poeder na de centrifuge. De opbrengst per machine-uur is productspecifiek.
+- Drie navigatietests faalden door de locatie van de klikhandler. Na verplaatsing slaagden alle 387 Node-tests, 2 D1-tests en 82 schermcontroles. Machinebeheer en productieorders getest met fictieve gegevens op 390 en 1440 px. Geen wijzigingen aan de echte machinelijst uitgevoerd.
+- GitHub Actions 49141584186 en 49141714527 geslaagd. Staging gecontroleerd op actieve versie, D1-integriteit, bindings en anonieme weigering. Geen uitrol naar main. Volgende stap is controle van de producteenheden en KPI met de ploeg.
+
+## Productieplanning in kg op 13 december 2026 · uitsluitend staging
+
+[PR #76](https://github.com/emiellotharverhagen-cpu/b-planning/pull/76) · [Testresultaten](evidence/2026-12-13-productieplanning-staging.json)
+
+- Staging heeft commit 84d8ef1 via afa3937 ontvangen. Cloudflare-versie 1459780f-0cd5-4fd1-b4ae-210e68f3fcd2 is actief. Main blijft c22f39f. Houd deze functie buiten productie totdat Emiel toestemming geeft.
+- Productprofielen, beschikbare machines, twee routes, dagorders en optionele beginvoorraad bepalen batchaantallen, tankvullingen, capaciteit en personeelsuren. Toepassen vervangt alleen de vier procesnormen op de geselecteerde dag. Herstel naar standaard verwijdert de dagberekening. Genereer daarna de prognose opnieuw.
+- Lokaal zijn 385 Node-tests en 2 D1-tests geslaagd. Chromium heeft aanmaken, toepassen, herladen en herstellen met fictieve waarden op 390 en 1440 px gecontroleerd. Ook 82 schermcontroles, 200 prognosescenario’s en beide PDF-oriëntaties zijn geslaagd.
+- Op staging zijn de bindings, database-integriteit, loginpagina, status en anonieme API-weigering gecontroleerd. Vier werkzaamheden toegevoegd aan D1 zonder kwalificaties toe te kennen.
+- Praktijkcontrole open. Controleer welke kleine autoclaaf uit staat (voorlopig 2), stel kwalificaties in en vergelijk een bekende order met de werkelijke opbrengst. Er zijn geen voorbeeldproducten op staging ingevuld. Voorraad wordt handmatig opgegeven. Capaciteit per machinetype bewijst geen uitvoerbare volgorde. Beoordeel waarschuwingen voor gebruik.
+
+## Urenplanning en prognose zonder taakrooster op 13 december 2026
+
+[Tests, herstelpunt en versies](evidence/2026-12-13-urenplanning.json) · [Staging #74](https://github.com/emiellotharverhagen-cpu/b-planning/pull/74) · [Productie #75](https://github.com/emiellotharverhagen-cpu/b-planning/pull/75)
+
+- Commit e7c6e3d vervangt de eerdere verdeling in tijdvakken door uren per taak. De supervisor bepaalt volgorde, aflossing en toezicht. Een kleurbalk geeft duur weer. De planner garandeert geen doorlopende bezetting. Deelname van een leerling telt nooit als zelfstandige capaciteit. Gedeeltelijke inzet kan met bevestigde uren. Bestaande opgegeven beschikbaarheid blijft gerespecteerd.
+- De dagplanning vergelijkt optimale bezetting, eerlijke verdeling op basis van het aandeel gewerkte uren over 30 dagen en opleidingsgerichte inzet. Vaste keuzes gelden binnen het open voorstel tot de datum wijzigt of de pagina opnieuw laadt. Ongeldige keuzes blokkeren overname. De uitleg per taak vermeldt onder meer kwalificatie, voorkeur of toezicht. De voorstellen kunnen gelijk uitvallen. Er is geen wiskundige optimaliteitsgarantie.
+- Bij ziekte of verlof berekent de editor een vervangingsvoorstel. Alleen bevestigde, volledig beschikbare medewerkers met lege of volledig verdeelde reguliere uren komen voor die wissel in aanmerking. Wijzigingen vragen expliciet akkoord en gaan naar het concept. Publiceren blijft een afzonderlijke handeling. Handmatige controle blijft nodig voor gedeeltelijk ingevulde diensten, overwerk en begeleiding.
+- Prognose, dagplanning en afdruk tonen capaciteit, pauze, schoonmaak, benodigde uren, saldo en tekorten per proces. De vraag per proces is het minimum maal de vaste of gewenste uren. Bij standaarduren, maximum of volledige dienst geldt de dienstduur. Saldo is de ruimte boven het minimum. Het is geen vrij inzetbare reserve. Nieuwe prognoses met veel herhaalde dagen worden waar nodig compact opgeslagen. De vorige prognose is niet opnieuw gegenereerd.
+- 379 Node-tests en 2 D1-tests geslaagd, inclusief opslaan, heropenen en afdrukken van 90 dagen met 24 fictieve medewerkers. De browserproef gebruikte 390 en 1440 pixels. Alle 82 schermcontroles, de rechtenproef, de twee prognoseafdrukken en 40 andere afdrukvarianten slaagden. De extra simulatie toetste 200 roosters met 1.715 procesverdelingen, waarvan 54 onder begeleiding. Geverifieerd in een geïsoleerde omgeving met fictieve medewerkers.
+- Staging 8ecaa12 en main c22f39f verschillen alleen in wrangler.jsonc. Beide CI-runs per omgeving en beide Cloudflare-builds slaagden. Beide versies bedienen 100% van het eigen verkeer. D1 en R2 zijn gescheiden. Beide quick_checks gaven ok en de controles op verwijzingen gaven nul fouten. Vóór main is herstelpunt 2c5b5635-f261-495c-b66c-6efedf11e953 teruggelezen en met SHA-256 gecontroleerd op 57 tabellen en 2 documenten. De tijdelijke onderhoudsroute en koppelingen zijn verwijderd.
+- Live gaven de gezondheidscontrole en aanmeldpagina HTTP 200 en vier afgeschermde routes zonder sessie 401 op beide omgevingen. Ingelogde tests zijn lokaal uitgevoerd. Het volledige productieadres is https://ploeg-b-planning.planningb.workers.dev. Het korte adres planningb.workers.dev gaf bij twee verzoeken vanuit de testomgeving een verbindingsfout (503). De stagingmonitor gaf geen eigen deploymentmeting. De publicatie is rechtstreeks bij GitHub en Cloudflare gecontroleerd. Eerstvolgende praktijkcontrole bij regulier gebruik is een bevoegde medewerker een nieuwe prognose laten maken en de normuren en resturen per proces laten controleren. Andere praktijkcontroles blijven open.
+
 ## Intelligente planning en personeelsprognose gepubliceerd op 13 december 2026
 
 [Tests, herstelpunt en versies](evidence/2026-12-13-forecast-coverage.json) · [Staging #72](https://github.com/emiellotharverhagen-cpu/b-planning/pull/72) · [Productie #73](https://github.com/emiellotharverhagen-cpu/b-planning/pull/73)
