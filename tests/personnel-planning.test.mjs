@@ -231,7 +231,9 @@ test('intelligent process rules are independent from daily defaults',()=>{
  assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);
  for(const mode of ['flex','max']){c.state.minimum[0].planMode=mode;assert.equal(c.pbPersonnelProcessRule('X',d).mode,mode);assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);}
  c.state.minimum[0].planMode='full';assert.equal(c.pbPersonnelProcessRule('X',d).hours,Infinity);
- delete c.state.minimum[0].planMode;assert.equal(c.pbPersonnelProcessRule('X',d).hours,200);
+ delete c.state.minimum[0].planMode;delete c.state.minimum[0].planHours;assert.equal(c.pbPersonnelProcessRule('X',d).hours,Infinity);
+ d.set('X',6);assert.equal(c.pbPersonnelProcessRule('X',d).hours,Infinity);
+ c.state.minimum[0].planMode='fixed';c.state.minimum[0].planHours=4;assert.equal(c.pbPersonnelProcessRule('X',d).hours,400);
 });
 test('repeated process windows produce one color segment',()=>{
  const c=fixture();c.esc=String;
@@ -357,13 +359,16 @@ test('Partial capacity is counted exactly once on the shift card and never shown
 
 test('Overblijvende uren gaan ook naar een gekwalificeerd proces met alleen gewenste bezetting',()=>{
  const c=fixture({people:[{name:'A',active:true,role:'X'}],tasks:['X','Y','Pauze','Schoonmaak'],
-  minimum:[{task:'X',morning:1},{task:'Y',morningDesired:1}],
-  taskDefaults:[{task:'X',hours:5},{task:'Y',hours:4},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+  minimum:[{task:'X',morning:1,planMode:'max',planHours:5},{task:'Y',morningDesired:1,planMode:'flex',planHours:4}],
+  taskDefaults:[{task:'X',hours:2},{task:'Y',hours:6},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
  const plan=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')).rows[0];
  const row=plan();
  assert.equal(row.tasks.find(t=>t.task==='Y')?.hours,1.5);
  assert.equal(row.tasks.find(t=>t.task==='X').hours,5);
  assert.equal(row.unassigned,0);
+ c.state.taskDefaults.find(t=>t.task==='X').hours=7;
+ assert.equal(plan().tasks.find(t=>t.task==='X').hours,5);
+ assert.equal(plan().tasks.find(t=>t.task==='Y').hours,1.5);
  c.state.qualifications.find(q=>q.task==='Y').level='In opleiding';
  assert.ok(!plan().tasks.some(t=>t.task==='Y'));
 });
