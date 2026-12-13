@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const page=JSON.parse(source.split('\n').find(x=>x.startsWith('const PAGE_TEMPLATE = ')).slice(22).replace(/;$/,''));
-const names=['pbPersonnelDuration','groupEmployees','dataFor','pqTasks','pbEmployedOn','processTasks','pbPersonnelShared','pbMinimumNorm','pbPersonnelMatch','scheduled','addDays','pbCycleStart','num','has','isAbsence','pbPersonnelPlan','pbPersonnelBreak','pbPersonnelShared','pbPersonnelProcessRule','pbPersonnelHourPlans','pbForecastCalendarPlans','pbSupervisorCycle'];
+const names=['pbPersonnelDuration','groupEmployees','dataFor','pqTasks','pbEmployedOn','processTasks','pbPersonnelShared','pbMinimumNorm','pbPersonnelMatch','scheduled','addDays','pbCycleStart','num','has','isAbsence','pbPersonnelRoleCap','pbPersonnelPlan','pbPersonnelBreak','pbPersonnelShared','pbPersonnelProcessRule','pbPersonnelHourPlans','pbForecastCalendarPlans','pbSupervisorCycle'];
 const browser=names.map(n=>{const m=new RegExp('(?:function '+n+'\\(|(?:const|let) '+n+'\\s*=)').exec(page);assert.ok(m,n);return page.slice(m.index).split(/\n(?=(?:async )?function |const |let |\/\* )/)[0].trim()}).join('\n');
 const server=source.slice(source.indexOf('function pbServerForecast('),source.indexOf('async function getBootstrap(db){'));
 assert.ok(server.startsWith('function pbServerForecast('));
@@ -34,4 +34,18 @@ test('An absent mentor is replaced by a qualified colleague only, retaining the 
  const missing=compare(s,'range',day,7).plans[0];
  assert.equal(missing.shortages[0].count,1);
  assert.ok(!missing.hourPlan.rows.some(r=>r.tasks.some(t=>t.task==='Centrifuges')));
+});
+
+test('server and browser agree with duty roles, exclusions, caps and date overrides',()=>{
+ const s=structuredClone(fixture);
+ s.people[0].planningRole='supervisor';
+ s.people[0].planningRoleOverrides={'2026-11-11':'operator'};
+ s.people[2].planningRole='second';
+ Object.assign(s.minimum[0],{supervisorLimit:0,secondLimit:2});
+ const r=compare(s,'range','2026-11-10',7);
+ for(const p of r.plans.filter(p=>p.hourPlan)){
+  const a=p.hourPlan.rows.find(r=>r.name==='A'),c=p.hourPlan.rows.find(r=>r.name==='C');
+  if(p.date!=='2026-11-11')assert.ok(!a?.tasks.some(t=>t.task==='Centrifuges'));
+  assert.ok((c?.tasks.find(t=>t.task==='Centrifuges')?.hours||0)<=2);
+ }
 });
