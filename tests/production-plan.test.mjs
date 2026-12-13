@@ -98,3 +98,25 @@ test('Machinebeheer alleen voor eigenaar, versiecontrole en behoud opgeslagen or
  assert.equal((await req(save)).status,409);
  }finally{a.close();}
 });
+import {bagEstimate} from '../production-plan.js';
+const bb={kg:650,bags:7,hours:2.5,count:4,perTank:7,volume:2.5};
+test('BB-meting gebruikt de gemeten groep en het actuele aantal apart',()=>{
+ const r=bagEstimate(bb,4);
+ assert.deepEqual([r.rate,r.groupRate,r.tankIn,r.hoursPerTank,r.tanks],[455,1820,4550,2.5,0]);
+ const o=bagEstimate({...bb,target:6,period:'order'},2);
+ assert.deepEqual([o.tanks,o.volume,o.requiredBB,o.requiredKg,o.hours],[3,7.5,21,13650,15]);
+ assert.equal(bagEstimate(bb,0).hoursPerTank,null);
+ for(const x of [{hours:0},{count:1.5},{kg:-2},{target:12},{period:'<bad>'}])assert.throws(()=>bagEstimate({...bb,...x},4));
+});
+test('Een BB-profiel vereist geen autoclaafcijfers en blijft na product- of machinewijziging bestaan',async()=>{
+ const a=await app();try{
+ a.env.PB_TEST_MODE=true;
+ const req=(json,cookie=a.cookies.owner)=>a.request(url,{cookie,method:'POST',json});
+ const b={id:'a',name:'Test',version:'0',action:'bags',profile:bb};
+ assert.equal((await req(b,a.cookies.operator)).status,403);
+ assert.equal((await req(b)).status,200);assert.equal((await req(b)).status,409);
+ assert.equal((await req({action:'catalog',version:'1',catalog:fixture()})).status,200);
+ const r=await req({action:'machines',version:'2',...fixture()});
+ assert.equal(r.status,200);const data=await r.json();assert.equal(data.catalog.bags[0].kg,650);assert.equal(data.day,null);
+ }finally{a.close();}
+});
