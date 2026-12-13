@@ -46,7 +46,9 @@ with sync_playwright() as pw:
         expect(page.locator('.pb-fc-day.pb-fc-none')).to_have_count(12)
         expect(page.locator('.pb-fc-day .pb-plan-bar-card')).to_have_count(0)
         day=page.locator('details.pb-fc-day').first
+        expect(day.locator('.pb-fc-status')).to_have_text('Bezetting controleren')
         day.locator('summary').click()
+        expect(day.locator('.pb-fc-detail')).to_contain_text('Proces A · 1,5 u te dekken')
         cards=day.locator('.pb-plan-bar-card')
         expect(cards).to_have_count(3)
         expect(cards.filter(has_text='Deeltijd')).to_contain_text('4 u / 4 u')

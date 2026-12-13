@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-13",
+  "changes": [
+    "wrangler.jsonc"
+  ],
+  "open": [],
+  "localTests": {
+    "node24": 365,
+    "migration": 2,
+    "screens": 82,
+    "sync": true,
+    "browserPush": [
+      390,
+      1440
+    ],
+    "simulated": true
+  },
+  "environments": [
+    {
+      "pullRequest": 70,
+      "head": "a7ffb82bd43b8fe0e538a10f4194879dbb6fa8d6",
+      "prCI": [
+        [
+          49106719520,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "branchCI": [
+        [
+          49106811414,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "deployment": {
+        "sha": "5704a33a21f6816792dc9230158acf2e1c0d07b0",
+        "build": "9e4ec094-c38c-4a19-a2b0-c87909361669",
+        "version": "9f627382-5d6d-4cde-b8cd-4a2c8cc86d19",
+        "tests": "ℹ pass 365",
+        "release": true
+      },
+      "bindingsAndIntegrity": {
+        "bindings": [
+          "e7c1ea96-dd27-496d-998b-49c35bb603b4",
+          "ploeg-b-backups-test",
+          "ploeg-b-documents-test"
+        ],
+        "quick": "ok",
+        "foreign": 0,
+        "versions": [
+          {
+            "version_id": "9f627382-5d6d-4cde-b8cd-4a2c8cc86d19",
+            "percentage": 100
+          }
+        ],
+        "web": false,
+        "monitor": [
+          {
+            "component": "backups",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:34"
+          },
+          {
+            "component": "deployments",
+            "status": "unknown",
+            "utc": "2026-12-13 12:05:34"
+          },
+          {
+            "component": "integrity",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:34"
+          },
+          {
+            "component": "r2",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:34"
+          }
+        ]
+      },
+      "liveHttp": [
+        "/sw.js 200 True",
+        "staging database_ms 25",
+        "/api/health 200 True",
+        "/api/push/test 401 True",
+        "/api/push/status 401 True",
+        "/api/push/subscribe 401 True",
+        "/api/push/unsubscribe 401 True",
+        "/notifications 200 True",
+        "staging 390 login controls ok, no submission",
+        "staging 1440 login controls ok, no submission",
+        "/login 200 True",
+        "/api/push/config 401 True",
+        "/api/business-restore 401 True",
+        "/api/push/deliveries 401 True",
+        "ALL_OK"
+      ],
+      "publishedServiceWorkerWithLocalSimulator": "OK: published SW matched, simulated device decrypted test, received and shown 200, repeat idempotent, revoked 404, second device still active, click with and without open client"
+    },
+    {
+      "pullRequest": 71,
+      "head": "e32fc7555b61c2fa922ed3a014670aad60f2a84d",
+      "prCI": [
+        [
+          49107156200,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "branchCI": [
+        [
+          49107262140,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "deployment": {
+        "sha": "5a4f842850cbd7e893cd92a62b182ab169dcf0db",
+        "build": "5e8ea802-42d7-4849-b0d3-f834fe86c7d7",
+        "version": "530fad34-e9b8-4fe2-86fe-c1cc57166962",
+        "tests": "ℹ pass 365",
+        "release": true
+      },
+      "bindingsAndIntegrity": {
+        "bindings": [
+          "e1eca765-a74e-4e3e-927e-587880cae2a7",
+          "ploeg-b-backups",
+          "ploeg-b-documents"
+        ],
+        "quick": "ok",
+        "foreign": 0,
+        "versions": [
+          {
+            "version_id": "530fad34-e9b8-4fe2-86fe-c1cc57166962",
+            "percentage": 100
+          }
+        ],
+        "web": true,
+        "monitor": [
+          {
+            "component": "backups",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:59"
+          },
+          {
+            "component": "deployments",
+            "status": "ok",
+            "utc": "2026-12-13 12:06:00"
+          },
+          {
+            "component": "integrity",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:59"
+          },
+          {
+            "component": "r2",
+            "status": "ok",
+            "utc": "2026-12-13 12:05:59"
+          }
+        ]
+      },
+      "liveHttp": [
+        "/sw.js 200 True",
+        "production database_ms 19",
+        "/api/health 200 True",
+        "/api/push/test 401 True",
+        "production 390 login controls ok, no submission",
+        "production 1440 login controls ok, no submission",
+        "/login 200 True",
+        "/api/push/status 401 True",
+        "/notifications 200 True",
+        "/api/push/unsubscribe 401 True",
+        "/api/push/config 401 True",
+        "/api/push/subscribe 401 True",
+        "/api/push/deliveries 401 True",
+        "/api/business-restore 401 True",
+        "ALL_OK"
+      ],
+      "publishedServiceWorkerWithLocalSimulator": "OK: published SW matched, simulated device decrypted test, received and shown 200, repeat idempotent, revoked 404, second device still active, click with and without open client"
+    }
+  ],
+  "checkpoint": {
+    "id": "cf1d371c-86ec-4864-a8c9-0f10737d21b2",
+    "ts": 1797163362385,
+    "digest": "d9c383ef08ad7fc4d8afdb34c00efffa3782a51411f77d017aeebe6760488d98",
+    "status": "verified",
+    "tables": 57,
+    "documents": 2
+  },
+  "routeEnabled": false,
+  "maintenanceBindings": 0,
+  "autoBackup": "06fd5e72-f60e-4838-9592-1ffc2291a5e3",
+  "postReleasePushCounts": {
+    "utc": "2026-12-13 12:06:39",
+    "web": 0,
+    "native": 0,
+    "receipts": 7,
+    "displayed": 7
+  },
+  "deviceReceiptConfirmed": false,
+  "externalPushSent": false
+}
