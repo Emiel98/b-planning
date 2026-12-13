@@ -1,6 +1,41 @@
 # Ploeg B Planning — permanente uitvoeringsregistratie
 
-Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+
+## Automatische back-up en browsermeldingen op 13 december 2026
+
+- [Automatische productieback-up](evidence/2026-12-13-automatic-backup.json) van 03.00.29 uur Nederlandse tijd in formaat 3. De 57 applicatietabellen uit het manifest zijn vergeleken met de actuele tabelnamen in D1. Geen ontbrekende of extra tabellen. Twee documenten. De productiemonitor heeft bij ditzelfde nieuwste externe herstelpunt de SHA-256-controle van de database, documentmetadata en alle bestanden bevestigd om 12.51.04 uur. Geen herstel op productie.
+- De gebruiker wil geen eigen Firebase-project of extra abonnement. Gebruik de bestaande browsermeldingen via Web Push. In productie waren beide VAPID-instellingen aanwezig, met nul geregistreerde browserabonnementen en nul native tokens op 13 december om 12.48 uur. Er is geen bericht aan medewerkers verstuurd.
+- Branch fix/browser-push-without-firebase. Een browsertest kon ook een tweede abonnement op hetzelfde apparaat bereiken. De nieuwe query beperkt de test tot de gekozen registratie en laat reguliere meldingen ongemoeid. De losse Android-koppeling verschijnt alleen als die beschikbaar is of er nog een bestaande koppeling kan worden verwijderd. De app toont Android-hulp en herkent verlopen registraties en gewijzigde sleutels.
+- Drie falende tests gereproduceerd en hersteld. 365 Node-tests, twee migratieproeven, 82 schermcontroles en synchronisatie geslaagd. Via scripts/qa/web-push-browser.py is de hele bediening gecontroleerd in Chromium op 390 en 1440 pixels. Hierbij gebruikten we een fictief account, de lokale Worker en een gesimuleerde pushdienst. Een geaccepteerd bericht leverde geen vals ontvangstbewijs op.
+- Volgende stap is publicatie via staging na CI. De test op het fysieke apparaat blijft open. Gebruik Mijn meldingen met een gekoppeld persoonlijk account en controleer de feitelijke ontvangst bij een geopende en gesloten app. De oudere actie om een eigen Firebase-project te koppelen vervalt.
+
+## Rapporten gepubliceerd op 12 december 2026
+
+[Releasebewijs](evidence/2026-12-12-reports-release.json)
+
+- [PR #67](https://github.com/emiellotharverhagen-cpu/b-planning/pull/67) 2e40361 → staging bdeba63. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036472673) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036597729) geslaagd. Cloudflare b87d08b8 op 100%.
+- [PR #68](https://github.com/emiellotharverhagen-cpu/b-planning/pull/68) 3b6eec5 → main 8a6875e. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49036892956) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49037020343) geslaagd. Cloudflare 6e5395ed op 100%.
+- Vóór integratie met main is herstelpunt 32bb36d2-6035-4b54-a6a3-fd88460a52d5 aangemaakt en vanuit R2 geverifieerd. SHA-256, 57 tabellen en 2 documenten gecontroleerd. De tijdelijke Worker is uitgeschakeld en alle koppelingen zijn verwijderd.
+- Beide omgevingen gaven 200 voor health en login en 401 voor zeven API’s zonder sessie. D1 quick_check ok, geen referentiefouten, vier afzonderlijke R2-buckets en twee gescheiden D1-databases. Alleen wrangler.jsonc verschilde bij de controle. Geen open PR’s.
+- De gecombineerde rapportage gaf een ongeldige datum doordat het volgnummer van het rooster werd doorgegeven als maandkeuze. Na correctie verschijnen alle twaalf maanden. Werkzaamheden per operator kan nu afzonderlijk worden gekozen. Het rapport bevat dan uitsluitend dienst, operator en taakuren per dag. Samen met de dagregistratie worden de werkzaamheden één keer opgenomen.
+- Volledig maand- en cyclusrapport controleren ook de inzage in uren en de bevoegdheid voor extern overwerk. Een afzonderlijke Worker met fictieve accounts en een eigen database weigerde zonder ureninzage de bundel en de taakdetails met 403, terwijl de checklist 200 gaf. Intrekking van de toestemming voor extern overwerk blokkeerde cyclus, maand en bundel. Losse taakdetails bleven beschikbaar. Na herstel van het recht gaf de cyclus 200. De tijdelijke Worker is uitgeschakeld, met nul koppelingen.
+- Drie fouten gereproduceerd en afgedekt. 361 van 361 Node-tests, 2 migratieproeven en 82 schermcontroles geslaagd. Twee browsercontexten synchroniseerden de mobiele volgorde en standaardinstellingen. Toetsenbordproef geslaagd met de keuzelijst, het selectievak, Escape en focusherstel na sluiten. De keuzelijst negeert de eerste 250 ms invoer tegen onbedoeld aantikken. De proef slaagde na verwerking van die wachttijd. Keuze voor losse taakdetails en jaarvoorbeeld op 390 en 1440 pixels bevestigd. Op beide live databases 297 cellen voor 99 rechten. Deze release vereiste geen nieuwe migratie.
+- Lokaal 40 A4-bestanden met 79 pagina’s getest op inhoud, stand, paginanummering en minstens 11 mm horizontale tekstmarge. Daarnaast 2 prognosebestanden met samen 8 pagina’s. Deze geautomatiseerde controles geven geen bewijs van een fysieke afdruk of e-mailontvangst.
+
+### Android en meldingen
+
+- [Build 1.3](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/47473579895) op de afzonderlijke branch android-release-1.3 is geslaagd. Apart onderzocht bestand Ploeg-B-Planning-1.3-voorbereiding.apk. De APK-v2-handtekening en de inhoudshash kloppen. De certificaatvingerafdruk en pakketnaam komen overeen met de productieassociatie. Opvragen van assetlinks.json gaf 403 met de standaard Python-client en 200 met een browseridentificatie. Het werkelijke Android-verificatieproces is niet gemeten.
+- De vier vereiste Firebase-resourcenamen ontbreken in deze APK. De Worker heeft 0 van 3 FCM-instellingen. Beide VAPID-instellingen zijn aanwezig. Op 12 december om 22.52 UTC waren er nul browserabonnementen en nul native tokens. Zeven historische registraties van ontvangst en weergave zeggen niets over aflevering op het huidige toestel.
+
+### Openstaande controles in volgorde van uitvoering
+
+1. Controleer vanaf 13 december 2026 om 03.00 Nederlandse tijd de eerste automatische productieback-up van formaat 3. Vergelijk met de actuele D1-tabellen, documentmetadata, bestanden en SHA-256. Gebruik uitsluitend een geïsoleerde omgeving voor herstel.
+2. Verifieer de resterende toegangscombinaties per handeling en de aangemelde stagingproef met begeleiding bij uitval. Controleer visueel de afdrukvarianten en test toetsenbordbediening en toegankelijkheid op de overige pagina’s. De korte host planningb.workers.dev gaf bij de eindcontrole opnieuw HTTP 503. Gebruik de volledige productiehost https://ploeg-b-planning.planningb.workers.dev/.
+3. Controleer de Firebase-projectkoppeling en de ondertekende build met pushconfiguratie. Test met een echt toestel de apparaatkoppeling, intrekking, biometrie, browser- en APK-push en synchronisatie. Registreer werkelijke ontvangst afzonderlijk. Verstuur geen testbericht naar medewerkers.
+4. Controleer bij de eerstvolgende werkelijke dienstafsluiting taakmeldingen, rapportverzending en ontvangst. Houd technische bewaking actief. Laat de afrondingstaak actief tot aan alle acceptatievoorwaarden.
+
+Hieronder staan eerdere meetmomenten. Bij verschillen geldt de meest recente meting hierboven.
 
 ## Afdrukrechten gepubliceerd op 12 december 2026
 

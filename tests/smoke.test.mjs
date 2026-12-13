@@ -161,7 +161,8 @@ test('Pushdiagnose stuurt uitsluitend naar huidig gekoppeld apparaat',()=>{
  assert.ok(source.includes("if(!identity.userId||!identity.deviceId||!csrfOK(request,url))"));
  assert.ok(source.includes("WHERE endpoint=? AND user_id=? AND device_id=?"));
  assert.ok(source.includes("pbPushToUser(env.DB,env,identity.userId,"));
- assert.ok(source.includes('identity.deviceId);'));
+ assert.ok(source.includes("identity.deviceId,'Ploeg B · Testmelding',endpoint);"));
+ assert.ok(source.includes("testEndpoint?' AND s.endpoint=?'"));
  assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_push_test_throttle'));
  assert.ok(source.includes('AND d.user_id=?'));
 });
@@ -291,4 +292,44 @@ test('Apparaatherkenning herkent gangbare telefoons, tablets en browsers',()=>{
  assert.equal(iphone.device_name,'iPhone');
  assert.equal(iphone.device_type,'Smartphone');
  assert.equal(iphone.os,'iOS');
+});
+
+
+test('Verlopen push toont direct de herstelknop, met behoud van bestaande Android-koppelingen',async()=>{
+ for(const priorNative of [false,true]){
+  const nodes=new Map();
+  const el=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},hidden:true,disabled:false,handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}});return nodes.get(id);};
+  let active=true;
+  const sub={endpoint:'https://example.test/one',options:{applicationServerKey:new Uint8Array([1,2,3]).buffer}};
+  const reg={pushManager:{getSubscription:async()=>sub}};
+  const context={
+   window:{PushManager:class{},Notification:class{}},navigator:{serviceWorker:{getRegistration:async()=>reg}},
+   Notification:{permission:'granted'},Uint8Array,atob,AbortSignal,setTimeout,clearTimeout,
+   fetch:async url=>{
+    if(url==='/api/push/test'){active=false;return {ok:false,status:410,json:async()=>({error:'Verlopen'})};}
+    return {ok:true,json:async()=>({
+     '/api/native-push/status':{enabled:false,registered:priorNative},
+     '/api/push/config':{enabled:true,publicKey:'AQID'},
+     '/api/push/status':{registered:active},
+     '/api/push/deliveries':{items:[]}
+    }[url])};
+   }
+  };
+  context.root={dataset:{pbLinked:'1',pbAccount:'Test',pbNative:'1'},querySelector:selector=>el(selector.replace(/^\[id="|"\]$|^#/g,'')),setAttribute(){}};
+  await vm.runInNewContext(pushClient().replace('status().catch(reportError);\n}','return status().catch(reportError);\n}')+'\npbInitPushControls(root);',context,{timeout:1000});
+  assert.equal(el('pb-native-panel').hidden,!priorNative);
+  assert.equal(el('pb-native-remove').hidden,!priorNative);
+  assert.equal(el('pb-native-pair').hidden,true);
+  assert.equal(el('pb-push-test').hidden,false);
+  await el('pb-push-test').handlers.click();
+  assert.equal(el('pb-push-overall').textContent,'Niet actief');
+  assert.equal(el('pb-push-on').hidden,false);
+  assert.equal(el('pb-push-test').hidden,true);
+  active=true;
+  sub.options.applicationServerKey=new Uint8Array([2,3,4]).buffer;
+  await el('pb-push-refresh').handlers.click();
+  assert.equal(el('pb-push-test').hidden,true);
+  assert.equal(el('pb-push-on').hidden,false);
+  assert.match(el('pb-push-status').textContent,/vernieuwd/);
+ }
 });
