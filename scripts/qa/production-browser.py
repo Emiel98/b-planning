@@ -1,0 +1,72 @@
+"""Local synthetic UI. Run node tests/qa-browser.mjs --production."""
+import json
+import os
+import pathlib
+import sys
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+config = json.loads((pathlib.Path(sys.argv[1]) / 'local.json').read_text())
+origin = config['origin']
+assert urlsplit(origin).hostname == '127.0.0.1'
+errors = []
+
+def login(browser, width):
+    context = browser.new_context(viewport={'width': width, 'height': 900},
+                                  has_touch=width < 600, is_mobile=width < 600, service_workers='block')
+    context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin + '/') else route.abort())
+    page = context.new_page()
+    page.on('pageerror', lambda e: print(str(e)) or errors.append(str(e)))
+    page.set_default_timeout(10000)
+    page.goto(origin + '/login')
+    if width < 600:
+        for digit in config['pin']:
+            page.locator('[data-key="' + digit + '"]').click()
+    else:
+        page.fill('#pin', config['pin'])
+    page.click('button.submit')
+    page.wait_for_url(origin + '/')
+    expect(page.locator('#app h1').first).to_be_visible()
+    return page
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('PB_CHROMIUM'))
+
+    for width in [390,1440]:
+        page=login(browser,width)
+        page.goto(origin+'/?view=intelligente-planning')
+        d=page.locator('dialog[open]').filter(has=page.locator('#factory-title'))
+        def click(key):
+            d.locator('[data-f="'+key+'"]').click()
+        page.click('#pb-factory')
+        click('machines')
+        assert d.locator('[data-machine]').count()==10
+        assert d.locator('[data-machine]:checked').count()==9
+        if width==390:
+            click('catalog')
+            d.locator('[name=name]').fill('Fictief')
+            d.locator('[name=route]').select_option('both')
+            for k,v in dict(large=2000,small=1000,rate=500,feedRate=800,batchTime=2,batchWork=1,centrifugeWork=.5,prep=0,wash=0,tankIn=1250,tankOut=3000,tankTime=1,tankWork=.5,directIn=500,directWork=1).items():
+                d.locator('[name='+k+']').fill(str(v))
+            click('save-product')
+            expect(d.locator('[role=status]')).to_contain_text('Instellingen opgeslagen')
+        else:
+            click('day')
+        click('add')
+        d.locator('[name=tank]').fill('6000')
+        click('preview')
+        expect(d.locator('[data-result]')).to_contain_text('2 mengtankvullingen')
+        expect(d.locator('[data-result]')).to_contain_text('1,6 vullingen')
+        assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        click('apply')
+        expect(d).to_have_count(0)
+        page.reload()
+        page.click('#pb-factory')
+        expect(d.locator('[data-result]')).to_contain_text('Opgeslagen')
+        page.once('dialog',lambda msg:msg.accept())
+        click('reset')
+        expect(d).to_have_count(0)
+        page.context.close()
+        print('OK',width)
+    assert not errors,errors
+    browser.close()
