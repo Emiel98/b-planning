@@ -2,6 +2,15 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## BB-profielen en KPI op 13 december 2026 · uitsluitend staging
+
+[PR #78](https://github.com/emiellotharverhagen-cpu/b-planning/pull/78) · 2483cf9 · staging 7b9e906 · Cloudflare 1f142c43-bd23-401c-84bd-9c56b928d1d7
+
+- De beheerder kan per product een BB-meting en volume per tank opslaan zonder volledige ordergegevens. Het KPI-doel is optioneel en geldt per gekozen periode. Het aantal beschikbare centrifuges bepaalt de theoretische poederopbrengst. De oorspronkelijke meting blijft ongewijzigd.
+- De gebruiker neemt kg poeder per machine-uur en per tank expliciet over in het productformulier. Het werkelijke eindgewicht en de overige productgegevens blijven nodig voor de dagorder. Een KPI reserveert geen medewerkers en maakt geen order aan.
+- Alle 389 Node-tests en 2 D1-tests geslaagd. Browserproeven op 390 en 1440 px inclusief profiel opslaan, heropenen en overnemen. Ook 82 schermcontroles en de afdrukproeven zijn geslaagd. GitHub Actions 49142048781 en 49142154551 geslaagd.
+- Op staging zijn actieve versie, bindings, D1-integriteit, loginpagina en weigering van anonieme API-toegang gecontroleerd. Main blijft ongewijzigd. Nog te doen is een praktijkvergelijking met een eigen profiel en het werkelijke doel per periode.
+
 ## Machinebeheer en productvorm op 13 december 2026 · alleen staging
 
 [PR #77](https://github.com/emiellotharverhagen-cpu/b-planning/pull/77) · c5e1628 en a227a02 · staging cdc4a7a · Cloudflare 797fbd96-1651-42e7-83f8-d0d179d73621
