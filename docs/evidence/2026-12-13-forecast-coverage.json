@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-13",
+  "repo": "emiellotharverhagen-cpu/b-planning",
+  "source": "455ce65bb48b55929cd925fad07d65ea326440ed",
+  "baseline": "5a4f842850cbd7e893cd92a62b182ab169dcf0db",
+  "productionCandidate": "ddc0763cc65bdb26df19be53627d3c1b0544fa56",
+  "differences": [
+    "wrangler.jsonc"
+  ],
+  "tests": {
+    "runtime": "Node 24.24.0",
+    "node": {
+      "passed": 371,
+      "failed": 0,
+      "skipped": 0
+    },
+    "d1Python": 2,
+    "localBrowser": {
+      "chromium": "158.0.8127.0",
+      "widths": [
+        390,
+        1440
+      ],
+      "screens": 82,
+      "errors": 0,
+      "sync": "passed",
+      "planning": [
+        "390 30 days, 12 free days, replacement, training, partial capacity and reopening passed",
+        "1440 30 days, 12 free days, replacement, training, partial capacity and reopening passed"
+      ],
+      "pdf": {
+        "portrait": 4,
+        "landscape": 5,
+        "nonempty": true
+      }
+    }
+  },
+  "performance": {
+    "scope": "Synthetic 30 days, 18 shifts, two minimum positions, 0.5 h break and 1 h cleaning per worker. Median of 5 calls per sample in local Node. Milliseconds exclude D1, networking and UI. These are not Worker CPU metrics.",
+    "script": "scripts/qa/forecast-coverage.cjs",
+    "samples": [
+      {
+        "before": [
+          {
+            "n": 6,
+            "medianMs": 91,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          },
+          {
+            "n": 12,
+            "medianMs": 110,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          },
+          {
+            "n": 24,
+            "medianMs": 192,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          }
+        ],
+        "after": [
+          {
+            "n": 6,
+            "medianMs": 80,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          },
+          {
+            "n": 12,
+            "medianMs": 110,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          },
+          {
+            "n": 24,
+            "medianMs": 185,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          }
+        ]
+      },
+      {
+        "before": [
+          {
+            "n": 6,
+            "medianMs": 67,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          },
+          {
+            "n": 12,
+            "medianMs": 140,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          },
+          {
+            "n": 24,
+            "medianMs": 200,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 36,
+            "uncoveredStaffHours": 36
+          }
+        ],
+        "after": [
+          {
+            "n": 6,
+            "medianMs": 77,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          },
+          {
+            "n": 12,
+            "medianMs": 100,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          },
+          {
+            "n": 24,
+            "medianMs": 234,
+            "days": 18,
+            "free": 12,
+            "uncoveredShifts": 0,
+            "uncoveredStaffHours": 0
+          }
+        ]
+      }
+    ],
+    "mixedQualifications": {
+      "scenarios": 200,
+      "rows": 1241,
+      "processWindows": 2831,
+      "mentored": 94
+    }
+  },
+  "checkpoint": {
+    "id": "b2ae65f4-4504-41ad-af63-45c666974246",
+    "ts": 1797169588483,
+    "digest": "bbc8f540172b4d5d9ddb8af241b2d9460b1298b09e61403937b3e904e3b90105",
+    "status": "verified",
+    "tables": 57,
+    "documents": 2,
+    "schema": 3,
+    "maintenanceRouteEnabled": false,
+    "maintenanceBindings": 0
+  },
+  "releases": [
+    {
+      "pull": 72,
+      "environment": "staging",
+      "ci": [
+        [
+          49116881787,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "mergeCi": [
+        [
+          49117011242,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "sha": "8ebe1285087a5981f32d929d2dc8de924293efc7",
+      "build": "fad6eb76-fb7b-4b4b-b5d9-fee4beaa5d9f",
+      "version": "1a409766-6223-4c07-a72a-c21235d8c513",
+      "tests": "ℹ pass 371",
+      "release": true,
+      "traffic": [
+        {
+          "version_id": "1a409766-6223-4c07-a72a-c21235d8c513",
+          "percentage": 100
+        }
+      ],
+      "bindingsChecked": true,
+      "quick_check": "ok",
+      "foreignKeyViolations": 0,
+      "http": {
+        "/api/health": 200,
+        "/login": 200,
+        "/api/personnel-forecast": 401,
+        "/api/personnel-forecast/print": 401,
+        "/api/personnel-planning/print": 401,
+        "/api/business-restore": 401
+      }
+    },
+    {
+      "pull": 73,
+      "environment": "production",
+      "ci": [
+        [
+          49117343671,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "mergeCi": [
+        [
+          49117458785,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "sha": "80477ab2488804dc63d4e6482ac36f3f1fab108e",
+      "build": "75aa7993-3f73-4dc8-a34a-53e4e600a876",
+      "version": "2ceda6ae-67d2-4d34-aaf2-ad695a20c080",
+      "tests": "ℹ pass 371",
+      "release": true,
+      "traffic": [
+        {
+          "version_id": "2ceda6ae-67d2-4d34-aaf2-ad695a20c080",
+          "percentage": 100
+        }
+      ],
+      "bindingsChecked": true,
+      "quick_check": "ok",
+      "foreignKeyViolations": 0,
+      "http": {
+        "/api/health": 200,
+        "/login": 200,
+        "/api/personnel-forecast": 401,
+        "/api/personnel-forecast/print": 401,
+        "/api/personnel-planning/print": 401,
+        "/api/business-restore": 401
+      }
+    }
+  ],
+  "storedForecast": {
+    "before": {
+      "snapshots": 1,
+      "generated": 1797163094281,
+      "bytes": 13234,
+      "days": 6
+    },
+    "after": {
+      "snapshots": 1,
+      "generated": 1797163094281,
+      "bytes": 13234,
+      "days": 6
+    }
+  },
+  "limits": "Public HTTP smoke on deployed Workers. Authenticated functional and browser tests used synthetic data on an isolated local instance. No live forecast generated."
+}
