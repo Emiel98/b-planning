@@ -1,0 +1,64 @@
+{
+  "feature": "84d8ef107004c32d82a7c7443ad2767daf0cbfa1",
+  "pr": 76,
+  "prChecks": [
+    [
+      49140100995,
+      "System tests",
+      "completed",
+      "success"
+    ]
+  ],
+  "staging": "afa3937816e75bdbe889473cffbb0906a5628e86",
+  "checks": [
+    [
+      49140236833,
+      "System tests",
+      "completed",
+      "success"
+    ]
+  ],
+  "mainUnchanged": "c22f39f868dd202f0c7bdc7932b9f642c3f639d1",
+  "deployment": {
+    "sha": "afa3937816e75bdbe889473cffbb0906a5628e86",
+    "build": "ae7981ce-b4de-4999-b902-ca160be0f089",
+    "version": "1459780f-0cd5-4fd1-b4ae-210e68f3fcd2",
+    "tests": "ℹ pass 385",
+    "release": true
+  },
+  "stagingSmoke": {
+    "/api/health": 200,
+    "/login": 200,
+    "/api/personnel-forecast": 401,
+    "/api/personnel-forecast/print": 401,
+    "/api/personnel-planning/print": 401,
+    "/api/business-restore": 401
+  },
+  "anonymousProductionPlan": 401,
+  "isolationVerified": true,
+  "quick": "ok",
+  "foreign": 0,
+  "stagingTasks": {
+    "added": [
+      "Autoclaven",
+      "Centrifuges",
+      "Mengtanks",
+      "Jackering"
+    ],
+    "version": 4
+  },
+  "local": {
+    "node": 385,
+    "d1": 2,
+    "chromium": [
+      390,
+      1440
+    ],
+    "screens": 82,
+    "forecastScenarios": 200,
+    "forecastPdfPages": {
+      "portrait": 4,
+      "landscape": 5
+    }
+  }
+}
