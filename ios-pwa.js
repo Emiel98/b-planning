@@ -26,15 +26,16 @@ export const IOS_CSS = String.raw`
 .pb-ios-install { margin-top:12px;padding:12px;border:1px solid #d6e5dc;border-radius:12px;background:#f0f6f1;color:#183b3e;font-size:13px;text-align:left; }
 .pb-ios-install summary { min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer; }
 .pb-ios-install ol { margin:6px 0 8px;padding-left:22px;line-height:1.55; }
+.pb-unread-label { font-size:12px;color:#16756b;font-weight:700; }
 .pb-ios-install p { margin:6px 0;font-size:13px; }
 @media print { .pb-ios-install { display:none!important; } }
 `;
 export function iosClient(){
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
- if(!ios)return;
+
  const login=document.getElementById('pinform');
- if(login){
+ if(ios&&login){
   document.documentElement.classList.add('pb-ios-login');document.body.classList.add('pb-ios-login');
   if(!installed&&!document.querySelector('.pb-ios-install')){
    const guide=document.createElement('details');guide.className='pb-ios-install';
@@ -42,7 +43,12 @@ export function iosClient(){
    login.after(guide);
   }
  }
- if(!installed)return;
+ // Refresh the badge from the authenticated account, never from local storage.
+ const applyBadge=async count=>{try{if(count>0&&typeof navigator.setAppBadge==='function')await navigator.setAppBadge(count);else if(typeof navigator.clearAppBadge==='function')await navigator.clearAppBadge();}catch{}};
+ const refreshBadge=async()=>{if(!installed||!('setAppBadge' in navigator))return;try{const r=await fetch('/api/notifications/unread',{credentials:'same-origin',cache:'no-store'});if(r.status===401||r.status===403||r.redirected){await applyBadge(0);return;}if(!r.ok)return;const data=await r.json();if(Number.isSafeInteger(data.count)&&data.count>=0)await applyBadge(data.count);}catch{}};
+ document.addEventListener('click',async event=>{const b=event.target.closest?.('[data-pb-mark-read]');if(!b||b.disabled)return;b.disabled=true;const original=b.textContent;try{const r=await fetch('/api/notifications/read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({through:Number(b.dataset.pbMarkRead)})});if(!r.ok)throw Error('Niet opgeslagen');const d=await r.json();await applyBadge(d.count);b.textContent='Gelezen';b.closest('.push-history')?.querySelectorAll('[data-pb-unread]').forEach(n=>{n.removeAttribute('data-pb-unread');const label=n.querySelector('.pb-unread-label');if(label)label.remove();});}catch{b.textContent=original+' (opnieuw proberen)';b.disabled=false;}});
+ if(!ios||!installed)return;
+ refreshBadge();window.addEventListener('pageshow',refreshBadge);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBadge();});
  document.documentElement.classList.add('pb-ios-standalone');
  if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(typeof reg.update==='function')return reg.update();}).catch(()=>{});
