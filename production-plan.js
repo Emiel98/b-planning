@@ -47,7 +47,8 @@ export function normalizePlant(input){
   check(/^[A-Za-z0-9-]{1,48}$/.test(r.id)&&typeof r.id==='string'&&!ids.has(r.id),'Ongeldige productcode.');
   ids.add(r.id);names.add(name.toLowerCase());
   check(['tank','direct','both'].includes(r.route),'Kies een route.');
-  const p={name,id:r.id,route:r.route};
+  check(['kg','m3'].includes(r.tankUnit??'kg'),'Kies kg of m³ voor het eindproduct.');
+  const p={name,id:r.id,route:r.route,tankUnit:r.route==='direct'?'kg':r.tankUnit??'kg'};
   for(const key of ['large','small','rate','feedRate','batchTime','batchWork','centrifugeWork','prep','wash','tankIn','tankOut','tankTime','tankWork','directIn','directWork']){
    const inactive=key.startsWith('tank')&&p.route==='direct'||key.startsWith('direct')&&p.route==='tank';
    p[key]=inactive?0:amount(r[key],name+' · '+key,['prep','wash','large','small'].includes(key),['batchTime','batchWork','centrifugeWork','prep','wash','tankTime','tankWork','directWork'].includes(key)?1000:10000000);
@@ -68,8 +69,9 @@ export function calculateDay(catalog,lines,duration){
   const p=products.find(p=>p.id===item?.id);
   check(p&&!seen.has(p.id),'Gebruik één regel per product en tel orders van hetzelfde product op.');
   seen.add(p.id);
-  const [tank,direct,ready,feed]=['tank','direct','ready','feed'].map(k=>amount(item[k]??0,'Hoeveelheid in kg',true));
+  const [tank,direct,ready,feed]=['tank','direct','ready','feed'].map(k=>amount(item[k]??0,'Hoeveelheid',true));
   check((tank||direct)&&!(tank&&p.route==='direct')&&!(direct&&p.route==='tank'),'Controleer de ordergrootte en productroute.');
+  check(!tank||(item.tankUnit??'kg')===p.tankUnit,'Eenheid gewijzigd. Vul de tankorder opnieuw in.');
   const tanks=tank?Math.ceil(Number((tank/p.tankOut).toPrecision(14))):0;
   const net=tanks*p.tankIn+direct*p.directIn/1000;
   const output=Math.max(0,net-ready),centrifuge=output/p.rate;
@@ -101,7 +103,7 @@ export function calculateDay(catalog,lines,duration){
   hours.forEach((v,i)=>{check(v<=100000,'Onrealistische uren. Controleer kg en opbrengst.');labor[i]+=v;});
   load[0]+=a*p.batchTime;load[1]+=b*p.batchTime;load[2]+=centrifuge;load[3]+=tanks*p.tankTime;
   const possible=p.tankIn?Math.floor((ready+Math.max(0,capacity[2]*duration-(load[2]-centrifuge))*p.rate-direct*p.directIn/1000)/p.tankIn):0;
-  orders.push({id:p.id,name:p.name,tank,direct,ready,feed,tanks,extraFinal:round(tanks*p.tankOut-tank),net:round(net),output:round(output),input:round(input),centrifuge:round(centrifuge),a,b,extraFeed:round(Math.max(0,feed-input)+surplus),extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
+  orders.push({id:p.id,name:p.name,tankUnit:p.tankUnit,tank,direct,ready,feed,tanks,extraFinal:Math.round((tanks*p.tankOut-tank)*1000)/1000,net:round(net),output:round(output),input:round(input),centrifuge:round(centrifuge),a,b,extraFeed:round(Math.max(0,feed-input)+surplus),extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
  }
  const machineHours=load.map((h,i)=>{
   const available=capacity[i]*duration;

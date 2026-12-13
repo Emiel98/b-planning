@@ -128,3 +128,13 @@ test('Type aanpassen verplaatst capaciteit en een eigen type telt niet als stand
  assert.equal(normalizePlant(c).equipment[4].label,'Jackering');
  for(const label of ['','  ','Centrifuge','a'.repeat(61)]){c.equipment[4].label=label;assert.throws(()=>normalizePlant(c));}
 });
+test('Vloeibaar eindproduct in m³, poeder en tussenvoorraad in kg, geen stilzwijgende omzetting',()=>{
+ const c=fixture(),v={id:'a',tank:2.5,tankUnit:'m3'};
+ Object.assign(c.products[0],{tankUnit:'m3',tankOut:2.5,tankIn:4550,rate:455});
+ const o=calc(v,c).orders[0];
+ assert.deepEqual([o.tankUnit,o.tanks,o.net,o.centrifuge],['m3',1,4550,10]);
+ assert.equal(calc({...v,tank:4.5,ready:4550},c).orders[0].output,4550);
+ assert.equal(calc({...v,tank:4.5},c).orders[0].extraFinal,.5);
+ assert.throws(()=>calc(line,c));assert.throws(()=>calc(v));
+ assert.equal(calc().orders[0].tankUnit,'kg');
+});
