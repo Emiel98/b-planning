@@ -64,6 +64,21 @@ with sync_playwright() as pw:
         expect(d).to_contain_text('AC XL '+str(width))
         assert d.locator('[data-machine]').count()==10
         assert d.locator('[data-machine]:checked').count()==9
+        click('bags')
+        if width==390:
+            d.locator('[name=name]').fill('BB-test')
+            for k,v in dict(kg=650,bags=7,hours=2.5,count=4,perTank=7,volume=2.5,target=6).items():
+                d.locator('[name='+k+']').fill(str(v))
+            d.locator('[name=period]').select_option('order')
+            click('save-bag')
+            expect(d.locator('[role=status]')).to_contain_text('BB-profiel opgeslagen')
+        else:
+            d.locator('[data-bag-id]').select_option(label='BB-test')
+        expect(d.locator('[data-bag-result]')).to_contain_text('455 kg per centrifuge')
+        expect(d.locator('[data-bag-result]')).to_contain_text('21 BB')
+        click('take')
+        expect(d.locator('[name=tankIn]')).to_have_value('4550')
+        expect(d.locator('[name=rate]')).to_have_value('455')
         if width==390:
             click('catalog')
             expect(d).to_contain_text('Droog poeder')

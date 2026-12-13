@@ -33,6 +33,7 @@ export async function pbPlantDialog(date,manage=false){
    state.productionDays=next;committed.productionDays=structuredClone(next);
    if(view==='intelligente-planning')renderPersonnelPlanning();
    if(['apply','reset'].includes(body.action)){d.close();showToast('Productieplanning opgeslagen. Genereer de prognose opnieuw.');return;}
+   if(body.action==='bags'){draw('bags',data.catalog.bags.find(x=>x.id===body.id));message('BB-profiel opgeslagen.');return;}
    draw('day');message('Instellingen opgeslagen. Bestaande dagberekeningen blijven staan tot je ze opnieuw toepast.');
   }catch(e){message(e.message);}finally{pending=false;}
  };
@@ -45,14 +46,25 @@ export async function pbPlantDialog(date,manage=false){
  const readLines=()=>all('[data-line]').map(el=>{const obj={id:el.querySelector('select').value};for(const input of el.querySelectorAll('input'))obj[input.name]=input.value===''?0:input.valueAsNumber;return obj;});
  function draw(tab,profile={}){
   const c=data.catalog,products=c.products;
-  const header=manage?'<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="factory-title">Machines beheren</h2>'+button('close','Sluiten')+'</div><p>Beheerdersinstellingen · staging</p>':'<header style="display:flex;gap:8px;align-items:center;justify-content:space-between"><h2 id="factory-title">Productieplanning</h2>'+button('close','Sluiten')+'</header><p>Testomgeving · '+esc(pDate(date))+' · kg</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+button('day','Orders',tab==='day')+(data.canEdit?button('catalog','Producten',tab==='catalog')+button('machines','Machines',tab==='machines'):'')+'</div>';
+  const header=manage?'<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="factory-title">Machines beheren</h2>'+button('close','Sluiten')+'</div><p>Beheerdersinstellingen · staging</p>':'<header style="display:flex;gap:8px;align-items:center;justify-content:space-between"><h2 id="factory-title">Productieplanning</h2>'+button('close','Sluiten')+'</header><p>Testomgeving · '+esc(pDate(date))+' · kg en m³</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'+button('day','Orders',tab==='day')+(data.canEdit?button('catalog','Producten',tab==='catalog')+button('bags','BB’s & KPI',tab==='bags')+button('machines','Machines',tab==='machines'):'')+'</div>';
   let content='';
   if(manage){
    content='<p>Pas een naam aan of voeg een machine toe. Vink een machine uit bij tijdelijke uitval. Wijzigingen gelden na opslaan voor nieuwe berekeningen.</p><div data-list></div>'+
     button('new','Machine toevoegen')+button('save','Wijzigingen opslaan',true);
   }else if(tab==='machines'){
    content='<p>Vink alleen beschikbare machines aan. De instellingen gelden voor nieuwe berekeningen.</p><div style="'+grid+'">'+c.equipment.map((m,i)=>'<label style="display:flex;gap:8px;align-items:center;padding:9px;border:1px solid #c5dad6;border-radius:9px"><input type="checkbox" style="width:20px;flex:none" data-machine '+(c.machines[i]?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</div>'+button('save-machines','Machines opslaan',true);
+  }else if(tab==='bags'){
+   const fields=rows=>'<div style="'+grid+'">'+rows.map(([k,label])=>field(k,label,profile[k]||'')).join('')+'</div>';
+   content='<label>BB-profiel<select data-bag-id><option value="">Nieuw profiel</option>'+options(c.bags||[],profile.id)+'</select></label>'+
+    '<label>Productnaam of code<input name="name" maxlength="80" value="'+esc(profile.name||'')+'"></label>'+
+    '<h3>1 · Gemeten poederopbrengst</h3><p>Vul het totaal van alle centrifuges tijdens dezelfde meting in.</p>'+
+    fields([['bags','Aantal BB’s samen'],['kg','Kg poeder per BB'],['hours','Duur van de meting (uur)'],['count','Centrifuges bij de meting']])+
+    '<h3>2 · Per volle mengtank</h3>'+fields([['perTank','BB’s per tank'],['volume','M³ eindproduct per tank']])+
+    '<h3>3 · KPI eindproduct (optioneel)</h3>'+fields([['target','Doel in m³']])+
+    '<label>Doel per<select name="period"><option value="">Kies periode</option>'+['dienst','dag','week','maand','order'].map(v=>'<option '+(profile.period===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+    '<p>'+button('estimate','Berekenen')+button('save-bag','BB-profiel opslaan',true)+'</p><div data-bag-result></div>';
   }else if(tab==='catalog'){
+
    const fields=(title,rows)=>'<h3>'+title+'</h3><div style="'+grid+'">'+rows.map(([k,label])=>field(k,label,profile[k]??(['prep','wash'].includes(k)?0:''))).join('')+'</div>';
    content='<label>Product bewerken<select data-select><option value="">Nieuw product</option>'+options(products,profile.id)+'</select></label><div style="'+grid+'"><label>Productnaam of code<input name="name" maxlength="80" value="'+esc(profile.name||'')+'"></label><label>Route<select name="route">'+Object.entries(routes).map(([k,l])=>'<option value="'+k+'" '+(profile.route===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
    fields('1 · Autoclaven',[['large','Kg vloeibaar product per grote batch'],['small','Kg vloeibaar product per kleine batch'],['batchTime','Machine-uren per batch'],['batchWork','Personeelsuren per batch']])+
@@ -99,8 +111,37 @@ export async function pbPlantDialog(date,manage=false){
    });
    return;
   }
-  for(const name of ['day','catalog','machines'])bind(name,()=>{if(tab==='day'&&data.canPlan&&products.length)lines=readLines();preview=null;draw(name);d.scrollTop=0;});
+  for(const name of ['day','catalog','machines','bags'])bind(name,()=>{if(tab==='day'&&data.canPlan&&products.length)lines=readLines();preview=null;draw(name);d.scrollTop=0;});
   bind('save-machines',()=>send({action:'catalog',catalog:{...c,machines:all('[data-machine]').map(x=>x.checked)}}));
+  if(tab==='bags'){
+   const output=$('[data-bag-result]');
+   const raw=()=>Object.fromEntries([...all('input[type=number]').map(e=>[e.name,e.value===''?0:e.valueAsNumber]),['period',$('[name=period]').value]]);
+   const input=()=>({id:profile.id||crypto.randomUUID(),name:$('[name=name]').value.trim(),profile:raw()});
+   $('[data-bag-id]').onchange=e=>draw('bags',(c.bags||[]).find(x=>x.id===e.target.value));
+   let revision=0;
+   all('input,[name=period]').forEach(e=>e.oninput=()=>{revision++;output.replaceChildren();message('');});
+   const calculate=async()=>{
+    const rev=revision;
+    try{
+     const {result:r}=await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'estimate',version:data.version,profile:raw()})});
+     if(rev!==revision||!output.isConnected)return;
+     output.innerHTML='<section style="background:#edf6f3;padding:12px;border-radius:12px"><h3>Poeder per tank · '+fmt(r.tankIn)+' kg</h3><p>'+fmt(r.rate)+' kg per centrifuge per uur. '+r.active+' beschikbaar · samen '+fmt(r.groupRate)+' kg per uur.</p>'+
+      (r.active?'<p>Poeder voor één tank in '+fmt(r.hoursPerTank)+' uur.</p>':'<p>Geen centrifuge beschikbaar.</p>')+
+      (r.tanks?'<h3>Doel per '+r.profile.period+' · '+fmt(r.profile.target)+' m³</h3><p>'+fmt(r.tanks)+' volle tankvullingen leveren '+fmt(r.volume)+' m³. Nodig · '+fmt(r.requiredBB)+' BB’s met samen '+fmt(r.requiredKg)+' kg poeder.'+(r.active?' Geschatte draaitijd samen met '+r.active+' centrifuges · '+fmt(r.hours)+' uur.':'')+'</p>':'')+
+      '<p>Raming zonder voorraad of stilstand. Alleen de centrifuges zijn meegerekend. Controleer aanvoer en mengcapaciteit afzonderlijk.</p>'+
+      button('take','Overnemen in productformulier')+'<p>Neemt kg poeder per uur en per tank over. Controleer de overige gegevens en sla het product apart op. Een KPI maakt geen dagorder aan.</p></section>';
+     bind('take',()=>{
+      const name=$('[name=name]').value.trim();
+      const p=products.find(x=>x.name.toLowerCase()===name.toLowerCase());
+      if(p?.route==='direct'){message('Kies een product met mengtankroute.');return;}
+      draw('catalog',{...p,name,rate:r.rate,tankIn:r.tankIn});d.scrollTop=0;
+     });
+    }catch(e){if(output.isConnected)message(e.message);}
+   };
+   bind('estimate',calculate);
+   bind('save-bag',()=>send({action:'bags',...input()}));
+   if(profile.id)calculate();
+  }
   if(tab==='catalog'){
    const route=$('[name=route]');
    route.onchange=()=>{$('[data-tank]').hidden=route.value==='direct';$('[data-direct]').hidden=route.value==='tank';};route.onchange();

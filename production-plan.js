@@ -7,6 +7,21 @@ function amount(n,label,zero=false,max=10000000){
  check(typeof n==='number'&&Number.isFinite(n)&&n<=(max)&&n>=(zero?0:0.001),label+' controleren.');
  return n;
 }
+export function bagEstimate(raw,active){
+ const p={};
+ for(const k of ['kg','bags','hours','count','perTank','volume']){
+  p[k]=amount(raw?.[k],'Controleer de BB-gegevens',false,100000);
+ }
+ check(Number.isInteger(p.count)&&p.count<=100,'Vul het aantal centrifuges tijdens de meting in.');
+ check(Number.isInteger(p.bags)&&Number.isInteger(p.perTank),'Gebruik hele aantallen BB’s.');
+ p.target=amount(raw.target??0,'KPI-doel',true);
+ p.period=raw.period||'';
+ check(['','dienst','dag','week','maand','order'].includes(p.period)&&(!p.target||p.period),'Kies de periode voor het KPI-doel.');
+ const rate=p.kg*p.bags/(p.hours*p.count),tankIn=p.kg*p.perTank;
+ const tanks=Math.ceil(Number((p.target/p.volume).toPrecision(14)));
+ check(rate>=0.001&&rate<=1e7&&tankIn<=1e7&&Number.isSafeInteger(tanks*tankIn),'Controleer de meetwaarden.');
+ return {profile:p,rate,tankIn,active,groupRate:active*rate,hoursPerTank:active?tankIn/(rate*active):null,tanks,requiredBB:tanks*p.perTank,requiredKg:tanks*tankIn,volume:tanks*p.volume,hours:active?tanks*tankIn/(rate*active):null};
+}
 export function normalizePlant(input){
  check(Array.isArray(input?.machines)&&input.machines.length<=100&&input.machines.every(x=>typeof x==='boolean'),'Controleer de machinestatus.');
  check(Array.isArray(input.products)&&input.products.length<=500,'Maximaal 500 productprofielen.');
@@ -123,20 +138,33 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
  if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
  const body=await parseBody(request);
  const action=body?.action;
- if(!['machines','catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
- const config=action==='catalog'||action==='machines';
+ if(!['bags','estimate','machines','catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
+ const config=['bags','estimate','catalog'].includes(action)||action==='machines';
  if(action==='machines'&&!owner)return respond({error:'Alleen de beheerder kan machines beheren.'},403);
  if(config?!canEdit:!canPlan)return respond({error:'Geen wijzigingsrecht.'},403);
  if(String(body.version)!==data.version)return respond({error:'Gegevens gewijzigd. Sluit en open de productieplanning opnieuw.'},409);
  if(!config&&(closed||k===3))return respond({error:'Deze dienst is gesloten of vrij.'},409);
- if(action==='catalog'){
+ if(action==='estimate'||action==='bags'){
+  const c=data.catalog;
+  const active=c.equipment.filter((x,i)=>x.type===2&&c.machines[i]).length;
+  let result;
+  try{result=bagEstimate(body.profile,active);}catch(e){return respond({error:e.message},400);}
+  if(action==='estimate')return respond({result});
+  const name=typeof body.name==='string'?body.name.trim():'',id=body.id;
+  const list=c.bags||[];
+  if(!name||name.length>80||typeof id!=='string'||!/^[a-zA-Z0-9-]{1,48}$/.test(id)||list.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return respond({error:'Geef het BB-profiel een unieke productnaam.'},400);
+  const bags=[...list.filter(x=>x.id!==id),{id,name,...result.profile}];
+  if(bags.length>500)return respond({error:'Maximaal 500 BB-profielen.'},400);
+  data.catalog={...c,bags};
+ }else if(action==='catalog'){
+
   try{
    const next=normalizePlant(body.catalog);
    if(JSON.stringify(next.equipment)!==JSON.stringify(data.catalog.equipment))return respond({error:'Gebruik machinebeheer.'},403);
-   data.catalog=next;
+   data.catalog={...next,bags:data.catalog.bags||[]};
   }catch(e){return respond({error:e.message},400);}
  }else if(action==='machines'){
-  try{data.catalog=normalizePlant({...data.catalog,equipment:body.equipment,machines:body.machines});}
+  try{data.catalog={...normalizePlant({...data.catalog,equipment:body.equipment,machines:body.machines}),bags:data.catalog.bags||[]};}
   catch(e){return respond({error:e.message},400);}
  }else if(action==='reset')delete data.days[date];
  else{
