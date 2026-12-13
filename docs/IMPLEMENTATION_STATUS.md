@@ -2,6 +2,16 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Productieplanning in kg op 13 december 2026 · uitsluitend staging
+
+[PR #76](https://github.com/emiellotharverhagen-cpu/b-planning/pull/76) · [Testresultaten](evidence/2026-12-13-productieplanning-staging.json)
+
+- Staging heeft commit 84d8ef1 via afa3937 ontvangen. Cloudflare-versie 1459780f-0cd5-4fd1-b4ae-210e68f3fcd2 is actief. Main blijft c22f39f. Houd deze functie buiten productie totdat Emiel toestemming geeft.
+- Productprofielen, beschikbare machines, twee routes, dagorders en optionele beginvoorraad bepalen batchaantallen, tankvullingen, capaciteit en personeelsuren. Toepassen vervangt alleen de vier procesnormen op de geselecteerde dag. Herstel naar standaard verwijdert de dagberekening. Genereer daarna de prognose opnieuw.
+- Lokaal zijn 385 Node-tests en 2 D1-tests geslaagd. Chromium heeft aanmaken, toepassen, herladen en herstellen met fictieve waarden op 390 en 1440 px gecontroleerd. Ook 82 schermcontroles, 200 prognosescenario’s en beide PDF-oriëntaties zijn geslaagd.
+- Op staging zijn de bindings, database-integriteit, loginpagina, status en anonieme API-weigering gecontroleerd. Vier werkzaamheden toegevoegd aan D1 zonder kwalificaties toe te kennen.
+- Praktijkcontrole open. Controleer welke kleine autoclaaf uit staat (voorlopig 2), stel kwalificaties in en vergelijk een bekende order met de werkelijke opbrengst. Er zijn geen voorbeeldproducten op staging ingevuld. Voorraad wordt handmatig opgegeven. Capaciteit per machinetype bewijst geen uitvoerbare volgorde. Beoordeel waarschuwingen voor gebruik.
+
 ## Urenplanning en prognose zonder taakrooster op 13 december 2026
 
 [Tests, herstelpunt en versies](evidence/2026-12-13-urenplanning.json) · [Staging #74](https://github.com/emiellotharverhagen-cpu/b-planning/pull/74) · [Productie #75](https://github.com/emiellotharverhagen-cpu/b-planning/pull/75)

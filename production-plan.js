@@ -1,5 +1,5 @@
 // Staging only. Quantities in kg. Machine time and labour are separate.
-export const plantDefaults=()=>({machines:[true,true,false,true,true,true,true,true,true,true],products:[]});
+export const plantDefaults=()=>({equipment:['Autoclaaf groot','Autoclaaf klein 1','Autoclaaf klein 2','Centrifuge 1','Centrifuge 2','Centrifuge 3','Centrifuge 4','Mengtank A','Mengtank C','Mengtank E'].map((name,i)=>({name,type:i===0?0:i<3?1:i<7?2:3})),machines:[true,true,false,true,true,true,true,true,true,true],products:[]});
 const stages=['Autoclaven','Centrifuges','Mengtanks','Jackering'];
 const round=n=>Math.round(n*100)/100;
 function check(ok,message){if(!ok)throw new Error(message);}
@@ -8,9 +8,19 @@ function amount(n,label,zero=false,max=10000000){
  return n;
 }
 export function normalizePlant(input){
- check(Array.isArray(input?.machines)&&input.machines.length===10&&input.machines.every(x=>typeof x==='boolean'),'Controleer de machinestatus.');
+ check(Array.isArray(input?.machines)&&input.machines.length<=100&&input.machines.every(x=>typeof x==='boolean'),'Controleer de machinestatus.');
  check(Array.isArray(input.products)&&input.products.length<=500,'Maximaal 500 productprofielen.');
  const ids=new Set(),names=new Set();
+ const raw=input.equipment===undefined?plantDefaults().equipment:input.equipment;
+ check(Array.isArray(raw)&&raw.length===input.machines.length,'Controleer de machinelijst.');
+ const unique=new Set();
+ const equipment=raw.map(x=>{
+  const name=typeof x?.name==='string'?x.name.trim().replace(/\s+/g,' '):'';
+  const key=name.toLowerCase();
+  check(name&&name.length<=60&&!unique.has(key),'Geef iedere machine een unieke naam van maximaal 60 tekens.');
+  check([0,1,2,3].includes(x.type),'Kies een geldig machinetype.');
+  unique.add(key);return {name,type:x.type};
+ });
  const products=input.products.map(r=>{
   const name=typeof r?.name==='string'?r.name.trim():'';
   check(name&&name.length<=80&&!names.has(name.toLowerCase()),'Geef elk product een unieke naam.');
@@ -25,13 +35,13 @@ export function normalizePlant(input){
   check(p.large||p.small,'Vul de opbrengst van ten minste één type autoclaaf in.');
   return p;
  });
- return {machines:[...input.machines],products};
+ return {equipment,machines:[...input.machines],products};
 }
 export function calculateDay(catalog,lines,duration){
- const {machines:m,products}=normalizePlant(catalog);
+ const {equipment,machines:m,products}=normalizePlant(catalog);
  check(Number.isFinite(duration)&&duration>0&&duration<=24,'Controleer de dienstduur.');
  check(Array.isArray(lines)&&lines.length>0&&lines.length<=100,'Voeg één tot honderd producten toe.');
- const capacity=[Number(m[0]),m.slice(1,3).filter(Boolean).length,m.slice(3,7).filter(Boolean).length,m.slice(7).filter(Boolean).length];
+ const capacity=[0,0,0,0];equipment.forEach(({type},i)=>{if(m[i])capacity[type]++;});
  const seen=new Set(),labor=[0,0,0,0],load=[0,0,0,0],warnings=[],orders=[];
  let canApply=true;
  for(const item of lines){
@@ -47,7 +57,7 @@ export function calculateDay(catalog,lines,duration){
   const large=capacity[0]?p.large:0,small=capacity[1]?p.small:0;
   let best=null;
   // Enumerate only combinations that can fit in one shift. Report excess demand explicitly.
-  const availableLarge=large?Math.max(0,Math.floor((duration-load[0])/p.batchTime)):0;
+  const availableLarge=large?Math.max(0,Math.floor((duration*capacity[0]-load[0])/p.batchTime)):0;
   const availableSmall=small?Math.max(0,Math.floor((duration*capacity[1]-load[1])/p.batchTime)):0;
   const consider=(a,b)=>{
    const surplus=a*large+b*small-deficit;
@@ -95,7 +105,7 @@ export async function orderDemand(db){
 export function plantReader(permit){
  return ['planning.intelligent','werkzaamheden.bekijken','operators.minimum_bekijken','dienst.bekijken','operators.bekijken','kwalificaties.bekijken','vakantie.alle_bekijken'].every(permit);
 }
-export async function plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks}){
+export async function plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner=false}){
  if(env.PB_TEST_MODE!==true)return respond({error:'Niet beschikbaar.'},404);
  if(role!=='admin'||!plantReader(permit))return respond({error:'Geen toegang.'},403);
  const db=env.DB;
@@ -105,19 +115,29 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
  const key='session/'+date+'_'+k;
  const data=await readPlant(db),canEdit=permit('planning.procesuren')&&permit('planning.genereren');
  const canPlan=permit('planning.genereren')&&permit('dienst.bewerken');
+ data.catalog.equipment??=plantDefaults().equipment;
  const closed=!!(await db.prepare('SELECT 1 FROM pb_shift_locks WHERE key=?').bind(key).first());
- const info=()=>({version:data.version,catalog:data.catalog,day:data.days[date]||null,canEdit,canPlan:canPlan&&k<3&&!closed,closed,free:k===3});
+ const info=()=>({owner,version:data.version,catalog:data.catalog,day:data.days[date]||null,canEdit,canPlan:canPlan&&k<3&&!closed,closed,free:k===3});
  if(request.method==='GET')return respond(info());
  if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
  if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
  const body=await parseBody(request);
  const action=body?.action;
- if(!['catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
- if(action==='catalog'?!canEdit:!canPlan)return respond({error:'Geen wijzigingsrecht.'},403);
+ if(!['machines','catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
+ const config=action==='catalog'||action==='machines';
+ if(action==='machines'&&!owner)return respond({error:'Alleen de beheerder kan machines beheren.'},403);
+ if(config?!canEdit:!canPlan)return respond({error:'Geen wijzigingsrecht.'},403);
  if(String(body.version)!==data.version)return respond({error:'Gegevens gewijzigd. Sluit en open de productieplanning opnieuw.'},409);
- if(action!=='catalog'&&(closed||k===3))return respond({error:'Deze dienst is gesloten of vrij.'},409);
+ if(!config&&(closed||k===3))return respond({error:'Deze dienst is gesloten of vrij.'},409);
  if(action==='catalog'){
-  try{data.catalog=normalizePlant(body.catalog);}catch(e){return respond({error:e.message},400);}
+  try{
+   const next=normalizePlant(body.catalog);
+   if(JSON.stringify(next.equipment)!==JSON.stringify(data.catalog.equipment))return respond({error:'Gebruik machinebeheer.'},403);
+   data.catalog=next;
+  }catch(e){return respond({error:e.message},400);}
+ }else if(action==='machines'){
+  try{data.catalog=normalizePlant({...data.catalog,equipment:body.equipment,machines:body.machines});}
+  catch(e){return respond({error:e.message},400);}
  }else if(action==='reset')delete data.days[date];
  else{
   const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();
@@ -131,7 +151,7 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
  }
  const value=JSON.stringify({catalog:data.catalog,days:data.days});
  if(new TextEncoder().encode(value).length>850000)return respond({error:'Opslaglimiet bereikt. Bestaande gegevens blijven bewaard.'},413);
- const write=await db.prepare("INSERT INTO planner_data(key,value,version) SELECT ?,?,1 WHERE (?=0 OR EXISTS(SELECT 1 FROM planner_data WHERE key=?)) AND (?=1 OR NOT EXISTS(SELECT 1 FROM pb_shift_locks WHERE key=?)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1 WHERE planner_data.version=?").bind(storageKey,value,Number(data.version),storageKey,action==='catalog'?1:0,key,Number(data.version)).run();
+ const write=await db.prepare("INSERT INTO planner_data(key,value,version) SELECT ?,?,1 WHERE (?=0 OR EXISTS(SELECT 1 FROM planner_data WHERE key=?)) AND (?=1 OR NOT EXISTS(SELECT 1 FROM pb_shift_locks WHERE key=?)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1 WHERE planner_data.version=?").bind(storageKey,value,Number(data.version),storageKey,config?1:0,key,Number(data.version)).run();
  if(write.meta.changes!==1)return respond({error:'De dienst of versie is gewijzigd. Open de pagina opnieuw.'},409);
  data.version=String(Number(data.version)+1);
  return respond(info());
