@@ -1,6 +1,14 @@
 # Ploeg B Planning — permanente uitvoeringsregistratie
 
-Bijgewerkt op 12 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
+
+## Automatische back-up en browsermeldingen op 13 december 2026
+
+- [Automatische productieback-up](evidence/2026-12-13-automatic-backup.json) van 03.00.29 uur Nederlandse tijd in formaat 3. De 57 applicatietabellen uit het manifest zijn vergeleken met de actuele tabelnamen in D1. Geen ontbrekende of extra tabellen. Twee documenten. De productiemonitor heeft bij ditzelfde nieuwste externe herstelpunt de SHA-256-controle van de database, documentmetadata en alle bestanden bevestigd om 12.51.04 uur. Geen herstel op productie.
+- De gebruiker wil geen eigen Firebase-project of extra abonnement. Gebruik de bestaande browsermeldingen via Web Push. In productie waren beide VAPID-instellingen aanwezig, met nul geregistreerde browserabonnementen en nul native tokens op 13 december om 12.48 uur. Er is geen bericht aan medewerkers verstuurd.
+- Branch fix/browser-push-without-firebase. Een browsertest kon ook een tweede abonnement op hetzelfde apparaat bereiken. De nieuwe query beperkt de test tot de gekozen registratie en laat reguliere meldingen ongemoeid. De losse Android-koppeling verschijnt alleen als die beschikbaar is of er nog een bestaande koppeling kan worden verwijderd. De app toont Android-hulp en herkent verlopen registraties en gewijzigde sleutels.
+- Drie falende tests gereproduceerd en hersteld. 365 Node-tests, twee migratieproeven, 82 schermcontroles en synchronisatie geslaagd. Via scripts/qa/web-push-browser.py is de hele bediening gecontroleerd in Chromium op 390 en 1440 pixels. Hierbij gebruikten we een fictief account, de lokale Worker en een gesimuleerde pushdienst. Een geaccepteerd bericht leverde geen vals ontvangstbewijs op.
+- Volgende stap is publicatie via staging na CI. De test op het fysieke apparaat blijft open. Gebruik Mijn meldingen met een gekoppeld persoonlijk account en controleer de feitelijke ontvangst bij een geopende en gesloten app. De oudere actie om een eigen Firebase-project te koppelen vervalt.
 
 ## Rapporten gepubliceerd op 12 december 2026
 

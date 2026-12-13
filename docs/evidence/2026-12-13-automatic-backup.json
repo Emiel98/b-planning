@@ -1,0 +1,32 @@
+{
+  "d1": {
+    "id": "06fd5e72-f60e-4838-9592-1ffc2291a5e3",
+    "ts": 1797127229104,
+    "external": 1,
+    "utc": "2026-12-13 02:00:29",
+    "format": 3,
+    "digest": "2842d74a1e61d42e8bff8fa13b8f7c2bde096e7ac12bf16d02635095639b7902",
+    "complete": 1,
+    "liveTables": 57,
+    "archivedTables": 57,
+    "missing": 0,
+    "extra": 0,
+    "files": 2,
+    "latestExternal": "06fd5e72-f60e-4838-9592-1ffc2291a5e3"
+  },
+  "productionMonitor": [
+    {
+      "component": "backups",
+      "status": "ok",
+      "detail": "Laatste automatische back-up: 2026-12-13T02:00:29.104Z; extern bevestigd: ja.",
+      "utc": "2026-12-13 11:51:02"
+    },
+    {
+      "component": "r2",
+      "status": "ok",
+      "detail": "R2 teruggelezen; SHA-256 van database, documentmetadata en alle bestanden bevestigd.",
+      "utc": "2026-12-13 11:51:04"
+    }
+  ],
+  "restoredProduction": false
+}
