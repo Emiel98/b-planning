@@ -2,6 +2,14 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Testmelding op productie bevestigd op 13 december 2026
+
+[Ontvangstbewijs zonder apparaat- of accountgegevens](evidence/2026-12-13-web-push-receipt.json) · [PR #71](https://github.com/emiellotharverhagen-cpu/b-planning/pull/71) · main 5a4f842
+
+- De gebruiker bevestigde dat de testmelding werkte. D1 registreerde om 13.09.23 uur Nederlandse tijd één test voor een apparaat met een browserabonnement. Om 13.09.24 uur waren acceptatie, ontvangst en de aanroep voor weergave bevestigd. Er was één Web Push-abonnement en geen native token. De gebruiker bevestigde de werking onafhankelijk van de technische registratie.
+- Hiermee is één echte Web Push-test geslaagd. De eerdere tussenstand met nul abonnementen is achterhaald. De gebruiker heeft niet aangegeven of de APK of browser geopend was. De afzonderlijke tests met een gesloten app en met een automatische dienstmelding blijven open. Controleer bij de volgende echte dienstgebeurtenis de aflevering zonder een extra testbericht te versturen.
+- Alleen de registratie is bijgewerkt. Geen wijziging van de productieversie of instellingen.
+
 ## Web Push gepubliceerd op 13 december 2026
 
 [Releasebewijs](evidence/2026-12-13-browser-push.json) · [Mijn meldingen](https://ploeg-b-planning.planningb.workers.dev/notifications)
