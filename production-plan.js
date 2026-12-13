@@ -22,6 +22,16 @@ export function bagEstimate(raw,active){
  check(rate>=0.001&&rate<=1e7&&tankIn<=1e7&&Number.isSafeInteger(tanks*tankIn),'Controleer de meetwaarden.');
  return {profile:p,rate,tankIn,active,groupRate:active*rate,hoursPerTank:active?tankIn/(rate*active):null,tanks,requiredBB:tanks*p.perTank,requiredKg:tanks*tankIn,volume:tanks*p.volume,hours:active?tanks*tankIn/(rate*active):null};
 }
+function feedEstimate(r){
+ const x=r.measure;
+ const largeUsed=amount(x?.largeUsed,'Grote batches',true,10000);
+ const smallUsed=amount(x?.smallUsed,'Kleine batches',true,10000);
+ const measuredHours=amount(x?.measuredHours,'Meetduur',false,100000);
+ const measuredCount=amount(x?.measuredCount,'Aantal centrifuges',false,100);
+ check(Number.isInteger(measuredCount),'Vul een heel aantal centrifuges in.');
+ check((largeUsed||smallUsed)&&(!largeUsed||r.large>0)&&(!smallUsed||r.small>0),'Controleer de verwerkte batches en opbrengst per formaat.');
+ return {largeUsed,smallUsed,measuredHours,measuredCount};
+}
 export function normalizePlant(input){
  check(Array.isArray(input?.machines)&&input.machines.length<=100&&input.machines.every(x=>typeof x==='boolean'),'Controleer de machinestatus.');
  check(Array.isArray(input.products)&&input.products.length<=500,'Maximaal 500 productprofielen.');
@@ -49,8 +59,16 @@ export function normalizePlant(input){
   check(['tank','direct','both'].includes(r.route),'Kies een route.');
   check(['kg','m3'].includes(r.tankUnit??'kg'),'Kies kg of m³ voor het eindproduct.');
   const p={name,id:r.id,route:r.route,tankUnit:r.route==='direct'?'kg':r.tankUnit??'kg'};
+  p.feedUnit=r.feedUnit??'kg';
+  check(['kg','m3','L'].includes(p.feedUnit),'Kies kg, liter of m³ voor het vloeibare product.');
+  if(r.measure!=null)p.measure=feedEstimate(r);
   for(const key of ['large','small','rate','feedRate','batchTime','batchWork','centrifugeWork','prep','wash','tankIn','tankOut','tankTime','tankWork','directIn','directWork']){
    const inactive=key.startsWith('tank')&&p.route==='direct'||key.startsWith('direct')&&p.route==='tank';
+   if(key==='feedRate'&&p.measure){
+    const m=p.measure;
+    p.feedRate=amount((m.largeUsed*p.large+m.smallUsed*p.small)/(m.measuredHours*m.measuredCount),'Berekende invoer');
+    continue;
+   }
    p[key]=inactive?0:amount(r[key],name+' · '+key,['prep','wash','large','small'].includes(key),['batchTime','batchWork','centrifugeWork','prep','wash','tankTime','tankWork','directWork'].includes(key)?1000:10000000);
   }
   check(p.large||p.small,'Vul de opbrengst van ten minste één type autoclaaf in.');
@@ -71,6 +89,7 @@ export function calculateDay(catalog,lines,duration){
   seen.add(p.id);
   const [tank,direct,ready,feed]=['tank','direct','ready','feed'].map(k=>amount(item[k]??0,'Hoeveelheid',true));
   check((tank||direct)&&!(tank&&p.route==='direct')&&!(direct&&p.route==='tank'),'Controleer de ordergrootte en productroute.');
+  check(!feed||(item.feedUnit??'kg')===p.feedUnit,'Controleer de eenheid van de vloeibare voorraad.');
   check(!tank||(item.tankUnit??'kg')===p.tankUnit,'Eenheid gewijzigd. Vul de tankorder opnieuw in.');
   const tanks=tank?Math.ceil(Number((tank/p.tankOut).toPrecision(14))):0;
   const net=tanks*p.tankIn+direct*p.directIn/1000;
@@ -89,8 +108,8 @@ export function calculateDay(catalog,lines,duration){
   };
   if(!deficit)consider(0,0);
   else if(large||small){
-   const count=large?Math.ceil(deficit/large):0;
-   for(let a=0;a<=Math.min(count,availableLarge,500);a++)consider(a,small?Math.ceil(Math.max(0,deficit-a*large)/small):0);
+   const count=large?Math.ceil(Number((deficit/large).toPrecision(14))):0;
+   for(let a=0;a<=Math.min(count,availableLarge,500);a++)consider(a,small?Math.ceil(Number((Math.max(0,deficit-a*large)/small).toPrecision(14))):0);
    if(large)consider(count,0);
    if(large&&small)consider(Math.ceil(Math.max(0,deficit-availableSmall*small)/large),availableSmall);
   }
@@ -103,7 +122,7 @@ export function calculateDay(catalog,lines,duration){
   hours.forEach((v,i)=>{check(v<=100000,'Onrealistische uren. Controleer kg en opbrengst.');labor[i]+=v;});
   load[0]+=a*p.batchTime;load[1]+=b*p.batchTime;load[2]+=centrifuge;load[3]+=tanks*p.tankTime;
   const possible=p.tankIn?Math.floor((ready+Math.max(0,capacity[2]*duration-(load[2]-centrifuge))*p.rate-direct*p.directIn/1000)/p.tankIn):0;
-  orders.push({id:p.id,name:p.name,tankUnit:p.tankUnit,tank,direct,ready,feed,tanks,extraFinal:Math.round((tanks*p.tankOut-tank)*1000)/1000,net:round(net),output:round(output),input:round(input),centrifuge:round(centrifuge),a,b,extraFeed:round(Math.max(0,feed-input)+surplus),extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
+  orders.push({id:p.id,name:p.name,feedUnit:p.feedUnit,tankUnit:p.tankUnit,tank,direct,ready,feed,tanks,extraFinal:Math.round((tanks*p.tankOut-tank)*1000)/1000,net:round(net),output:round(output),input:Math.round(input*1000)/1000,centrifuge:round(centrifuge),a,b,extraFeed:Math.round((Math.max(0,feed-input)+surplus)*1000)/1000,extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
  }
  const machineHours=load.map((h,i)=>{
   const available=capacity[i]*duration;

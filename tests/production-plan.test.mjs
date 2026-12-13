@@ -138,3 +138,17 @@ test('Vloeibaar eindproduct in m³, poeder en tussenvoorraad in kg, geen stilzwi
  assert.throws(()=>calc(line,c));assert.throws(()=>calc(v));
  assert.equal(calc().orders[0].tankUnit,'kg');
 });
+test('Autoclaafmeting gebruikt de verwerkte fracties en de meetgroep, ook bij minder actieve machines',()=>{
+ const c=fixture(),p=c.products[0];
+ Object.assign(p,{feedUnit:'m3',large:12,small:6,feedRate:999,measure:{largeUsed:1,smallUsed:.5,measuredHours:2.5,measuredCount:4}});
+ c.machines[3]=false;
+ assert.equal(normalizePlant(c).products[0].feedRate,1.5);
+ const o=calc(line,c).orders[0];
+ assert.deepEqual([o.input,o.feedUnit],[7.5,'m3']);
+ assert.throws(()=>calc({...line,feed:1},c));
+ assert.equal(calc({...line,feedUnit:'m3',feed:7.5},c).needs.Autoclaven,0);
+ p.large=15;assert.equal(normalizePlant(c).products[0].feedRate,1.8);
+ for(const x of [{largeUsed:-1},{largeUsed:0,smallUsed:0},{measuredCount:1.2},{measuredHours:0}]){
+  assert.throws(()=>normalizePlant({...c,products:[{...p,measure:{...p.measure,...x}}]}));
+ }
+});
