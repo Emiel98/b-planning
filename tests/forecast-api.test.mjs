@@ -102,3 +102,25 @@ test('Vacation API partial absence remains review-only in a stored forecast, exp
  await a.DB.prepare('UPDATE planner_data SET value=? WHERE key=?').bind(JSON.stringify(original),'session/'+day+'_0').run();
  assert.ok((await load()).unavailable.includes('Test Supervisor'));
 }));
+
+test('90 dagen met 24 medewerkers behouden alle uren, redenen en afdrukgegevens in D1',withApp(async a=>{
+ const cookie=a.cookies.owner;
+ const people=Array.from({length:24},(_,i)=>({id:'s'+i,name:'Testmedewerker '+i,role:'A',active:true}));
+ const tasks=['A','B','C','D','E','F'];
+ const data={people,tasks:[...tasks,'Pauze','Schoonmaak'],qualifications:people.flatMap(p=>tasks.map(task=>({name:p.name,task,level:'Zelfstandig'}))),minimum:tasks.map((task,i)=>({task,morning:i<2?1:0,afternoon:i<2?1:0,night:i<2?1:0,morningDesired:1,afternoonDesired:1,nightDesired:1})),taskDefaults:[{task:'A',hours:5},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]};
+ for(const [k,v] of Object.entries(data))await a.DB.prepare('INSERT OR REPLACE INTO planner_data(key,value,version) VALUES(?,?,1)').bind(k,JSON.stringify(v)).run();
+ const response=await a.request(endpoint,{cookie,method:'POST',json:{period:'range',start:'2027-01-01',horizon:90}});
+ assert.equal(response.status,200,await response.clone().text());
+ const {snapshot}=await(await a.request(endpoint,{cookie})).json();
+ const plans=snapshot.data.plans;
+ assert.equal(plans.length,90);assert.equal(new Set(plans.map(p=>p.date)).size,90);
+ assert.ok(JSON.stringify(snapshot.data).length>500000);
+ assert.ok((await a.DB.prepare('SELECT length(payload) AS size FROM pb_forecast_snapshot').first()).size<500000);
+ for(const p of plans.filter(x=>x.hourPlan)){
+  assert.equal(p.hourPlan.rows.length,24);
+  assert.equal(p.hourPlan.balance.available,192);
+  assert.ok(p.hourPlan.rows.every(x=>x.why.length&&!x.windows));
+ }
+ const print=await a.request(endpoint+'/print',{cookie,method:'POST',json:{generatedAt:snapshot.generatedAt}});
+ assert.equal(print.status,200);assert.deepEqual((await print.json()).plans,plans);
+}));
