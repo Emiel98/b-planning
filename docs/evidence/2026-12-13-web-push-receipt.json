@@ -1,0 +1,32 @@
+{
+  "environment": "production",
+  "commit": "5a4f842850cbd7e893cd92a62b182ab169dcf0db",
+  "pr": 71,
+  "channel": "Web Push",
+  "prior": {
+    "utc": "2026-12-13 12:06:39",
+    "web": 0,
+    "native": 0,
+    "receipts": 7,
+    "displayed": 7
+  },
+  "after": {
+    "utc": "2026-12-13 12:09:59",
+    "web": 1,
+    "native": 0,
+    "receipts": 8,
+    "displayed": 8
+  },
+  "delivery": {
+    "createdUTC": "2026-12-13 12:09:23",
+    "acceptedUTC": "2026-12-13 12:09:24",
+    "receivedUTC": "2026-12-13 12:09:24",
+    "shownUTC": "2026-12-13 12:09:24",
+    "status": "accepted"
+  },
+  "testsWithBrowserSubscription": 1,
+  "userConfirmed": true,
+  "clientSurface": "unknown",
+  "foregroundOrBackground": "unknown",
+  "automaticDeliveryTested": false
+}

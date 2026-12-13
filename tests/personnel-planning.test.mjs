@@ -144,7 +144,7 @@ test('planning cards and print header follow the Ploeg B design',()=>{assert.mat
 test('forecast PDF includes KPI cards and all chart pages, with active shift marked',()=>{
  const c=fixture();c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];c.scheduled=d=>0;
  const plans=c.pbForecastCalendarPlans('2026-12-01',14),out=c.pbPersonnelForecastPrintBody(plans,{active:true,date:'2026-12-01',shift:0});
- assert.equal((out.match(/class="pb-print-chart"/g)||[]).length,2);assert.equal((out.match(/class="pb-print-kpi /g)||[]).length,5);assert.match(out,/>Nu</);assert.match(out,/stroke-dasharray="5 3"/);assert.match(out,/2026-12-14/);assert.equal((out.match(/<tr>/g)||[]).length,15);
+ assert.equal((out.match(/class="pb-print-chart"/g)||[]).length,2);assert.equal((out.match(/class="pb-print-kpi /g)||[]).length,6);assert.match(out,/Bezetting controleren/);assert.match(out,/>Nu</);assert.match(out,/stroke-dasharray="5 3"/);assert.match(out,/2026-12-14/);assert.equal((out.match(/<tr>/g)||[]).length,15);
 });
 
 test('actual and proposed planning use identical activity colors and preserve registered hours',()=>{
@@ -353,4 +353,88 @@ test('Partial capacity is counted exactly once on the shift card and never shown
  assert.ok(out.includes('4 u / 4 u'));
  assert.ok(out.includes('12 / 12 u'));
  assert.ok(!out.includes('Niet ingepland')&&!out.includes('Nog te verdelen'));
+});
+
+test('Overblijvende uren gaan ook naar een gekwalificeerd proces met alleen gewenste bezetting',()=>{
+ const c=fixture({people:[{name:'A',active:true,role:'X'}],tasks:['X','Y','Pauze','Schoonmaak'],
+  minimum:[{task:'X',morning:1},{task:'Y',morningDesired:1}],
+  taskDefaults:[{task:'X',hours:5},{task:'Y',hours:4},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const plan=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01')).rows[0];
+ const row=plan();
+ assert.equal(row.tasks.find(t=>t.task==='Y')?.hours,1.5);
+ assert.equal(row.tasks.find(t=>t.task==='X').hours,5);
+ assert.equal(row.unassigned,0);
+ c.state.qualifications.find(q=>q.task==='Y').level='In opleiding';
+ assert.ok(!plan().tasks.some(t=>t.task==='Y'));
+});
+
+test('Een onoplosbaar tekort blokkeert geen andere gewenste inzet',()=>{
+ const c=fixture({people:[{name:'B',active:true}],tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'Y',morning:1},{task:'X',morningDesired:1}]});
+ const p=c.pbPersonnelPlan('2026-12-01');
+ assert.equal(p.status,'Tekort');
+ assert.equal(p.assignments[0].task,'X');
+ assert.equal(p.assignments[0].reason,'Gewenste bezetting');
+});
+
+test('Twee zelfstandige medewerkers dekken één doorlopende post met gespreide pauze en schoonmaak',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,morningDesired:2,planMode:'full'}],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const day=c.pbForecastCalendarPlans('2026-12-01',1)[0],plan=day.hourPlan;
+ assert.equal(day.status,'Voldoende');
+ for(let i=0;i<800;i++)assert.ok(plan.rows.some(r=>r.windows.some(w=>w.start<=i&&i<w.end&&w.task==='X')),'gat op '+i);
+ assert.equal(plan.coverage[0].missingHours,0);
+ for(const row of plan.rows){
+  assert.equal(row.tasks.find(t=>t.task==='X').hours,6.5);
+  assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,1);
+  assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);
+  const rest=row.windows.find(w=>w.task==='Pauze');
+  assert.ok(rest.start>0&&rest.end<800);
+  assert.ok(row.windows.every((w,i)=>w.start===(i?row.windows[i-1].end:0)&&w.end>w.start));
+  assert.equal(row.windows.at(-1).end,800);
+ }
+});
+
+test('Een leerling is geen reserve voor pauze en schoonmaak in de prognose en afdruk',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,planMode:'full'}],
+  qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'B',task:'X',level:'In opleiding'}],
+  taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ c.esc=String;c.pDate=String;c.names=['Ochtend','Middag','Nacht','Vrij'];
+ const day=c.pbForecastCalendarPlans('2026-12-01',1)[0];
+ assert.equal(day.status,'Bezetting controleren');
+ assert.equal(day.hourPlan.coverage[0].missingHours,1.5);
+ assert.equal(day.hourPlan.coverage[0].projectedHours,1.5);
+ const pdf=c.pbPersonnelForecastPrintBody([day]);
+ assert.match(pdf,/<strong>1<\/strong><span>Bezetting controleren<\/span>/);
+ assert.match(pdf,/X.{0,30}1,5/);
+});
+
+test('Deeltijd met bestaande uren blijft zichtbaar en telt nooit als volledige kracht',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.esc=String;
+ const groups=[{name:'A',attendance:4,absenceType:'verlof',absenceHours:4,tasks:[{task:'Y',hours:3},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:.5}]}];
+ const before=JSON.stringify(groups),p=c.pbPersonnelPlan('2026-12-01',groups),plan=c.pbPersonnelHourPlans(p);
+ assert.equal(p.existing.find(x=>x.name==='A')?.tasks[0].hours,3);
+ assert.equal(p.registered.find(n=>n.task==='Y').hours,3);
+ assert.equal(p.people.length,1);
+ assert.equal(p.credited.length,0);
+ assert.ok(!plan.rows.some(x=>x.name==='A'));
+ const out=c.pbPersonnelHoursTable(p,plan);
+ assert.ok(out.includes('4 u / 4 u')&&out.includes('12 / 12 u'));
+ assert.equal(JSON.stringify(groups),before);
+});
+
+test('Een bevoegde reserve kan schoonmaak ruilen voor een volledig ongedekt procesblok',()=>{
+ const cfg={tasks:['X','Y','Pauze','Schoonmaak'],people:[{name:'B',active:true,role:'X'},{name:'A',active:true,role:'Y'}],
+  minimum:[{task:'X',morning:1,planMode:'flex',planHours:6.5},{task:'Y',morningDesired:1}],
+  taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]};
+ const c=fixture(cfg);
+ const day=()=>c.pbForecastCalendarPlans('2026-12-01',1)[0];
+ const gap=()=>day().hourPlan.coverage[0].missingHours;
+ assert.equal(gap(),0);
+ assert.equal(day().hourPlan.rows.find(r=>r.name==='A').tasks.find(t=>t.task==='Y').hours,5);
+ c.state.minimum[1].planMode='full';
+ assert.equal(gap(),1.5);
+ c.state.minimum[1].planMode='fixed';c.state.minimum[1].planHours=6.5;
+ assert.equal(gap(),1.5);
+ delete c.state.minimum[1].planMode;
+ c.state.qualifications=c.state.qualifications.filter(q=>q.name!=='A'||q.task!=='X');
+ assert.equal(gap(),1.5);
 });

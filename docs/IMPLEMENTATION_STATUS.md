@@ -2,13 +2,34 @@
 
 Bijgewerkt op 13 december 2026. **Opdracht niet afgerond.** Geen eindrapport of volledige productieverklaring.
 
+## Testmelding op productie bevestigd op 13 december 2026
+
+[Ontvangstbewijs zonder apparaat- of accountgegevens](evidence/2026-12-13-web-push-receipt.json) · [PR #71](https://github.com/emiellotharverhagen-cpu/b-planning/pull/71) · main 5a4f842
+
+- De gebruiker bevestigde dat de testmelding werkte. D1 registreerde om 13.09.23 uur Nederlandse tijd één test voor een apparaat met een browserabonnement. Om 13.09.24 uur waren acceptatie, ontvangst en de aanroep voor weergave bevestigd. Er was één Web Push-abonnement en geen native token. De gebruiker bevestigde de werking onafhankelijk van de technische registratie.
+- Hiermee is één echte Web Push-test geslaagd. De eerdere tussenstand met nul abonnementen is achterhaald. De gebruiker heeft niet aangegeven of de APK of browser geopend was. De afzonderlijke tests met een gesloten app en met een automatische dienstmelding blijven open. Controleer bij de volgende echte dienstgebeurtenis de aflevering zonder een extra testbericht te versturen.
+- Alleen de registratie is bijgewerkt. Geen wijziging van de productieversie of instellingen.
+
+## Web Push gepubliceerd op 13 december 2026
+
+[Releasebewijs](evidence/2026-12-13-browser-push.json) · [Mijn meldingen](https://ploeg-b-planning.planningb.workers.dev/notifications)
+
+- [PR #70](https://github.com/emiellotharverhagen-cpu/b-planning/pull/70) a7ffb82 → staging 5704a33. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49106719520) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49106811414) geslaagd. Cloudflare 9f627382 op 100%.
+- [PR #71](https://github.com/emiellotharverhagen-cpu/b-planning/pull/71) e32fc75 → main 5a4f842. [PR-controle](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49107156200) en [branchcontrole](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49107262140) geslaagd. Cloudflare 530fad34 op 100%.
+- Vóór de samenvoeging met main is herstelpunt cf1d371c-86ec-4864-a8c9-0f10737d21b2 aangemaakt en vanuit R2 geverifieerd. SHA-256, 57 tabellen en 2 bestanden gecontroleerd. De tijdelijke Worker is uitgeschakeld en alle koppelingen zijn verwijderd.
+- Beide omgevingen gaven 200 voor health, login en de serviceworker. Mijn meldingen verwees zonder sessie naar de aanmeldpagina. Zeven API-routes weigerden anonieme toegang met 401. De live aanmeldpagina’s zijn lokaal in Chromium bediend op 390 en 1440 pixels zonder inlogpoging.
+- De databases zijn gescheiden en gebruiken vier afzonderlijke R2-buckets. D1 quick_check ok en geen referentiefouten. Alleen wrangler.jsonc verschilde bij de eindcontrole. Geen open pull requests.
+- [Browserproef](../scripts/qa/web-push-browser.py) met fictief persoonlijk account en [apparaatproef](../scripts/qa/push-receipt.mjs) met de gedownloade serviceworker van beide omgevingen. Uitvoeren vanaf de repositoryroot met PB_CHROMIUM ingesteld voor Python Playwright, respectievelijk SW_FILE ingesteld op het opgeslagen sw.js-bestand voor Node 24. De apparaatproef controleert eerst dat deze code overeenkomt met de lokale Worker.
+- Eén fictief apparaat ontsleutelde de melding. De ontvangst- en weergaveregistraties gaven elk 200. Herhaling wijzigde de tijdstippen niet. De proef opende de juiste pagina in een bestaand en een nieuw venster. Na het intrekken van de eerste koppeling werd het ontvangstbewijs geweigerd met 404 en de oude sessie met 401. De tweede koppeling bleef actief.
+- Om 13.06 uur Nederlandse tijd waren er na de publicatie nul browserregistraties en nul native tokens op productie. De zeven oude ontvangstbewijzen geven geen uitsluitsel over het huidige toestel. Deze proeven simuleren de pushdienst en de telefoon. Fysieke ontvangst, biometrie, toestelsynchronisatie en feitelijke aflevering van e-mail blijven open. Toets bij de eerstvolgende echte dienstafsluiting ook de checklist- en taakmeldingen. De oudere opdracht om de automatische kopie van 13 december te controleren is afgehandeld.
+
 ## Automatische back-up en browsermeldingen op 13 december 2026
 
 - [Automatische productieback-up](evidence/2026-12-13-automatic-backup.json) van 03.00.29 uur Nederlandse tijd in formaat 3. De 57 applicatietabellen uit het manifest zijn vergeleken met de actuele tabelnamen in D1. Geen ontbrekende of extra tabellen. Twee documenten. De productiemonitor heeft bij ditzelfde nieuwste externe herstelpunt de SHA-256-controle van de database, documentmetadata en alle bestanden bevestigd om 12.51.04 uur. Geen herstel op productie.
 - De gebruiker wil geen eigen Firebase-project of extra abonnement. Gebruik de bestaande browsermeldingen via Web Push. In productie waren beide VAPID-instellingen aanwezig, met nul geregistreerde browserabonnementen en nul native tokens op 13 december om 12.48 uur. Er is geen bericht aan medewerkers verstuurd.
 - Branch fix/browser-push-without-firebase. Een browsertest kon ook een tweede abonnement op hetzelfde apparaat bereiken. De nieuwe query beperkt de test tot de gekozen registratie en laat reguliere meldingen ongemoeid. De losse Android-koppeling verschijnt alleen als die beschikbaar is of er nog een bestaande koppeling kan worden verwijderd. De app toont Android-hulp en herkent verlopen registraties en gewijzigde sleutels.
 - Drie falende tests gereproduceerd en hersteld. 365 Node-tests, twee migratieproeven, 82 schermcontroles en synchronisatie geslaagd. Via scripts/qa/web-push-browser.py is de hele bediening gecontroleerd in Chromium op 390 en 1440 pixels. Hierbij gebruikten we een fictief account, de lokale Worker en een gesimuleerde pushdienst. Een geaccepteerd bericht leverde geen vals ontvangstbewijs op.
-- Volgende stap is publicatie via staging na CI. De test op het fysieke apparaat blijft open. Gebruik Mijn meldingen met een gekoppeld persoonlijk account en controleer de feitelijke ontvangst bij een geopende en gesloten app. De oudere actie om een eigen Firebase-project te koppelen vervalt.
+- De test op het fysieke apparaat blijft open. Gebruik Mijn meldingen met een gekoppeld persoonlijk account en controleer de feitelijke ontvangst bij een geopende en gesloten app. De oudere actie om een eigen Firebase-project te koppelen vervalt.
 
 ## Rapporten gepubliceerd op 12 december 2026
 
