@@ -43,7 +43,7 @@ test('Een dienst met controlepunten blijft open en een complete dienst kan sluit
 
 test('Server-side afsluiten gebruikt controle en versiecontrole', () => {
   const route = source.slice(source.indexOf("if(path==='/shift-lock')"), source.indexOf("if(path==='/account'"));
-  assert.match(route, /pbShiftCloseCheck\(snapshot\.state,date,shift,Date\.now\(\)\)/);
+  assert.match(route, /pbShiftCloseCheck\(snapshot\.state,date,shift,Date\.now\(\),permit\('dienst\.voortijdig_afsluiten'\),f\.get\('early_confirm'\)==='1'\)/);
   assert.ok(route.includes('Number(current.version)!==Number(before.version)'));
   assert.ok(route.includes('AND version=?) AND NOT EXISTS (SELECT 1 FROM pb_shift_drafts WHERE key=?) AND NOT EXISTS (SELECT 1 FROM pb_duty_tasks WHERE shift_key=? AND done=0)'));
   assert.match(route, /Number\(pending\.n\)/);
@@ -219,4 +219,29 @@ test('Verstreken dienst zonder definitieve afsluiting blokkeert de rapportage', 
   };
   const issues = validate(state, ['2026-12-01'], now, new Set());
   assert.ok(issues.some(issue => issue.includes('dienst is nog niet definitief afgesloten')));
+});
+
+test('Voortijdig afsluiten vereist recht en bevestiging en blokkeert onvolledige of toekomstige diensten', () => {
+  const helper = source.slice(source.indexOf('function pbShiftCloseCheck('), source.indexOf('function pbValidateReport(', source.indexOf('function pbShiftCloseCheck(')));
+  const state = { sessions: { '2026-12-01_0': { rows: [{ name: 'Robin' }] } } };
+  const make = (start, issues = []) => vm.runInNewContext(helper + ';pbShiftCloseCheck;', {
+    pbReportEnd: () => 200,
+    pbDutyStart: () => start,
+    pbReportCore: { pbControlCheck: () => ({ issues }) }
+  });
+  const check = make(50);
+  assert.equal(check(state, '2026-12-01', 0, 100, false, true).ok, false);
+  assert.equal(check(state, '2026-12-01', 0, 100, true, false).ok, false);
+  assert.equal(check(state, '2026-12-01', 0, 100, true, true).ok, true);
+  assert.equal(check(state, '2026-12-01', 0, 100, true, true).early, true);
+  assert.equal(make(150)(state, '2026-12-01', 0, 100, true, true).ok, false);
+  assert.equal(make(50, ['Procesuren ontbreken'])(state, '2026-12-01', 0, 100, true, true).ok, false);
+  assert.equal(check(state, '2026-12-01', 0, 200, false, false).ok, true);
+  assert.equal(check({ sessions: {} }, '2026-12-01', 0, 100, true, true).ok, false);
+});
+test('Voortijdige afsluiting blijft controleerbaar en automatische mail wacht op de eindtijd', () => {
+  assert.ok(source.includes("'dienst.voortijdig_afsluiten','Dienst voortijdig definitief afsluiten',['supervisor']"));
+  assert.ok(source.includes("check.early?'Voortijdig afgesloten; expliciet bevestigd':''"));
+  assert.ok(source.includes("early_confirm:early?'1':'0'"));
+  assert.ok(source.includes('end+c.delay*60000>now'));
 });
