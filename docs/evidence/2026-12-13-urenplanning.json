@@ -1,0 +1,275 @@
+{
+  "date": "2026-12-13",
+  "repo": "emiellotharverhagen-cpu/b-planning",
+  "source": "e7c6e3d6aebb30b2891001ace949eea55422acb6",
+  "baseline": "80477ab2488804dc63d4e6482ac36f3f1fab108e",
+  "productionCandidate": "eb08863a6ff177a76e7a3fee092172dae81a95ce",
+  "differences": [
+    "wrangler.jsonc"
+  ],
+  "testedBlobs": [
+    [
+      "tests/personnel-planning.test.mjs",
+      true
+    ],
+    [
+      "tests/forecast-api.test.mjs",
+      true
+    ],
+    [
+      "scripts/qa/planning-browser.py",
+      true
+    ],
+    [
+      "scripts/qa/forecast-coverage.cjs",
+      true
+    ],
+    [
+      "worker.js",
+      true
+    ]
+  ],
+  "launch": {
+    "publicRoot": "redirect to device check",
+    "retry": "pin input present"
+  },
+  "tests": {
+    "runtime": "Node 24.24.0",
+    "node": {
+      "passed": 379,
+      "failed": 0,
+      "skipped": 0
+    },
+    "d1Python": 2,
+    "localBrowser": {
+      "chromium": "158.0.8127.0",
+      "widths": [
+        390,
+        1440
+      ],
+      "screens": 82,
+      "errors": 0,
+      "sync": "passed",
+      "planning": [
+        "390 30 days, 12 free days, replacement, training, partial capacity and reopening passed",
+        "1440 30 days, 12 free days, replacement, training, partial capacity and reopening passed"
+      ],
+      "pdf": {
+        "portrait": 4,
+        "landscape": 5,
+        "nonempty": true
+      },
+      "reports": [
+        "dag portrait 1 942",
+        "dag landscape 2 975",
+        "cyclus portrait 6 7195",
+        "cyclus landscape 6 6366",
+        "directie portrait 12 15579",
+        "directie landscape 13 13713",
+        "statistieken portrait 1 602",
+        "statistieken landscape 1 602",
+        "uren portrait 2 1128",
+        "uren landscape 2 1072",
+        "vakanties portrait 1 624",
+        "vakanties landscape 1 624",
+        "rooster portrait 1 1546",
+        "rooster landscape 1 1578",
+        "extern-overwerk portrait 1 399",
+        "extern-overwerk landscape 1 399",
+        "summary portrait 1 630",
+        "summary landscape 1 630",
+        "tasks portrait 1 416",
+        "tasks landscape 1 416",
+        "absence portrait 1 347",
+        "absence landscape 1 347",
+        "checks portrait 1 428",
+        "checks landscape 1 428",
+        "daily portrait 1 623",
+        "daily landscape 1 623",
+        "taskdetail portrait 1 575",
+        "taskdetail landscape 1 575",
+        "staff portrait 1 975",
+        "staff landscape 1 855",
+        "issues portrait 1 397",
+        "issues landscape 1 397",
+        "notes portrait 1 444",
+        "notes landscape 1 444",
+        "calendar portrait 1 542",
+        "calendar landscape 1 497",
+        "alles portrait 3 3523",
+        "alles landscape 3 3467",
+        "anon portrait 2 1830",
+        "anon landscape 2 1686"
+      ],
+      "printAccess": [
+        "390 roster and qualifications blocked on simulated denial, printed once after real local authorization",
+        "390 combined preview includes all months, independent task details selectable",
+        "1440 roster and qualifications blocked on simulated denial, printed once after real local authorization",
+        "1440 combined preview includes all months, independent task details selectable"
+      ]
+    }
+  },
+  "performance": {
+    "scope": "Synthetic 30 days, two minimum positions, 0.5 h break and 1 h cleaning per worker. Median of 5 calls in local Node. Milliseconds exclude D1, networking and UI. These are not Worker CPU metrics.",
+    "script": "scripts/qa/forecast-coverage.cjs",
+    "samples": [
+      {
+        "n": 6,
+        "medianMs": 10,
+        "days": 18,
+        "free": 12,
+        "uncoveredShifts": 0,
+        "uncoveredStaffHours": 0
+      },
+      {
+        "n": 12,
+        "medianMs": 10,
+        "days": 18,
+        "free": 12,
+        "uncoveredShifts": 0,
+        "uncoveredStaffHours": 0
+      },
+      {
+        "n": 24,
+        "medianMs": 20,
+        "days": 18,
+        "free": 12,
+        "uncoveredShifts": 0,
+        "uncoveredStaffHours": 0
+      }
+    ],
+    "mixedQualifications": {
+      "scenarios": 200,
+      "rows": 1241,
+      "processAllocations": 1715,
+      "mentored": 54
+    },
+    "simulation": {
+      "description": "Six synthetic independent workers with configured production process targets and defaults. No real employee records.",
+      "days": 18,
+      "free": 12,
+      "uncovered": 0,
+      "example": {
+        "available": 48,
+        "breaks": 3,
+        "cleaning": 6,
+        "process": 39,
+        "required": 16,
+        "reserve": 23,
+        "missing": 0
+      }
+    }
+  },
+  "checkpoint": {
+    "id": "2c5b5635-f261-495c-b66c-6efedf11e953",
+    "ts": 1797181056810,
+    "digest": "95179b1598208b78cfed65eda7ed8f09392e88e78eccb303ff2c1a43e04c0d3a",
+    "status": "verified",
+    "tables": 57,
+    "documents": 2,
+    "schema": 3,
+    "maintenanceRouteEnabled": false,
+    "maintenanceBindings": 0
+  },
+  "releases": [
+    {
+      "pull": 74,
+      "environment": "staging",
+      "ci": [
+        [
+          49136816158,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "mergeCi": [
+        [
+          49136947486,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "sha": "8ecaa12b38a2e5a482946cc3f48c9d3b760c6653",
+      "build": "4d424e3a-d49d-479d-95ef-1fb12ea5fd98",
+      "version": "057cfafb-1292-4f8e-b8ff-d84a8c1ac7fb",
+      "tests": "ℹ pass 379",
+      "release": true,
+      "traffic": [
+        {
+          "version_id": "057cfafb-1292-4f8e-b8ff-d84a8c1ac7fb",
+          "percentage": 100
+        }
+      ],
+      "bindingsChecked": true,
+      "quick_check": "ok",
+      "foreignKeyViolations": 0,
+      "http": {
+        "/api/health": 200,
+        "/login": 200,
+        "/api/personnel-forecast": 401,
+        "/api/personnel-forecast/print": 401,
+        "/api/personnel-planning/print": 401,
+        "/api/business-restore": 401
+      }
+    },
+    {
+      "pull": 75,
+      "environment": "production",
+      "ci": [
+        [
+          49137376695,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "mergeCi": [
+        [
+          49137489789,
+          "System tests",
+          "completed",
+          "success"
+        ]
+      ],
+      "sha": "c22f39f868dd202f0c7bdc7932b9f642c3f639d1",
+      "build": "1fe660e8-2c98-4638-a5d8-1124628ab404",
+      "version": "a08c9670-871b-4bcc-a0e5-0353e8bfc7d5",
+      "tests": "ℹ pass 379",
+      "release": true,
+      "traffic": [
+        {
+          "version_id": "a08c9670-871b-4bcc-a0e5-0353e8bfc7d5",
+          "percentage": 100
+        }
+      ],
+      "bindingsChecked": true,
+      "quick_check": "ok",
+      "foreignKeyViolations": 0,
+      "http": {
+        "/api/health": 200,
+        "/login": 200,
+        "/api/personnel-forecast": 401,
+        "/api/personnel-forecast/print": 401,
+        "/api/personnel-planning/print": 401,
+        "/api/business-restore": 401
+      }
+    }
+  ],
+  "storedForecast": {
+    "before": {
+      "snapshots": 1,
+      "generated": 1797170848480,
+      "bytes": 14658,
+      "days": 6
+    },
+    "after": {
+      "snapshots": 1,
+      "generated": 1797170848480,
+      "bytes": 14658,
+      "days": 6
+    }
+  },
+  "limits": "Public HTTP smoke on deployed Workers. Authenticated functional and browser tests used synthetic data on an isolated local instance. No live forecast generated. Allocation is by hours, not time. Supervisor confirms relief and supervision."
+}
