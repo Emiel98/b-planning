@@ -49,3 +49,13 @@ test('server and browser agree with duty roles, exclusions, caps and date overri
   assert.ok((c?.tasks.find(t=>t.task==='Centrifuges')?.hours||0)<=2);
  }
 });
+
+test('server and browser agree about parallel responsibilities without double counting',()=>{
+ const s=structuredClone(fixture);
+ s.tasks.push('Leiding');s.qualificationTasks=['Centrifuges'];
+ s.people[0].planningRole='supervisor';s.minimum[0].parallelTask='Leiding';s.minimum[0].planMode='flex';s.minimum[0].planHours=4;
+ s.minimum.push({task:'Leiding',supervisorLimit:2});
+ const r=compare(s,'range','2026-11-10',7);
+ assert.ok(r.plans.some(p=>p.hourPlan?.parallelResponsibilities?.length));
+ for(const p of r.plans.filter(p=>p.hourPlan))for(const x of p.hourPlan.parallelResponsibilities||[])if(x.name==='A')assert.ok(x.hours<=2);
+});
