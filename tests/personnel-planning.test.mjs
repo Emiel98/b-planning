@@ -521,3 +521,25 @@ test('role limits hold in the standard planner and mandatory break stays availab
  assert.equal(row.tasks.find(t=>t.task==='Pauze')?.hours,.5);
  assert.ok(plan.coverage.find(g=>g.task==='X').missingHours>0);
 });
+
+test('parallel responsibility is separate from attendance and process coverage, requires eligibility and respects role caps',()=>{
+ const c=fixture({people:[{name:'A',active:true,role:'X',planningRole:'supervisor'}],tasks:['X','Y','Pauze','Schoonmaak'],
+ minimum:[{task:'X',morning:1,planMode:'fixed',planHours:4,parallelTask:'Y'},{task:'Y',morning:1,supervisorLimit:2}],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const plan=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:4},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:3.5}]}]));
+ let result=plan();
+ assert.equal(result.parallelResponsibilities[0].task,'Y');
+ assert.equal(result.parallelResponsibilities[0].hours,2);
+ assert.equal(result.coverage.find(g=>g.task==='Y').creditedHours,0);
+ assert.equal(result.balance.available,8);
+ c.state.minimum[1].supervisorLimit=0;assert.equal(plan().parallelResponsibilities,undefined);
+ c.state.minimum[1].supervisorLimit=2;c.state.qualifications.find(q=>q.name==='A'&&q.task==='Y').level='In opleiding';assert.equal(plan().parallelResponsibilities,undefined);
+});
+test('redistribution comparison counts only confirmed work actually adopted, not unconfirmed proposals',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,planMode:'flex',planHours:4},{task:'Y',morning:1,planMode:'flex',planHours:4}],taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const groups=[{name:'A',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:2.5},{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:5}]},{name:'B',attendance:'',absenceType:'geen',tasks:[]}];
+ const before=JSON.stringify(groups),r=c.pbPersonnelOptimization('2026-12-01',groups);
+ assert.equal(JSON.stringify(groups),before);
+ assert.ok(r.changes.every(x=>x.name==='A'));
+ const actual=r.changes[0]?.after||groups[0].tasks;
+ for(const g of r.comparison)assert.equal(g.after,Math.max(0,g.requiredHours-actual.filter(t=>t.task===g.task).reduce((n,t)=>n+t.hours,0)));
+});
