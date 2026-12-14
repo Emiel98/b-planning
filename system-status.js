@@ -30,7 +30,7 @@ export function technicalErrorCode(error,fallback='UNEXPECTED'){
 }
 export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID(),error){
  // Never persist exception text, URLs, credentials, request bodies or employee data.
- const safeSource=['request','cron','monitor','backup','mail','duty','rights'].includes(source)?source:'request';
+ const safeSource=['request','cron','monitor','backup','mail','duty','rights','dashboard_tasks','dashboard_status','dashboard_documents'].includes(source)?source:'request';
  const diagnostic=technicalErrorCode(error,code);
  const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
@@ -129,11 +129,11 @@ export function currentSystemIssues(checks,now){
  const uncertain=Object.keys(labels).filter(k=>!fresh.some(c=>c.component===k&&['ok','error','simulation'].includes(c.status))).length;
  return {failed:fresh.length?failed:null,uncertain};
 }
-export async function systemStatus(env){
+export async function systemStatus(env,{summaryOnly=false}={}){
  await systemSchema(env.DB);
  const checks=(await env.DB.prepare('SELECT * FROM pb_system_checks ORDER BY component').all()).results;
- const errors=(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
- const availability=(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE \'v2-%\' GROUP BY component').bind(Date.now()-86400000).all()).results;
+ const errors=summaryOnly?[]:(await env.DB.prepare('SELECT * FROM pb_system_errors ORDER BY last_seen DESC LIMIT 50').all()).results;
+ const availability=summaryOnly?[]:(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE \'v2-%\' GROUP BY component').bind(Date.now()-86400000).all()).results;
  const generatedAt=Date.now();
  const counts=await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN resolved_at IS NULL AND source<>'monitor' AND last_seen>=? THEN 1 ELSE 0 END) AS recent FROM pb_system_errors").bind(generatedAt-86400000).first();
  return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt,checks,errors,availability,issueSummary:{...currentSystemIssues(checks,generatedAt),historicalEvents:Number(counts?.total||0),recentUnreviewed:Number(counts?.recent||0)}};

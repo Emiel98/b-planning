@@ -2955,11 +2955,23 @@ const centreDeps={csrf:csrfOK,log:pbLog,push:pbPushToUser,people:staffPeople,emp
  if(path==='/api/documents'||path.startsWith('/api/documents/'))return await documentsRoute(request,env,url,identity,permit,centreDeps);
  if(path==='/api/supervisor-dashboard'&&request.method==='GET'){
   if(role!=='admin'||!permit('supervisor.dashboard'))return respond({error:'Geen toegang tot het supervisor-dashboard.'},403);
+  let phase='dashboard_tasks';
+  try{
   const date=url.searchParams.get('date')||pbEmploymentToday(),shift=scheduledServer(date);let tasks=null,errors=null,checks=[],pendingReads=null,recentUnreviewed=null,monitorUncertain=null;
-  if(permit('diensttaken.all_view')&&shift>=0&&shift<3){const key=date+'_'+shift;const {state}=await getBootstrap(env.DB);tasks=Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM pb_duty_tasks WHERE shift_key=? AND done=0').bind(key).first()).n)+(state.checklists?.[key]||[]).filter(t=>!t.done).length;}
-  if(permit('supervisor.dashboard')){const sys=await systemStatus(env);errors=sys.issueSummary.failed;recentUnreviewed=sys.issueSummary.recentUnreviewed;monitorUncertain=sys.issueSummary.uncertain;const labels={production:'Productieomgeving',staging:'Testomgeving',database:'D1-database',integrity:'Database-integriteit',r2:'R2-back-upopslag',backups:'Automatische back-ups',push:'Pushmeldingen',mail:'E-mailservice',deployments:'GitHub-deployments'};checks=Object.entries(labels).map(([key,label])=>{const c=sys.checks.find(x=>x.component===key);return {label,status:!c?'Onbekend':Date.now()-c.checked_at>900000?'Verouderd':({ok:'In orde',error:'Fout',warning:'Waarschuwing',unknown:'Onbekend',simulation:'Simulatie'})[c.status]||'Onbekend'};});}
+  if(permit('diensttaken.all_view')&&shift>=0&&shift<3){const key=date+'_'+shift;const row=await env.DB.prepare("SELECT value FROM planner_data WHERE key='checklists'").first();
+   const checklist=row?JSON.parse(row.value)?.[key]??[]:[];
+   if(!Array.isArray(checklist))throw new Error('DASHBOARD_CHECKLIST_FORMAT');
+   tasks=Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM pb_duty_tasks WHERE shift_key=? AND done=0').bind(key).first()).n)+checklist.filter(t=>!t.done).length;}
+  phase='dashboard_status';
+  if(permit('supervisor.dashboard')){const sys=await systemStatus(env,{summaryOnly:true});errors=sys.issueSummary.failed;recentUnreviewed=sys.issueSummary.recentUnreviewed;monitorUncertain=sys.issueSummary.uncertain;const labels={production:'Productieomgeving',staging:'Testomgeving',database:'D1-database',integrity:'Database-integriteit',r2:'R2-back-upopslag',backups:'Automatische back-ups',push:'Pushmeldingen',mail:'E-mailservice',deployments:'GitHub-deployments'};checks=Object.entries(labels).map(([key,label])=>{const c=sys.checks.find(x=>x.component===key);return {label,status:!c?'Onbekend':Date.now()-c.checked_at>900000?'Verouderd':({ok:'In orde',error:'Fout',warning:'Waarschuwing',unknown:'Onbekend',simulation:'Simulatie'})[c.status]||'Onbekend'};});}
+  phase='dashboard_documents';
   if(permit('documenten.leesstatus'))pendingReads=await documentStats(env,identity,permit,centreDeps);
   return respond({tasks,errors,checks,pendingReads,recentUnreviewed,monitorUncertain});
+  }catch(error){
+   const reference=crypto.randomUUID().slice(0,8);
+   await recordSystemError(env,phase,'UNEXPECTED',reference,error);
+   return respond({error:'Supervisordashboard kon niet worden geladen.',reference},500);
+  }
  }
 
 if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);
