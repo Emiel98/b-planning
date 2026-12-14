@@ -18,6 +18,24 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  const req=(path,method='GET',cookie='',body=null,version=null,from=origin)=>mf.dispatchFetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:from}),...(version?{'If-Match':version}:{}),...(body&&!(body instanceof URLSearchParams)?{'Content-Type':'application/json'}:{})},body:body instanceof URLSearchParams?body:body?JSON.stringify(body):undefined,redirect:'manual'});
  const form=o=>new URLSearchParams(o);
  await t.test('Verkeerde host en ontbrekende sessie worden geweigerd',async()=>{assert.equal((await mf.dispatchFetch('https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev/')).status,503);assert.equal((await req('/api/bootstrap')).status,401);assert.equal((await req('/test-centre')).status,303);});
+ const protectedRoutes={
+  GET:'bootstrap documents duty-tasks external-overtime mobile-navigation native-push/status notifications/unread personnel-forecast production-plan push/config push/deliveries release-history report-history session-idle shift-draft-review/2026-12-14_0 supervisor-dashboard system-status',
+  POST:'activity business-restore documents/upload duty-tasks external-overtime native-push/pair native-push/remove native-push/test notifications/read operators/delete personnel-forecast personnel-forecast/print personnel-planning/print production-plan push/status push/subscribe push/test push/unsubscribe report-history report-print-authorize report-validation restore shift-draft-review/2026-12-14_0 tasks/rename vacations',
+  PUT:'mobile-navigation shift-draft/2026-12-14_0 session/2026-12-14_0 people tasks taskDefaults taskColors qualificationTasks qualifications minimum settings demand checklists vacations',
+  DELETE:'external-overtime/example vacations/example'
+ };
+ for(const [method,list] of Object.entries(protectedRoutes))await t.test('P0 zonder sessie '+method,async()=>{
+  for(const name of list.split(' ')){
+   const r=await req('/api/'+name,method,'',method==='GET'?null:{});
+   assert.equal(r.status,401,method+' '+name);
+   await r.text();
+  }
+ });
+ await t.test('Publieke routes onderscheiden gezondheid, pushbewijs en geïsoleerde native push',async()=>{
+  assert.equal((await req('/api/health')).status,200);
+  assert.equal((await req('/api/push/receipt','POST','',{})).status,400);
+  for(const name of ['claim','refresh'])assert.equal((await req('/api/native-push/'+name,'POST','',{})).status,503);
+ });
  const login=await req('/login','POST','',form({pin}));assert.equal(login.status,303);const admin=cookies(login);
  await t.test('Banner aanwezig; geen herkenbare productiegegevens in HTML',async()=>{const html=await(await req('/','GET',admin)).text();assert.match(html,/pb-test-banner/);const frameResponse=await req('/','GET',admin);assert.equal(frameResponse.headers.get('X-Frame-Options'),'SAMEORIGIN');assert.match(frameResponse.headers.get('Content-Security-Policy'),/frame-ancestors 'self'/);assert.doesNotMatch(html,/Emiel|Thijs|Corinna|Augusto/);});
  assert.equal((await req('/test-centre','POST',admin,form({action:'fixtures',confirm:'fictief'}))).status,303);
@@ -84,6 +102,17 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
   assert.equal((await req('/api/supervisor-dashboard','GET',viewer)).status,403);
   const dash=await req('/api/supervisor-dashboard','GET',admin);assert.equal(dash.status,200,await dash.clone().text());assert.ok(Array.isArray((await dash.json()).checks));
   const history=await(await req('/api/release-history','GET',viewer)).json();assert.equal(history.environment,'staging');assert.ok(history.entries.length>1);
+ });
+ await t.test('P0 Operator kan geen beheer, procesplanning, prognose of herstel uitvoeren',async()=>{
+  for(const [method,paths] of Object.entries({
+   GET:'system-status supervisor-dashboard personnel-forecast production-plan',
+   POST:'business-restore restore operators/delete tasks/rename personnel-forecast personnel-forecast/print personnel-planning/print production-plan report-print-authorize',
+   PUT:'people tasks taskColors minimum qualifications settings demand'
+  }))for(const path of paths.split(' ')){
+   const response=await req('/api/'+path,method,viewer,method==='GET'?null:{});
+   assert.equal(response.status,403,method+' '+path);
+   await response.text();
+  }
  });
  await t.test('Operator kan geen beheer of testcentrum gebruiken',async()=>{for(const p of ['/accounts','/security','/changes','/backups',lock,'/test-centre','/test-centre?viewport=android'])assert.equal((await req(p,'GET',viewer)).status,403,p);assert.equal((await req('/api/'+key,'PUT',viewer,session)).status,403);});
  for(const path of ['/','/account','/accounts','/security','/security?section=accounts','/security?section=devices','/security?section=sessions','/security?section=codes','/security?section=incidents','/security?section=log','/security?section=mfa','/security?section=idle','/security?section=backup','/report-mail','/changes','/backups','/notifications','/notifications/manage','/test-centre'])await t.test('Supervisor GET '+path,async()=>assert.equal((await req(path,'GET',admin)).status,200));
