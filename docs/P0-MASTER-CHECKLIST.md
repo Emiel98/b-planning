@@ -2,7 +2,7 @@
 
 Deelrapport. Eerstvolgende taak is per API-route de vereiste rol en negatieve test vastleggen, inclusief productieprocessen, capaciteit en prognose. Praktijkproef met een extern R2-archief uitsluitend in een aparte herstelomgeving.
 
-[Systeemtests 733](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49298639074) op fc1e434. Staging a2c9577 draait als ea5300aa-b440-4964-ac94-71f14aa01596. Main cb52098.  De commitkolom noemt het controlepunt. CI betekent een geslaagde geautomatiseerde proef met testgegevens. Een streep betekent geen afzonderlijk bewijs.
+[Systeemtests 733](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49298639074) op fc1e434. Staging a2c9577 draait als ea5300aa-b440-4964-ac94-71f14aa01596. Main cb52098. Cloudflare productie 49637bc8-d3dd-4d6f-8728-c30a114ae907 op 100% sinds 14.39 CET. Build 334db391-ad1c-4933-8625-d2331e9f5406 geslaagd. 413/413 en 2 D1-tests. Productiebindings bevestigd. De commitkolom noemt het controlepunt. CI betekent een geslaagde geautomatiseerde proef met testgegevens. Een streep betekent geen afzonderlijk bewijs.
 
 |Nr|Prioriteit|Onderdeel|Status|Probleem, wijziging, test en open punt|Commit|Staging|Productie|
 |---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Deelrapport. Eerstvolgende taak is per API-route de vereiste rol en negatieve te
 |24|P0|Rechten van de tweede man controleren.|In uitvoering|160,270|a2c9577 / cb52098|—|—|
 |25|P0|Operatorrechten controleren.|In uitvoering|74,369|a2c9577 / cb52098|—|—|
 |26|P0|Beheerdersrechten controleren.|In uitvoering|165,396|a2c9577 / cb52098|—|—|
-|27|P0|Alle nieuwe functionaliteiten opnemen in de rechtenmatrix.|In uitvoering|Drie ontbrekende stagingregels toegevoegd via INSERT OR IGNORE. Vroegtijdig afsluiten 1/0/0 bevestigd. Oud dienst.afsluiten alleen op productie uitgeschakeld. Nieuwe functies verder vergelijken|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
+|27|P0|Alle nieuwe functionaliteiten opnemen in de rechtenmatrix.|In uitvoering|Drie ontbrekende stagingregels toegevoegd via INSERT OR IGNORE. Vroegtijdig afsluiten 1/0/0 bevestigd. Oud dienst.afsluiten alleen op productie uitgeschakeld. Nieuwe functies verder vergelijken Prognose bekijken, afdrukken en genereren op productie voor geen van de drie basisrollen aangevinkt. Staging voor supervisor en tweede man. Bestaande keuzes behouden.|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |28|P0|Persoonlijke uitzonderingen testen.|Getest|165,167,265|a2c9577 / cb52098|—|—|
 |29|P0|Tijdelijke bevoegdheden en vervaldatums testen.|Getest|267,268|a2c9577 / cb52098|—|—|
 |30|P0|Verwijderrechten afzonderlijk instelbaar maken.|Getest|151,163|a2c9577 / cb52098|—|—|
@@ -44,7 +44,7 @@ Deelrapport. Eerstvolgende taak is per API-route de vereiste rol en negatieve te
 |36|P0|Apparaatbeheer en afmelden op afstand testen.|In uitvoering|386,387|a2c9577 / cb52098|—|—|
 |37|P0|Beveiligingslogboek verbeteren.|In uitvoering|161|a2c9577 / cb52098|—|—|
 |38|P0|Inactieve accounts automatisch blokkeren.|Getest|389|a2c9577 / cb52098|—|—|
-|39|P0|Productie- en stagingbereikbaarheid controleren.|Getest|Beide publieke controles ok. Staging-login en testbanner gezien|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
+|39|P0|Productie- en stagingbereikbaarheid controleren.|In uitvoering|Na uitrol 14.41 CET beide Workers ok volgens monitor. Productie is https://ploeg-b-planning.planningb.workers.dev. Het opgegeven https://planningb.workers.dev gaf ERR_HTTP2_PROTOCOL_ERROR.|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |40|P0|D1- en R2-status controleren.|Getest|D1 en R2 op beide omgevingen ok|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |41|P0|GitHub-deploymentstatus weergeven.|In uitvoering|Monitor meldt GitHub-resultaat. Cloudflare apart gecontroleerd|a2c9577 / cb52098|—|—|
 |42|P0|Centraal technisch foutenlogboek controleren.|In uitvoering|61 historische JOB_FAILED op productie. Geen historische meldingen gewist|a2c9577 / cb52098|—|—|
@@ -55,7 +55,7 @@ Deelrapport. Eerstvolgende taak is per API-route de vereiste rol en negatieve te
 |47|P0|Node.js en afhankelijkheden actueel en veilig houden.|Getest|Node 24. Beide audits in run 733 geslaagd|a2c9577 / cb52098|—|—|
 |48|P0|Alle systeemtesten betrouwbaar laten functioneren.|Getest|413 geslaagd, 0 overgeslagen en 2 D1-tests|a2c9577 / cb52098|—|—|
 |49|P0|Onterechte negatieve systeemtestresultaten voorkomen.|In uitvoering|400|a2c9577 / cb52098|—|—|
-|50|P0|Alle API-endpoints testen.|In uitvoering|Volledige route-dekking nog te koppelen aan tests|a2c9577 / cb52098|—|—|
+|50|P0|Alle API-endpoints testen.|In uitvoering|45 statische API-paden of voorvoegsels aangetroffen in worker.js. Dynamische routes, overige modules en negatieve tests nog koppelen.|a2c9577 / cb52098|—|—|
 |51|P0|Alle gebruikersrollen afzonderlijk testen.|In uitvoering|160,270,396|a2c9577 / cb52098|—|—|
 |52|P0|Persoonlijke en tijdelijke rechten testen.|Getest|267,268|a2c9577 / cb52098|—|—|
 |53|P0|Volledige dienstregistratie van begin tot eind testen.|In uitvoering|408,409|a2c9577 / cb52098|—|—|
@@ -72,5 +72,55 @@ Deelrapport. Eerstvolgende taak is per API-route de vereiste rol en negatieve te
 |64|P0|Back-up daadwerkelijk terugzetten in een veilige testomgeving.|Getest|382,383|a2c9577 / cb52098|—|—|
 |65|P0|Volledige regressietesten uitvoeren.|In uitvoering|413 tests geslaagd. Praktijkscenario’s open|a2c9577 / cb52098|—|—|
 |66|P0|Beveiligingstesten uitvoeren.|In uitvoering|270,273,396|a2c9577 / cb52098|—|—|
-|67|P0|Productiepublicatie valideren.|In uitvoering|Cloudflare-build 334db391-ad1c-4933-8625-d2331e9f5406 controleren|a2c9577 / cb52098|—|—|
+|67|P0|Productiepublicatie valideren.|Gepubliceerd|Cloudflare productie 49637bc8-d3dd-4d6f-8728-c30a114ae907 op 100% sinds 14.39 CET. Build 334db391-ad1c-4933-8625-d2331e9f5406 geslaagd. 413/413 en 2 D1-tests. Productiebindings bevestigd.|a2c9577 / cb52098|—|Live|
 |68|P0|Eindrapport met aantoonbare testresultaten opstellen.|In uitvoering|Tussenstand. Eindrapport volgt na bewijs per onderdeel|a2c9577 / cb52098|—|—|
+
+## API-inventaris voor vervolgcontrole
+
+Letterlijke paden uit worker.js. Een vermelding in een testnaam geeft geen garantie voor alle methoden of rollen.
+
+- `/api/activity`
+- `/api/bootstrap`
+- `/api/business-restore`
+- `/api/documents`
+- `/api/documents/`
+- `/api/documents/upload`
+- `/api/duty-tasks`
+- `/api/external-overtime`
+- `/api/external-overtime/`
+- `/api/health`
+- `/api/mobile-navigation`
+- `/api/native-push/`
+- `/api/native-push/claim`
+- `/api/native-push/pair`
+- `/api/native-push/refresh`
+- `/api/native-push/remove`
+- `/api/native-push/status`
+- `/api/native-push/test`
+- `/api/notifications/read`
+- `/api/notifications/unread`
+- `/api/operators/delete`
+- `/api/personnel-forecast`
+- `/api/personnel-forecast/print`
+- `/api/personnel-planning/print`
+- `/api/production-plan`
+- `/api/push/config`
+- `/api/push/deliveries`
+- `/api/push/receipt`
+- `/api/push/status`
+- `/api/push/subscribe`
+- `/api/push/test`
+- `/api/push/unsubscribe`
+- `/api/release-history`
+- `/api/report-history`
+- `/api/report-print-authorize`
+- `/api/report-validation`
+- `/api/restore` — genoemd in geslaagde test
+- `/api/session-idle`
+- `/api/shift-draft-review/`
+- `/api/shift-draft/`
+- `/api/supervisor-dashboard`
+- `/api/system-status`
+- `/api/tasks/rename` — genoemd in geslaagde test
+- `/api/vacations` — genoemd in geslaagde test
+- `/api/vacations/`
