@@ -1,3 +1,4 @@
+import {runBackgroundJobs} from './background-jobs.js';
 import {addIosSupport} from './ios-pwa.js';
 import {plantReader,plantRequest,orderDemand} from './production-plan.js';
 import {pbPlantDialog} from './production-ui.js';
@@ -3110,8 +3111,29 @@ if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);
     return response;
   }
   return respond({error:'Niet gevonden.'},404);
- }catch(error){if([400,413,415].includes(error?.httpStatus))return respond({error:error.message},error.httpStatus);if(String(error?.message||'').includes('PB_SHIFT_LOCKED'))return respond({error:'Dienst definitief afgesloten. Heropen deze eerst als Supervisor.'},423);const path=new URL(request.url).pathname;const reference=crypto.randomUUID().slice(0,8);await recordSystemError(env,'request','UNEXPECTED',reference);const message='Er is een serverfout opgetreden. Referentie: '+reference;if(path.startsWith('/api/'))return respond({error:message,reference},500);return page('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serverfout · Ploeg B</title><style>@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");body{font:16px "DM Sans",sans-serif;background:#f4f7f6;color:#183b3e;padding:24px}main{max-width:480px;margin:10vh auto;background:white;padding:24px;border-radius:16px}a{display:inline-block;background:#16756b;color:white;padding:12px 16px;border-radius:8px;text-decoration:none}</style></head><body><main><h1>Er ging iets mis</h1><p>De aanvraag kon niet worden afgerond. Controleer eerst of je wijziging is opgeslagen voordat je deze opnieuw uitvoert.</p><p>Foutreferentie: <strong>'+htmlEsc(reference)+'</strong></p><a href="/">Terug naar Ploeg B</a></main></body></html>',500);}
-},async scheduled(event,env,ctx){ctx.waitUntil((async()=>{if(!env.DB)return;try{await initDb(env.DB);if(event.cron==='0 2 * * *'){await reconcileStaffAccounts(env.DB,await staffPeople(env.DB));await pbSnapshot(env.DB,env,'Automatisch');}else {const jobs=[['rights',async()=>{await pbInitRoleRights(env.DB);await pbLogExpiredRights(env.DB)}],['mail',()=>pbMailTick(env)],['duty',()=>pbDutyTick(env)],['backup',()=>pbBackupWatch(env)],['monitor',()=>runSystemChecks(env,{inspectBackup:pbBackupInspect})]];await Promise.all(jobs.map(async([source,run])=>{try{await run();}catch{await recordSystemError(env,source,'JOB_FAILED');}}));}}catch{await recordSystemError(env,'cron','JOB_FAILED');}})());}};
+ }catch(error){if([400,413,415].includes(error?.httpStatus))return respond({error:error.message},error.httpStatus);if(String(error?.message||'').includes('PB_SHIFT_LOCKED'))return respond({error:'Dienst definitief afgesloten. Heropen deze eerst als Supervisor.'},423);const path=new URL(request.url).pathname;const reference=crypto.randomUUID().slice(0,8);await recordSystemError(env,'request','UNEXPECTED',reference,error);const message='Er is een serverfout opgetreden. Referentie: '+reference;if(path.startsWith('/api/'))return respond({error:message,reference},500);return page('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serverfout · Ploeg B</title><style>@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");body{font:16px "DM Sans",sans-serif;background:#f4f7f6;color:#183b3e;padding:24px}main{max-width:480px;margin:10vh auto;background:white;padding:24px;border-radius:16px}a{display:inline-block;background:#16756b;color:white;padding:12px 16px;border-radius:8px;text-decoration:none}</style></head><body><main><h1>Er ging iets mis</h1><p>De aanvraag kon niet worden afgerond. Controleer eerst of je wijziging is opgeslagen voordat je deze opnieuw uitvoert.</p><p>Foutreferentie: <strong>'+htmlEsc(reference)+'</strong></p><a href="/">Terug naar Ploeg B</a></main></body></html>',500);}
+},async scheduled(event,env,ctx){
+ ctx.waitUntil((async()=>{
+  if(!env.DB)throw new Error('DATABASE_BINDING_MISSING');
+  try{await initDb(env.DB);}catch(error){
+   await recordSystemError(env,'cron','JOB_FAILED',undefined,error);
+   throw new Error('BACKGROUND_INIT_FAILED');
+  }
+  if(event.cron==='0 2 * * *'){
+   await runBackgroundJobs(env,[['backup',async()=>{
+    await reconcileStaffAccounts(env.DB,await staffPeople(env.DB));
+    await pbSnapshot(env.DB,env,'Automatisch');
+   }]]);
+  }else{
+   await runBackgroundJobs(env,[
+    ['rights',async()=>{await pbInitRoleRights(env.DB);await pbLogExpiredRights(env.DB)}],
+    ['mail',()=>pbMailTick(env)],['duty',()=>pbDutyTick(env)],
+    ['backup',()=>pbBackupWatch(env)],
+    ['monitor',()=>runSystemChecks(env,{inspectBackup:pbBackupInspect})]
+   ]);
+  }
+ })());
+}};
 
 export {registerIsolatedSeed,initDb,tokenSession,csrfOK,getBootstrap,pbEmploymentToday,pbShiftLocks,pbViewerSessions,pbManualRecipients,scheduledServer,pbReportCore,pbAtomicChanges};
 export {pbSnapshot,pbBackupInspect,pbBackupWarning,pbBackupWatch};
