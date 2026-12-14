@@ -106,3 +106,36 @@ test('All role matrix cells can be switched on and off, existing sessions see th
  const history=await a.DB.prepare("SELECT COUNT(DISTINCT target_id||':'||permission) n FROM pb_right_history WHERE scope='rol'").first();
  assert.equal(history.n,rows.length);
 }));
+
+test('Prognose scheidt lezen, genereren en versiegebonden afdrukken per rol',fixture(async({a,load})=>{
+ const all=(await load('owner')).user.permissions;
+ const roles=['supervisor','second','operator'];
+ const route='/api/personnel-forecast';
+ const input={period:'range',start:'2026-12-14',horizon:7};
+ const post=(cookie,json,path=route)=>a.request(path,{cookie,method:'POST',json});
+ const seed=await post(a.cookies.owner,input);
+ assert.equal(seed.status,200);
+ const {generatedAt}=await seed.json();
+ assert.ok(Number.isSafeInteger(generatedAt));
+ for(const mode of ['lezen','afdrukken','genereren','geen']){
+  const form=new URLSearchParams();
+  for(const role of roles)for(const right of all){
+   if(right==='planning.prognose'&&mode==='geen')continue;
+   if(right==='planning.prognose_genereren'&&mode!=='genereren'&&mode!=='geen')continue;
+   if(right==='planning.prognose_afdrukken'&&mode!=='afdrukken'&&mode!=='geen')continue;
+   form.append('right',role+':'+right);
+  }
+  assert.equal((await a.request('/roles/save',{cookie:a.cookies.owner,method:'POST',form})).status,200);
+  for(const role of roles){
+   const cookie=a.cookies[role],label=mode+' '+role;
+   const read=await a.request(route,{cookie});
+   assert.equal(read.status,mode==='geen'?403:200,label);
+   const print=await post(cookie,{generatedAt},route+'/print');
+   assert.equal(print.status,mode==='afdrukken'?200:403,label+' print');
+   if(mode==='afdrukken')assert.equal((await post(cookie,{generatedAt:generatedAt-1},route+'/print')).status,409);
+   const save=await post(cookie,input);
+   assert.equal(save.status,mode==='genereren'?200:403,label+' opslaan');
+   if(mode==='lezen'||mode==='afdrukken')assert.equal((await read.json()).snapshot.generatedAt,generatedAt);
+  }
+ }
+}));
