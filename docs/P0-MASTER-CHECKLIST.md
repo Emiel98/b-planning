@@ -1,6 +1,39 @@
 # Ploeg B Planning · P0 · 14 december 2026
 
-Deelrapport. Eerstvolgende taak is een gecontroleerde Worker-rollback in een aparte testomgeving en daarna controle van de resterende rollen per API-methode.
+Deelrapport. Eerstvolgende taak is de laatste stagingbuild controleren en daarna #96 publiceren zodra de controles slagen. Controleer vervolgens alle API-methoden met bestaande accounts per rol. De onderstaande resultaten horen bij het vermelde meetmoment.
+
+## Verificatie op 14 december
+
+- [GitHub Actions 49302825608](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49302825608) voor c7f68acecc73128736b0e1d4ada93af59623f08e slaagde met 422 tests, nul overgeslagen, 2 D1-migratieproeven en beide audits.
+- D1 quick_check en foreign_key_check geslaagd. Alle 77 gedeelde tabellen, indexen en triggers komen overeen na normalisatie. Alleen staging heeft pb_test_events en pb_test_meta.
+- Twaalf aanvullende controles per omgeving gaven nul afwijkingen. De gebruikte query staat hieronder.
+- Alle 14 productiearchieven en 9 testarchieven met een externe registratie hebben overeenkomende SHA-256 voor de gegevens in D1 en R2. Beide bestanden uit de nieuwste productiekopie zijn ook op grootte en SHA-256 gecontroleerd. De nieuwe D1-export meldde complete.
+- 58 sessiecontroles, 20 geweigerde operatorhandelingen en gescheiden prognoserechten voor drie rollen. De planner sluit een gekwalificeerde supervisor met maximum nul uit bij Centrifuges, combineert vier uur Autoclaaf en Leiding en telt geen dubbele uren.
+- Extern fictief archief naar lege SQLite teruggezet. 57 tabellen, vijf records en drie bestanden gecontroleerd. Geen productieherstel uitgevoerd.
+
+Op 14 december is de versiewisseling in Cloudflare getest op ploeg-b-checkpoint-test-20261211 zonder publieke route, cron, geheimen of opslagbindingen. Versie 20 naar 17 op 100% via deployment 6cf45e17-f34e-4e5c-b777-22028ee494cd. Daarna terug naar versie 20 op 100% via d405492e-b031-45af-b9b2-3a8faae0920d. Beide versies hebben dezelfde codehash. Dit controleert het terugzetten van een versie, geen functionele rollback van een gewijzigde applicatie of database.
+
+## Open controles
+
+Verifieer afzonderlijk de fysieke apparaten, biometrie, ontvangst van berichten, visuele rapportages, resterende routes per rol en directe controle na deployment. De volledige gegevensintegriteit van iedere mogelijke bedrijfsinvoer volgt niet uit deze gerichte proeven.
+
+```sql
+select
+(select count(*) from planner_data where not json_valid(value)) invalid_json,
+(select count(*) from pb_shift_locks l left join planner_data d on d.key=l.key where d.key is null) orphan_lock,
+(select count(*) from pb_document_versions v left join pb_documents d on d.id=v.document_id where d.id is null) orphan_version,
+(select count(*) from pb_document_reads r left join pb_document_versions v on r.version_id=v.id where v.id is null) orphan_read,
+(select count(*) from pb_backup_values v left join pb_backups b on b.id=v.id where b.id is null) orphan_backup,
+(select count(*) from pb_backups b where not exists(select 1 from pb_backup_values v where v.id=b.id)) empty_backup,
+(select count(*) from (select username from user_accounts group by lower(trim(username)) having count(*)>1)) duplicate_username,
+(select count(*) from pb_devices d left join user_accounts u on u.id=d.user_id where d.revoked_at is null and (u.id is null or u.active=0)) invalid_device,
+(select count(*) from pb_external_overtime where net_minutes<=0 or net_minutes>1440 or break_minutes<0) invalid_overtime,
+(select count(*) from (select person_id,work_date,start_time,end_time from pb_external_overtime group by 1,2,3,4 having count(*)>1)) duplicate_overtime,
+(select count(*) from pb_right_exceptions x left join user_accounts u on x.user_id=u.id where u.id is null) orphan_exception,
+(select count(*) from (select permission from pb_role_rights group by permission having count(distinct role)<>3)) incomplete_role
+```
+
+## Eerdere testresultaten
 
 [GitHub Actions 49302214754](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49302214754) op ff19552. 421 geslaagd. Voor supervisor, tweede man en operator zijn lezen, genereren en afdrukken apart toegekend en ingetrokken binnen bestaande sessies. Een verouderde afdrukversie geeft 409. Zonder kijkrecht worden ook genereren en afdrukken geweigerd. De simulatie wijzigt geen live rechten.
 
@@ -18,13 +51,13 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |---|---|---|---|---|---|---|---|
 |1|P0|Alle verschillen tussen staging en main inventariseren.|Getest|5 commits voor, 0 achter bij aanvang. Na integratie alleen wrangler.jsonc|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |2|P0|Openstaande pull requests controleren en afhandelen.|Getest|#92 en #91 samengevoegd|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
-|3|P0|Alle bestaande functionaliteiten uit beide branches behouden.|In uitvoering|421 regressietests. Volledige functionele dekking open|a2c9577 / cb52098|—|—|
+|3|P0|Alle bestaande functionaliteiten uit beide branches behouden.|In uitvoering|422 regressietests. Volledige functionele dekking open|a2c9577 / cb52098|—|—|
 |4|P0|Productie- en testconfiguraties gescheiden houden.|Getest|Live bindings nagezien, aparte D1 en twee R2-buckets per omgeving|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |5|P0|Mergeconflicten structureel oplossen.|Getest|Beide ouders behouden in fc1e434, productieconfiguratie behouden|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |6|P0|Overbodige branches en bestanden veilig opruimen.|In uitvoering|Geen verwijdering zonder aantoonbaar overbodige inhoud|a2c9577 / cb52098|—|—|
 |7|P0|Automatische systeemtesten verplicht stellen vóór publicatie.|Getest|release-check.mjs stopt bij fouten vóór deploy|a2c9577 / cb52098|—|—|
 |8|P0|Automatische controles na iedere deployment uitvoeren.|In uitvoering|Monitor draait elke vijf minuten. Directe controle per versie open|a2c9577 / cb52098|—|—|
-|9|P0|Rollbackprocedure controleren en testen.|In uitvoering|Vorige productieversie 2c1e5dcc-eeaa-445c-b539-64d1365a1583. Oefening open|a2c9577 / cb52098|—|—|
+|9|P0|Rollbackprocedure controleren en testen.|Getest|Versie 20 naar 17 en terug op afgeschermde Worker. Functionele rollback met gewijzigde code open.|PR #96|Proefomgeving|—|
 |10|P0|Staging en main functioneel gelijk houden.|In uitvoering|Zelfde applicatiecode. Controleer functieverschillen door omgevingsvlaggen|a2c9577 / cb52098|—|—|
 |11|P0|D1-databases controleren op integriteit.|Getest|quick_check ok en foreign_key_check leeg. Volledige integrity_check geweigerd door D1|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |12|P0|Alle databasemigraties verifiëren.|In uitvoering|2 migratieproeven geslaagd. Schemahistorie open|a2c9577 / cb52098|—|—|
@@ -63,7 +96,7 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |45|P0|Waarschuwingen bij systeemstoringen instellen.|In uitvoering|Externe ontvangst onbewezen|a2c9577 / cb52098|—|—|
 |46|P0|Laadtijden meten en optimaliseren.|In uitvoering|HTTP-monitor 160 ms productie en 275 ms test in eerste meting. Volledige laadtijd open|a2c9577 / cb52098|—|—|
 |47|P0|Node.js en afhankelijkheden actueel en veilig houden.|Getest|Node 24. Beide audits in run 733 geslaagd|a2c9577 / cb52098|—|—|
-|48|P0|Alle systeemtesten betrouwbaar laten functioneren.|Getest|413 geslaagd, 0 overgeslagen en 2 D1-tests|a2c9577 / cb52098|—|—|
+|48|P0|Alle systeemtesten betrouwbaar laten functioneren.|Getest|422 geslaagd, 0 overgeslagen en 2 D1-tests|PR #96|—|—|
 |49|P0|Onterechte negatieve systeemtestresultaten voorkomen.|In uitvoering|Historische monitorgebeurtenissen tellen niet als actuele fouten; mislukte actuele controles blijven rood|a2c9577 / cb52098|—|—|
 |50|P0|Alle API-endpoints testen.|In uitvoering|45 statische API-paden of voorvoegsels aangetroffen in worker.js. 58 sessiecontroles en 20 operatorcontroles geslaagd in ba065bd. Positieve dekking per rol nog onvolledig.|a2c9577 / cb52098|—|—|
 |51|P0|Alle gebruikersrollen afzonderlijk testen.|In uitvoering|Supervisor, 2e man en Operator krijgen de afgesproken standaardrechten · All role matrix cells can be switched on and off, existing sessions see the effective rights immediately · System status requires owner and same-origin POST; health exposes no identity|a2c9577 / cb52098|—|—|
@@ -80,7 +113,7 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |62|P0|Alle rapportages genereren en visueel controleren.|In uitvoering|Rapportfuncties werken in een afzonderlijke browsercontext met bundlernaamhelper · Afdruk van werkzaamheden per operator vereist ureninzage, ook als enige keuze|a2c9577 / cb52098|—|—|
 |63|P0|Mobiele praktijktesten uitvoeren.|Geblokkeerd|Fysieke iPhone en Android nodig|a2c9577 / cb52098|—|—|
 |64|P0|Back-up daadwerkelijk terugzetten in een veilige testomgeving.|Getest|R2-archief naar lege SQLite teruggezet, zie herstelproef.|8770621|Geïsoleerd|Geen productiegegevens|
-|65|P0|Volledige regressietesten uitvoeren.|In uitvoering|421 tests geslaagd. Praktijkscenario’s open|a2c9577 / cb52098|—|—|
+|65|P0|Volledige regressietesten uitvoeren.|In uitvoering|422 tests geslaagd. Praktijkscenario’s open|a2c9577 / cb52098|—|—|
 |66|P0|Beveiligingstesten uitvoeren.|In uitvoering|All role matrix cells can be switched on and off, existing sessions see the effective rights immediately · Encrypted MFA secret is bound to the subject and cannot be substituted · System status requires owner and same-origin POST; health exposes no identity|a2c9577 / cb52098|—|—|
 |67|P0|Productiepublicatie valideren.|Gepubliceerd|Cloudflare productie 49637bc8-d3dd-4d6f-8728-c30a114ae907 op 100% sinds 14.39 CET. Build 334db391-ad1c-4933-8625-d2331e9f5406 geslaagd. 413/413 en 2 D1-tests. Productiebindings bevestigd.|a2c9577 / cb52098|—|Live|
 |68|P0|Eindrapport met aantoonbare testresultaten opstellen.|In uitvoering|Tussenstand. Eindrapport volgt na bewijs per onderdeel|a2c9577 / cb52098|—|—|
