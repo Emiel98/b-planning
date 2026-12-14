@@ -65,6 +65,7 @@ with sync_playwright() as pw:
         pdf.set_content(html)
         raw=pdf.pdf(prefer_css_page_size=True,print_background=True)
         doc=fitz.open(stream=raw,filetype='pdf')
+        if os.environ.get('PB_QA_OUTPUT'): doc.save(pathlib.Path(os.environ['PB_QA_OUTPUT']) / ('forecast-'+mode+'.pdf'))
         assert all((p.rect.width>p.rect.height)==(mode=='landscape') for p in doc)
         assert all(p.get_text().strip() for p in doc)
         print(mode,len(doc),len(raw),[len(p.get_text()) for p in doc])

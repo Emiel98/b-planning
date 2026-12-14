@@ -65,6 +65,7 @@ with sync_playwright() as pw:
             pdf=page.context.new_page()
             pdf.set_content(html)
             doc=fitz.open(stream=pdf.pdf(prefer_css_page_size=True,print_background=True),filetype='pdf')
+            if os.environ.get('PB_QA_OUTPUT'): doc.save(pathlib.Path(os.environ['PB_QA_OUTPUT']) / (t+'-'+o+'.pdf'))
             content=' '.join(p.get_text() for p in doc)
             assert all((p.rect.width>p.rect.height)==(o=='landscape') for p in doc)
             assert len(content)>80 and 'undefined' not in content and 'NaN' not in content

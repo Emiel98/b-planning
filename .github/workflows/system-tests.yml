@@ -59,3 +59,47 @@ jobs:
         run: |
           npm install --prefix tests --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --prefix tests --audit-level=low
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/qa"
+          echo "$RUNNER_TEMP/qa/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/qa/bin/pip" install playwright==1.56.0 pymupdf==1.26.5
+          echo "PB_CHROMIUM=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Desktop and touch layouts
+        run: node tests/qa-browser.mjs
+      - name: Report and forecast PDFs
+        if: success() || failure()
+        run: |
+          mkdir -p qa-output
+          export PB_QA_OUTPUT="$PWD/qa-output"
+          node tests/qa-browser.mjs --reports-pdf
+          node tests/qa-browser.mjs --forecast-pdf
+      - name: Planning and production
+        if: success() || failure()
+        run: |
+          node tests/qa-browser.mjs --planning
+          node tests/qa-browser.mjs --production
+      - name: Access and recovery
+        if: success() || failure()
+        run: |
+          node tests/qa-browser.mjs --print-access
+          node tests/qa-browser.mjs --recovery
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: synthetic-pdfs
+          path: qa-output/*.pdf
+          retention-days: 3
+          if-no-files-found: error
