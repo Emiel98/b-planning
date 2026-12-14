@@ -30,9 +30,9 @@ export const IOS_CSS = String.raw`
 .pb-ios-install p { margin:6px 0;font-size:13px; }
 @media print { .pb-ios-install { display:none!important; } }
 `;
-export function iosClient(){
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+export function iosClient(browserNavigator){
+ const ios=/iPhone|iPad|iPod/.test(browserNavigator.userAgent)||(browserNavigator.platform==='MacIntel'&&browserNavigator.maxTouchPoints>1);
+ const installed=matchMedia('(display-mode: standalone)').matches||browserNavigator.standalone===true;
 
  const login=document.getElementById('pinform');
  if(ios&&login){
@@ -44,14 +44,14 @@ export function iosClient(){
   }
  }
  // Refresh the badge from the authenticated account, never from local storage.
- const applyBadge=async count=>{try{if(count>0&&typeof navigator.setAppBadge==='function')await navigator.setAppBadge(count);else if(typeof navigator.clearAppBadge==='function')await navigator.clearAppBadge();}catch{}};
- const refreshBadge=async()=>{if(!installed||!('setAppBadge' in navigator))return;try{const r=await fetch('/api/notifications/unread',{credentials:'same-origin',cache:'no-store'});if(r.status===401||r.status===403||r.redirected){await applyBadge(0);return;}if(!r.ok)return;const data=await r.json();if(Number.isSafeInteger(data.count)&&data.count>=0)await applyBadge(data.count);}catch{}};
+ const applyBadge=async count=>{try{if(count>0&&typeof browserNavigator.setAppBadge==='function')await browserNavigator.setAppBadge(count);else if(typeof browserNavigator.clearAppBadge==='function')await browserNavigator.clearAppBadge();}catch{}};
+ const refreshBadge=async()=>{if(!installed||!('setAppBadge' in browserNavigator))return;try{const r=await fetch('/api/notifications/unread',{credentials:'same-origin',cache:'no-store'});if(r.status===401||r.status===403||r.redirected){await applyBadge(0);return;}if(!r.ok)return;const data=await r.json();if(Number.isSafeInteger(data.count)&&data.count>=0)await applyBadge(data.count);}catch{}};
  document.addEventListener('click',async event=>{const b=event.target.closest?.('[data-pb-mark-read]');if(!b||b.disabled)return;b.disabled=true;const original=b.textContent;try{const r=await fetch('/api/notifications/read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({through:Number(b.dataset.pbMarkRead)})});if(!r.ok)throw Error('Niet opgeslagen');const d=await r.json();await applyBadge(d.count);b.textContent='Gelezen';b.closest('.push-history')?.querySelectorAll('[data-pb-unread]').forEach(n=>{n.removeAttribute('data-pb-unread');const label=n.querySelector('.pb-unread-label');if(label)label.remove();});}catch{b.textContent=original+' (opnieuw proberen)';b.disabled=false;}});
  if(!ios||!installed)return;
  refreshBadge();window.addEventListener('pageshow',refreshBadge);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshBadge();});
  document.documentElement.classList.add('pb-ios-standalone');
- if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(typeof reg.update==='function')return reg.update();}).catch(()=>{});
+ if('serviceWorker' in browserNavigator){
+  browserNavigator.serviceWorker.register('/sw.js',{scope:'/'}).then(reg=>{if(typeof reg.update==='function')return reg.update();}).catch(()=>{});
  }
  const viewport=window.visualViewport;
  if(viewport){
@@ -76,6 +76,6 @@ export function addIosSupport(html){
  if(!head.includes('id="pb-ios-style"'))html=html.slice(0,headEnd)+missing+'<style id="pb-ios-style">'+IOS_CSS+'</style>'+html.slice(headEnd);
  // Bundlers preserve function names using __name. The serialized client needs
  // its own helper, including on login pages without the main application script.
- if(!html.includes('id="pb-ios-client"')){const end=html.toLowerCase().lastIndexOf('</body>');html=html.slice(0,end)+'<script id="pb-ios-client">(()=>{const __name=(fn,name)=>Object.defineProperty(fn,"name",{value:name,configurable:true});('+iosClient.toString()+')();})();</script>'+html.slice(end);}
+ if(!html.includes('id="pb-ios-client"')){const end=html.toLowerCase().lastIndexOf('</body>');html=html.slice(0,end)+'<script id="pb-ios-client">(()=>{const __name=(fn,name)=>Object.defineProperty(fn,"name",{value:name,configurable:true});('+iosClient.toString()+')(window.navigator);})();</script>'+html.slice(end);}
  return html;
 }
