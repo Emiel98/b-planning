@@ -101,7 +101,7 @@ with sync_playwright() as pw:
         expect(dialog.locator('#pb-personnel-partial')).to_be_visible()
         dialog.locator('#pb-personnel-cancel').click()
         page.locator('#pb-replacement').click()
-        expect(page.locator('#pb-opt-title')).to_have_text('Optimalisatievoorstel')
+        expect(page.locator('#pb-opt-title')).to_have_text('Herverdelingsvoorstel')
         expect(page.locator('dialog[open]')).to_contain_text('Nog niet ingepland')
         expect(page.locator('dialog[open] [data-apply]')).to_be_disabled()
         page.locator('dialog[open] [data-close]').click()

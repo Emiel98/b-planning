@@ -22,7 +22,7 @@ def login(browser, width):
                                   has_touch=width < 600, is_mobile=width < 600, service_workers='block')
     context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin + '/') else route.abort())
     page = context.new_page()
-    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('pageerror', lambda e: errors.append(e.stack))
     page.set_default_timeout(10000)
     page.goto(origin + '/login')
     if width < 600:

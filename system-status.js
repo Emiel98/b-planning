@@ -14,10 +14,25 @@ export async function systemSchema(db){
  ]).catch(e=>{schema.delete(db);throw e;}));
  return schema.get(db);
 }
-export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID()){
+export function technicalErrorCode(error,fallback='UNEXPECTED'){
+ // Inspect locally; only a fixed category leaves this function. Never log the message.
+ const message=String(error?.message||'');
+ if(/too many (?:SQL queries|subrequests)/i.test(message))return 'QUERY_LIMIT';
+ if(/cannot perform I\/O on behalf of a different request|I\/O.*different request/i.test(message))return 'IO_CONTEXT';
+ if(/D1_(?:ERROR|EXEC_ERROR)/.test(message)){
+  if(/overloaded|SQLITE_BUSY|database is locked|reset|temporarily unavailable/i.test(message))return 'D1_UNAVAILABLE';
+  if(/no such (?:table|column)|has no column named/i.test(message))return 'D1_SCHEMA';
+  if(/constraint failed|SQLITE_CONSTRAINT/i.test(message))return 'D1_CONSTRAINT';
+  return 'D1_FAILED';
+ }
+ if(error?.name==='TimeoutError'||error?.name==='AbortError')return 'TIMEOUT';
+ return fallback;
+}
+export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID(),error){
  // Never persist exception text, URLs, credentials, request bodies or employee data.
- const safeSource=['request','cron','monitor','backup','mail','duty'].includes(source)?source:'request';
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED'].includes(code)?code:'UNEXPECTED';
+ const safeSource=['request','cron','monitor','backup','mail','duty','rights'].includes(source)?source:'request';
+ const diagnostic=technicalErrorCode(error,code);
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
@@ -69,7 +84,7 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  const claim=await env.DB.prepare("INSERT INTO pb_system_leases(name,until_ms) VALUES('checks',?) ON CONFLICT(name) DO UPDATE SET until_ms=excluded.until_ms WHERE pb_system_leases.until_ms<=?").bind(leaseUntil,now).run();
  if(!claim.meta?.changes)return {busy:true};
  try{
- const save=async(component,fn)=>{const start=Date.now();let result;try{result=await fn();}catch{result={status:'error',detail:'Controle mislukt; zie technisch foutenlogboek.'};await recordSystemError(env,'monitor','CHECK_FAILED');}
+ const save=async(component,fn)=>{const start=Date.now();let result;try{result=await fn();}catch(error){const reference=await recordSystemError(env,'monitor','CHECK_FAILED',undefined,error);result={status:'error',detail:'Controle mislukt. Referentie: '+reference+'.'};}
  const elapsed=Date.now()-start;
  await env.DB.prepare('INSERT INTO pb_system_checks(component,status,detail,checked_at,duration_ms) VALUES(?,?,?,?,?) ON CONFLICT(component) DO UPDATE SET status=excluded.status,detail=excluded.detail,checked_at=excluded.checked_at,duration_ms=excluded.duration_ms').bind(component,result.status,result.detail,Date.now(),elapsed).run();
  if(['production','staging'].includes(component)&&result.status!=='unknown'&&result.publicMeasured!==false)await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind('v2-'+crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();

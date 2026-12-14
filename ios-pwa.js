@@ -74,6 +74,8 @@ export function addIosSupport(html){
  const head=html.slice(0,headEnd);
  const missing=tags.filter(([pattern])=>!pattern.test(head)).map(([,tag])=>tag).join('');
  if(!head.includes('id="pb-ios-style"'))html=html.slice(0,headEnd)+missing+'<style id="pb-ios-style">'+IOS_CSS+'</style>'+html.slice(headEnd);
- if(!html.includes('id="pb-ios-client"')){const end=html.toLowerCase().lastIndexOf('</body>');html=html.slice(0,end)+'<script id="pb-ios-client">('+iosClient.toString()+')();</script>'+html.slice(end);}
+ // Bundlers preserve function names using __name. The serialized client needs
+ // its own helper, including on login pages without the main application script.
+ if(!html.includes('id="pb-ios-client"')){const end=html.toLowerCase().lastIndexOf('</body>');html=html.slice(0,end)+'<script id="pb-ios-client">(()=>{const __name=(fn,name)=>Object.defineProperty(fn,"name",{value:name,configurable:true});('+iosClient.toString()+')();})();</script>'+html.slice(end);}
  return html;
 }
