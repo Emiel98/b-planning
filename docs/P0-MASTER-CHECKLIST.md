@@ -1,6 +1,8 @@
 # Ploeg B Planning · P0 · 14 december 2026
 
-Deelrapport. Volgende controle is de afzonderlijke bevoegdheid voor genereren, bekijken en afdrukken per rol. Controleer daarna supervisorbeperkingen bij gecombineerde werkzaamheden.
+Deelrapport. Eerstvolgende taak is een gecontroleerde Worker-rollback in een aparte testomgeving en daarna controle van de resterende rollen per API-methode.
+
+[GitHub Actions 49302214754](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49302214754) op ff19552. 421 geslaagd. Voor supervisor, tweede man en operator zijn lezen, genereren en afdrukken apart toegekend en ingetrokken binnen bestaande sessies. Een verouderde afdrukversie geeft 409. Zonder kijkrecht worden ook genereren en afdrukken geweigerd. De simulatie wijzigt geen live rechten.
 
 [GitHub Actions 49301692792](https://github.com/emiellotharverhagen-cpu/b-planning/actions/runs/49301692792) op ba065bd, opgenomen in staging 8770621. 420 geslaagd, geen fouten of overgeslagen tests. De tests voeren 58 verzoeken zonder sessie en 20 geweigerde operatorhandelingen uit. De bestaande automatische back-upproef draait voortaan bij elke release.
 
@@ -16,7 +18,7 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |---|---|---|---|---|---|---|---|
 |1|P0|Alle verschillen tussen staging en main inventariseren.|Getest|5 commits voor, 0 achter bij aanvang. Na integratie alleen wrangler.jsonc|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |2|P0|Openstaande pull requests controleren en afhandelen.|Getest|#92 en #91 samengevoegd|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
-|3|P0|Alle bestaande functionaliteiten uit beide branches behouden.|In uitvoering|413 regressietests. Volledige functionele dekking open|a2c9577 / cb52098|—|—|
+|3|P0|Alle bestaande functionaliteiten uit beide branches behouden.|In uitvoering|421 regressietests. Volledige functionele dekking open|a2c9577 / cb52098|—|—|
 |4|P0|Productie- en testconfiguraties gescheiden houden.|Getest|Live bindings nagezien, aparte D1 en twee R2-buckets per omgeving|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |5|P0|Mergeconflicten structureel oplossen.|Getest|Beide ouders behouden in fc1e434, productieconfiguratie behouden|a2c9577 / cb52098|Gecontroleerd|Gecontroleerd|
 |6|P0|Overbodige branches en bestanden veilig opruimen.|In uitvoering|Geen verwijdering zonder aantoonbaar overbodige inhoud|a2c9577 / cb52098|—|—|
@@ -70,7 +72,7 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |54|P0|Intelligente planning met normale bezetting testen.|Getest|Twee zelfstandige medewerkers leveren voldoende uren zonder tijdschema|a2c9577 / cb52098|—|—|
 |55|P0|Intelligente planning met personeelstekort testen.|Getest|Een onoplosbaar tekort blokkeert geen andere gewenste inzet · Een bevoegde reserve kan flexibele uren verschuiven naar een tekort|a2c9577 / cb52098|—|—|
 |56|P0|Intelligente planning met gedeeltelijke aanwezigheid testen.|Getest|Deeltijd met bestaande uren blijft zichtbaar en telt nooit als volledige kracht · Deeltijd zonder kloktijden is mogelijk na bevestigde aanwezigheid|a2c9577 / cb52098|—|—|
-|57|P0|Supervisorbeperkingen en gecombineerde werkzaamheden testen.|In uitvoering|Supervisor uitsluiten bij centrifuges en combineren met leiding nog apart bewijzen|a2c9577 / cb52098|—|—|
+|57|P0|Supervisorbeperkingen en gecombineerde werkzaamheden testen.|Getest|57 lokale planningstests geslaagd. Autoclaaf plus 4 uur parallel Leiding, geen Centrifuges, tekort zichtbaar en maximaal 8 uur.|PR #95|Lokale test|—|
 |58|P0|Productieberekeningen met bekende praktijkuitkomsten testen.|In uitvoering|Jackering slaat de mengtanks over en heeft een eigen verhouding · Twee routes, volle tank naar boven afgerond en voorraad precies eenmaal gebruikt · BB-meting gebruikt de gemeten groep en het actuele aantal apart · Autoclaafmeting gebruikt de verwerkte fracties en de meetgroep, ook bij minder actieve machines|a2c9577 / cb52098|—|—|
 |59|P0|Vakantie, ziekte en overwerk gezamenlijk testen.|In uitvoering|Vakantieplanner maakt en verwijdert samenhangende dienstregels · Extern overwerk is opgenomen in urenrapportage en automatische managementrapporten|a2c9577 / cb52098|—|—|
 |60|P0|Dienstafsluiting en heropening testen.|Getest|Server-side afsluiten gebruikt controle en versiecontrole · Heropenen vereist een betekenisvolle reden en Supervisor-recht · Voortijdig afsluiten vereist recht en bevestiging en blokkeert onvolledige of toekomstige diensten|a2c9577 / cb52098|—|—|
@@ -78,7 +80,7 @@ Het externe [oefenarchief](evidence/2026-12-12-closed-shift-restore.json) en all
 |62|P0|Alle rapportages genereren en visueel controleren.|In uitvoering|Rapportfuncties werken in een afzonderlijke browsercontext met bundlernaamhelper · Afdruk van werkzaamheden per operator vereist ureninzage, ook als enige keuze|a2c9577 / cb52098|—|—|
 |63|P0|Mobiele praktijktesten uitvoeren.|Geblokkeerd|Fysieke iPhone en Android nodig|a2c9577 / cb52098|—|—|
 |64|P0|Back-up daadwerkelijk terugzetten in een veilige testomgeving.|Getest|R2-archief naar lege SQLite teruggezet, zie herstelproef.|8770621|Geïsoleerd|Geen productiegegevens|
-|65|P0|Volledige regressietesten uitvoeren.|In uitvoering|420 tests geslaagd. Praktijkscenario’s open|a2c9577 / cb52098|—|—|
+|65|P0|Volledige regressietesten uitvoeren.|In uitvoering|421 tests geslaagd. Praktijkscenario’s open|a2c9577 / cb52098|—|—|
 |66|P0|Beveiligingstesten uitvoeren.|In uitvoering|All role matrix cells can be switched on and off, existing sessions see the effective rights immediately · Encrypted MFA secret is bound to the subject and cannot be substituted · System status requires owner and same-origin POST; health exposes no identity|a2c9577 / cb52098|—|—|
 |67|P0|Productiepublicatie valideren.|Gepubliceerd|Cloudflare productie 49637bc8-d3dd-4d6f-8728-c30a114ae907 op 100% sinds 14.39 CET. Build 334db391-ad1c-4933-8625-d2331e9f5406 geslaagd. 413/413 en 2 D1-tests. Productiebindings bevestigd.|a2c9577 / cb52098|—|Live|
 |68|P0|Eindrapport met aantoonbare testresultaten opstellen.|In uitvoering|Tussenstand. Eindrapport volgt na bewijs per onderdeel|a2c9577 / cb52098|—|—|

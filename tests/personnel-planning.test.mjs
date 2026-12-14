@@ -581,3 +581,19 @@ test('role limits hold in the standard planner and mandatory break stays availab
  assert.ok(plan.coverage.find(g=>g.task==='X').missingHours>0);
 });
 
+
+test('Supervisor combineert Autoclaaf met Leiding zonder dubbele uren of inzet bij Centrifuges',()=>{
+ const tasks=['Autoclaaf','Leiding','Centrifuges','Pauze','Schoonmaak'];
+ const c=fixture({tasks,people:[{name:'A',active:true,role:'Autoclaaf',planningRole:'supervisor'}],
+ qualifications:tasks.map(task=>({name:'A',task,level:'Zelfstandig'})),
+ minimum:[{task:'Autoclaaf',morning:1,planMode:'fixed',planHours:4,parallelTask:'Leiding'},
+ {task:'Leiding',morning:0,supervisorLimit:4},{task:'Centrifuges',morning:1,supervisorLimit:0}],
+ taskDefaults:[{task:'Pauze',hours:.5},{task:'Schoonmaak',hours:1}]});
+ const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ const row=plan.rows.find(r=>r.name==='A');
+ assert.equal(row.tasks.some(t=>t.task==='Centrifuges'),false);
+ assert.ok(plan.coverage.find(g=>g.task==='Centrifuges').missingHours>0);
+ assert.equal(plan.balance.available,8);
+ assert.equal(plan.parallelResponsibilities.find(r=>r.task==='Leiding').hours,4);
+ assert.ok(row.tasks.reduce((n,t)=>n+t.hours,0)<=8);
+});
