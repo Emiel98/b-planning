@@ -24,7 +24,7 @@ test('effective permissions respect personal allow, deny and expired exceptions'
  const code=source.slice(source.indexOf('async function pbCurrentRights('),source.indexOf('function pbChangedPlanningRights('));
  const now=Date.now(),rows=[{permission:'operators.minimum',enabled:0,expires:null},{permission:'operators.gewenst',enabled:1,expires:null},{permission:'operators.prioriteit',enabled:1,expires:now+60000},{permission:'werkzaamheden.voorkeuren',enabled:1,expires:now-60000}];
  const db={prepare(sql){return {bind(...args){return {async all(){return {results:sql.includes('pb_right_exceptions')?rows.filter(x=>x.expires===null||x.expires>args[1]):[{permission:'operators.minimum'}]}}}}}}};
- const context={db,session:{userId:'a',staffRole:'operator'},pbInitRoleRights:async()=>{},pbMigrateSplitRights:async()=>{},pbInitExceptions:async()=>{},pbLogExpiredRights:async()=>{},pbNormalizeStaffRole:x=>x,PB_RIGHTS:rows.map(x=>[x.permission])};
+ const context={db,session:{userId:'a',staffRole:'operator'},pbTemporaryActive:async()=>null,pbInitRoleRights:async()=>{},pbMigrateSplitRights:async()=>{},pbInitExceptions:async()=>{},pbLogExpiredRights:async()=>{},pbNormalizeStaffRole:x=>x,PB_RIGHTS:rows.map(x=>[x.permission])};
  const result=await vm.runInNewContext(code+'\npbCurrentRights(db,session)',context);
  assert.deepEqual([...result].sort(),['operators.gewenst','operators.prioriteit']);
 });

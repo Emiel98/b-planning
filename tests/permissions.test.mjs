@@ -65,7 +65,7 @@ test('Effectieve rechten respecteren toekenning, intrekking en hoofdbeheerder', 
  let grants=[],exceptions=[];
  const db={prepare(sql){return {bind(){return this},async all(){return {results:sql.includes('pb_right_exceptions')?exceptions:grants}}}}};
  const noop=async()=>{};
- const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:rights,pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
+ const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:rights,pbTemporaryActive:async()=>null,pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
  assert.equal((await current(db,{userId:null})).has(permission),true);
  const user={userId:'operator-1',staffRole:'operator'};
  assert.equal((await current(db,user)).has(permission),false);
@@ -83,6 +83,6 @@ test('Persoonlijke uitzonderingen blijven werken voor gewone rechten',async()=>{
  const permission='planning.prognose';let grants=[],exceptions=[];
  const db={prepare(sql){return {bind(){return this},async all(){return {results:sql.includes('pb_right_exceptions')?exceptions:grants}}}}};
  const noop=async()=>{};
- const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:[[permission,'Prognose']],pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
+ const current=vm.runInNewContext(source.slice(a,b)+';pbCurrentRights;', {PB_RIGHTS:[[permission,'Prognose']],pbTemporaryActive:async()=>null,pbInitRoleRights:noop,pbMigrateSplitRights:noop,pbInitExceptions:noop,pbLogExpiredRights:noop,pbNormalizeStaffRole:x=>x,Date});
  for(const role of ['supervisor','second','operator']){const user={userId:role,staffRole:role};grants=[];exceptions=[];assert.equal((await current(db,user)).has(permission),false);exceptions=[{permission,enabled:1}];assert.equal((await current(db,user)).has(permission),true);grants=[{permission}];exceptions=[{permission,enabled:0}];assert.equal((await current(db,user)).has(permission),false);}
 });

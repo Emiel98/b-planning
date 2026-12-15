@@ -95,8 +95,15 @@ export async function restoreIsolatedArchive({db, documents:target, backups, key
   if (isolated !== true || !expectedDigest) throw Error('Geïsoleerde herstelomgeving en verwacht manifest vereist');
   const verified = await verifyArchive(backups, key, expectedDigest);
   if (verified.status !== 'verified') throw Error('Oud formaat ondersteunt geen volledig herstel');
-  const current = await captureDatabase(db), source = verified.database;
+  const current = await captureDatabase(db), archived = verified.database;
   const schemas = new Map(current.tables.map(t => [t.name,t]));
+  // The temporary-function migration is additive. Pre-migration archives have
+  // no assignments: on isolated recovery, explicitly restore that table empty.
+  // Never synthesize rows or allow any other missing/unknown application table.
+  const source = {...archived,tables:[...archived.tables]};
+  if (schemas.has('pb_temporary_functions') && !source.tables.some(t => t.name === 'pb_temporary_functions')) {
+    source.tables.push({...schemas.get('pb_temporary_functions'),rows:[]});
+  }
   if (source.tables.length !== schemas.size || new Set(source.tables.map(t => t.name)).size !== schemas.size) throw Error('Databasedekking wijkt af');
   for (const table of source.tables) {
     const existing = schemas.get(table.name);
