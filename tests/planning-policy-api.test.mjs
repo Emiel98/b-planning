@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {app} from './helpers/app.mjs';
+
+test('Owner delegates planning policy fields separately; existing sessions cannot bypass limits through the API',async()=>{
+ const a=await app();
+ try{
+  const {DB,cookies,request}=a;
+  await DB.prepare("UPDATE planner_data SET value=? WHERE key='tasks'").bind(JSON.stringify(['Mengtanks','Autoclaven','Overwerk'])).run();
+  const base={task:'Mengtanks',morning:1,morningDesired:2,planMode:'fixed',planHours:4,supervisorLimit:1,secondLimit:2};
+  await DB.prepare("UPDATE planner_data SET value=? WHERE key='minimum'").bind(JSON.stringify([base])).run();
+  const read=async role=>{
+   const r=await request('/api/bootstrap',{cookie:cookies[role]});assert.equal(r.status,200);return r.json();
+  };
+  const write=async(role,patch,remove=[])=>{
+   const b=await read('owner'),row={...b.state.minimum[0],...patch};
+   for(const k of remove)delete row[k];
+   return request('/api/minimum',{method:'PUT',cookie:cookies[role],json:[row],headers:{'If-Match':String(b.versions.minimum)}});
+  };
+  const check=async(role,patch,status,remove=[])=>{
+   const before=await DB.prepare("SELECT value,version FROM planner_data WHERE key='minimum'").first();
+   const r=await write(role,patch,remove);
+   assert.equal(r.status,status,role+' '+JSON.stringify(patch)+' '+await r.text());
+   if(status!==200)assert.deepEqual(await DB.prepare("SELECT value,version FROM planner_data WHERE key='minimum'").first(),before);
+  };
+  const uid=(await DB.prepare("SELECT id FROM user_accounts WHERE person_id='person-0'").first()).id;
+  const grant=async(permission,mode,cookie=cookies.owner)=>{
+   const r=await request('/roles/exception',{method:'POST',cookie,form:{user_id:uid,permission,mode,expires:''}});
+   assert.equal(r.status,cookie===cookies.owner?200:403,await r.text());
+  };
+  for(const key of ['planning.functiebeperkingen','planning.combineerbaarheid']){
+   assert.ok((await read('owner')).user.permissions.includes(key));
+   for(const role of ['supervisor','second','operator'])assert.ok(!(await read(role)).user.permissions.includes(key));
+  }
+  assert.ok((await read('supervisor')).user.permissions.includes('planning.intelligente_procesuren'));
+  await check('supervisor',{planHours:3},200);
+  await check('supervisor',{supervisorLimit:0},403);
+  await check('supervisor',{secondLimit:4},403);
+  await check('supervisor',{parallelTask:'Autoclaven'},403);
+  await check('supervisor',{},403,['supervisorLimit']);
+  await grant('planning.functiebeperkingen','allow',cookies.supervisor);
+  await grant('planning.functiebeperkingen','allow');
+  await check('supervisor',{supervisorLimit:0,secondLimit:4},200);
+  await check('supervisor',{supervisorLimit:1,parallelTask:'Autoclaven'},403);
+  await grant('planning.combineerbaarheid','allow');
+  await check('supervisor',{parallelTask:'Autoclaven'},200);
+  await grant('planning.functiebeperkingen','deny');
+  await check('supervisor',{supervisorLimit:1},403);
+  await check('supervisor',{},200,['parallelTask']);
+  await grant('planning.combineerbaarheid','remove');
+  await check('supervisor',{parallelTask:'Autoclaven'},403);
+  await check('owner',{supervisorLimit:1,parallelTask:'Autoclaven'},200);
+  await check('owner',{parallelTask:'Mengtanks'},400);
+  await check('second',{supervisorLimit:4},403);
+  await check('operator',{supervisorLimit:4},403);
+ }finally{await a.close();}
+});
