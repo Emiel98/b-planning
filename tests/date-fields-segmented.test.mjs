@@ -24,9 +24,10 @@ function fixture(value='2026-12-07',id='date'){
  }
  class Input extends Element{constructor(){super('input');this._value='';}get value(){return this._value;}set value(v){this._value=String(v);}}
  const source=new Input();source.id=id;source.type='date';source.value=value;source.name='date';
- const body=new Element('body');body.append(source);const document={nodeType:9,body,createElement:t=>t==='input'?new Input():new Element(t),querySelectorAll:q=>body.querySelectorAll(q)};
+ const body=new Element('body');body.append(source);const dedicated=id==='pb-personnel-date';const picker=new Element('button');if(dedicated){source.dataset.pbDutchDate='true';picker.id='pb-personnel-calendar';picker.onclick=()=>source.showPicker();body.append(picker);}const document={nodeType:9,body,getElementById:key=>key===picker.id?picker:null,createElement:t=>t==='input'?new Input():new Element(t),querySelectorAll:q=>body.querySelectorAll(q)};
  class Event{constructor(type){this.type=type;}stopPropagation(){}preventDefault(){}}
  vm.runInNewContext('('+installDutchDateFields.toString()+')()', {HTMLInputElement:Input,document,MutationObserver:class{observe(){}},Event,Date,setTimeout});
+ if(dedicated)return {source,picker,body,events,Event};
  const wrap=body.children[0],field=wrap.children.find(x=>x.className==='pb-date-segments'),parts=field.children.filter(x=>x.className==='pb-date-part');
  return {source,wrap,field,parts,events,Event,body};
 }
@@ -62,4 +63,13 @@ test('forecast filters stack on phones and date controls occupy deliberate rows'
  assert.ok(h.includes('.pb-fc-filters select{box-sizing:border-box;height:42px;min-height:42px;'));
  const {wrap}=fixture('2026-12-07','pb-forecast-start');
  assert.deepEqual(wrap.children.map(x=>x.className),['pb-date-nav','pb-date-segments','pb-date-nav','pb-date-today']);
+});
+
+test('intelligent planning opens shared Dutch calendar without duplicating date controls',()=>{
+ const {source,picker,body,events,Event}=fixture('2026-12-15','pb-personnel-date');
+ assert.equal(body.children.length,2);picker.onclick();assert.equal(source.picked,undefined);
+ const dialog=body.children.find(x=>x.tag==='dialog');assert.equal(dialog.open,true);
+ const grid=dialog.children.find(x=>x.className==='pb-cal-grid');assert.deepEqual(grid.children.slice(0,7).map(x=>x.textContent),['ma','di','wo','do','vr','za','zo']);
+ grid.children.find(x=>x.tag==='button'&&x.textContent==='20').dispatchEvent(new Event('click'));
+ assert.equal(source.value,'2026-12-20');assert.deepEqual(events,['change']);assert.equal(dialog.open,false);
 });
