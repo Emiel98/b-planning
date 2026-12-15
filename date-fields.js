@@ -17,8 +17,62 @@ export function installDutchDateFields() {
     return validIso(iso)?iso:null;
   };
   const calendarIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
+  const dedicatedBound=new WeakSet();
+  function openCalendar(source,picker,publish,fallback){
+      if(source.disabled||source.readOnly)return;
+      const dialog=document.createElement('dialog');
+      dialog.className='pb-dutch-calendar';
+      dialog.setAttribute('aria-label','Datum kiezen');
+      let month=(validIso(source.value)?source.value:localToday()).slice(0,7);
+      const allowed=iso=>validIso(iso)&&(!validIso(source.min)||iso>=source.min)&&(!validIso(source.max)||iso<=source.max);
+      function addButton(parent,title,caption,handler,disabled=false){
+        const b=document.createElement('button');b.type='button';b.className='pb-cal-button';b.title=title;b.setAttribute('aria-label',title);b.textContent=caption;b.disabled=disabled;b.addEventListener('click',handler);parent.append(b);return b;
+      }
+      function choose(iso){if(allowed(iso)&&publish(iso))dialog.close();}
+      function move(delta){
+        const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);
+        const iso=d.toISOString().slice(0,10);if(validIso(iso)){month=iso.slice(0,7);render();}
+      }
+      function render(){
+        dialog.replaceChildren();
+        const head=document.createElement('div');head.className='pb-cal-head';
+        const title=document.createElement('strong');title.textContent=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));title.setAttribute('aria-live','polite');
+        addButton(head,'Vorige maand','‹',()=>move(-1),month==='0001-01');head.append(title);addButton(head,'Volgende maand','›',()=>move(1),month==='9999-12');dialog.append(head);
+        const grid=document.createElement('div');grid.className='pb-cal-grid';
+        for(const day of ['ma','di','wo','do','vr','za','zo']){const el=document.createElement('span');el.textContent=day;grid.append(el);}
+        const first=new Date(month+'-01T12:00:00Z');const offset=(first.getUTCDay()+6)%7;
+        for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
+        const end=new Date(first);end.setUTCMonth(end.getUTCMonth()+1,0);
+        for(let day=1;day<=end.getUTCDate();day++){
+          const iso=month+'-'+String(day).padStart(2,'0');
+          const caption=new Intl.DateTimeFormat('nl-NL',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+          const b=addButton(grid,caption,String(day),()=>choose(iso),!allowed(iso));
+          if(iso===source.value)b.setAttribute('aria-pressed','true');if(iso===localToday())b.setAttribute('aria-current','date');
+        }
+        dialog.append(grid);
+        const foot=document.createElement('div');foot.className='pb-cal-foot';
+        addButton(foot,'Vandaag','Vandaag',()=>choose(localToday()),!allowed(localToday()));
+        if(!source.required&&source.id!=='pb-personnel-date')addButton(foot,'Datum wissen','Wissen',()=>{if(publish(''))dialog.close();});
+        addButton(foot,'Kalender sluiten','Sluiten',()=>dialog.close());dialog.append(foot);
+      }
+      dialog.addEventListener('close',()=>{dialog.remove();if(picker.isConnected)picker.focus();},{once:true});
+      dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
+      document.body.append(dialog);render();
+      if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.remove();try{source.showPicker();}catch{fallback();}}
+  }
   function enhance(source) {
-    if (source.dataset.pbDutchDate) return; // Existing dedicated intelligent planning control.
+    if(source.id==='pb-personnel-date'&&source.dataset.pbDutchDate){
+      const picker=document.getElementById?.('pb-personnel-calendar');
+      if(!picker||dedicatedBound.has(source))return;
+      dedicatedBound.add(source);
+      picker.onclick=()=>openCalendar(source,picker,iso=>{
+        if(!validIso(iso))return false;
+        if(source.value!==iso){source.value=iso;source.dispatchEvent(new Event('change',{bubbles:true}));}
+        return true;
+      },()=>document.getElementById('pb-personnel-day')?.focus());
+      return;
+    }
+    if (source.dataset.pbDutchDate) return;
     source.dataset.pbDutchDate = 'true';
     const wrapper = document.createElement('span');
     wrapper.className = 'pb-date-field';
@@ -87,48 +141,7 @@ export function installDutchDateFields() {
     source.addEventListener('change',()=>{editing=false;setInvalid('');sync();});
     source.addEventListener('focus',()=>{if(!source.disabled&&!source.readOnly)parts[0].focus();});
     source.addEventListener('invalid',event=>{event.preventDefault();const message=source.validationMessage;parts[0].setCustomValidity(message);parts[0].reportValidity();parts[0].setCustomValidity('');});
-    picker.addEventListener('click',()=>{
-      if(source.disabled||source.readOnly)return;
-      const dialog=document.createElement('dialog');
-      dialog.className='pb-dutch-calendar';
-      dialog.setAttribute('aria-label','Datum kiezen');
-      let month=(validIso(source.value)?source.value:localToday()).slice(0,7);
-      const allowed=iso=>validIso(iso)&&(!validIso(source.min)||iso>=source.min)&&(!validIso(source.max)||iso<=source.max);
-      function addButton(parent,title,caption,handler,disabled=false){
-        const b=button('pb-cal-button',title,'');b.textContent=caption;b.disabled=disabled;b.addEventListener('click',handler);parent.append(b);return b;
-      }
-      function choose(iso){if(allowed(iso)&&publish(iso))dialog.close();}
-      function move(delta){
-        const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);
-        const iso=d.toISOString().slice(0,10);if(validIso(iso)){month=iso.slice(0,7);render();}
-      }
-      function render(){
-        dialog.replaceChildren();
-        const head=document.createElement('div');head.className='pb-cal-head';
-        const title=document.createElement('strong');title.textContent=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));title.setAttribute('aria-live','polite');
-        addButton(head,'Vorige maand','‹',()=>move(-1),month==='0001-01');head.append(title);addButton(head,'Volgende maand','›',()=>move(1),month==='9999-12');dialog.append(head);
-        const grid=document.createElement('div');grid.className='pb-cal-grid';
-        for(const day of ['ma','di','wo','do','vr','za','zo']){const el=document.createElement('span');el.textContent=day;grid.append(el);}
-        const first=new Date(month+'-01T12:00:00Z');const offset=(first.getUTCDay()+6)%7;
-        for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
-        const end=new Date(first);end.setUTCMonth(end.getUTCMonth()+1,0);
-        for(let day=1;day<=end.getUTCDate();day++){
-          const iso=month+'-'+String(day).padStart(2,'0');
-          const caption=new Intl.DateTimeFormat('nl-NL',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
-          const b=addButton(grid,caption,String(day),()=>choose(iso),!allowed(iso));
-          if(iso===source.value)b.setAttribute('aria-pressed','true');if(iso===localToday())b.setAttribute('aria-current','date');
-        }
-        dialog.append(grid);
-        const foot=document.createElement('div');foot.className='pb-cal-foot';
-        addButton(foot,'Vandaag','Vandaag',()=>choose(localToday()),!allowed(localToday()));
-        if(!source.required)addButton(foot,'Datum wissen','Wissen',()=>{if(publish(''))dialog.close();});
-        addButton(foot,'Kalender sluiten','Sluiten',()=>dialog.close());dialog.append(foot);
-      }
-      dialog.addEventListener('close',()=>{dialog.remove();if(picker.isConnected)picker.focus();},{once:true});
-      dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
-      document.body.append(dialog);render();
-      if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.remove();try{source.showPicker();}catch{parts[0].focus();}}
-    });
+    picker.addEventListener('click',()=>openCalendar(source,picker,publish,()=>parts[0].focus()));
     prev.addEventListener('click',()=>{const iso=shift(source.value,-1);if(iso)publish(iso);});
     next.addEventListener('click',()=>{const iso=shift(source.value,1);if(iso)publish(iso);});
     today.addEventListener('click',()=>publish(localToday()));
