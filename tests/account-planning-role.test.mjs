@@ -16,12 +16,15 @@ test('Account is authoritative for planning; stale edits and independent role ch
   assert.notEqual(after.versions.people,before.versions.people);
   const stale=await a.request('/api/people',{method:'PUT',cookie:owner,json:before.state.people,headers:{'If-Match':before.versions.people}});
   assert.equal(stale.status,409);
-  const next=after.state.people.map(p=>p.id==='person-1'?{...p,planningRole:'operator',planningRoleOverrides:{'2026-12-20':'second'}}:p);
+  const unauthorized=after.state.people.map(p=>p.id==='person-1'?{...p,planningRoleOverrides:{'2026-12-20':'second'}}:p);
+  const blockedOverride=await a.request('/api/people',{method:'PUT',cookie:owner,json:unauthorized,headers:{'If-Match':after.versions.people}});
+  assert.equal(blockedOverride.status,403);
+  const next=after.state.people.map(p=>p.id==='person-1'?{...p,planningRole:'operator',temporaryPlanningRoleOverrides:{'2026-12-20':'second'}}:p);
   const put=await a.request('/api/people',{method:'PUT',cookie:owner,json:next,headers:{'If-Match':after.versions.people}});
   assert.equal(put.status,200,await put.text());
   const person=(await boot()).state.people.find(p=>p.id==='person-1');
   assert.equal(person.planningRole,'supervisor');
-  assert.deepEqual(person.planningRoleOverrides,{'2026-12-20':'second'});
+  assert.equal(person.temporaryPlanningRoleOverrides,undefined);
   assert.equal((await a.DB.prepare('SELECT role FROM user_accounts WHERE id=?').bind(account.id).first()).role,'supervisor');
   const blocked=await a.request('/accounts/toggle',{method:'POST',cookie:owner,form:{id:account.id}});
   assert.equal(blocked.status,200);

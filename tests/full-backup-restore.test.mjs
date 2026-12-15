@@ -79,6 +79,21 @@ test('Full isolated application recovery, metadata and failure safety',{timeout:
    assert.equal((await target.prepare("SELECT closed_at FROM pb_shift_locks WHERE key='session/2026-12-11'").first()).closed_at,42);
    await assert.rejects(target.prepare("DELETE FROM planner_data WHERE key='session/2026-12-11'").run(),/PB_SHIFT_LOCKED/);
   });
+  await t.test('pre-migration archive restores without retaining temporary account grants',async()=>{
+   const schema=(await db.prepare("SELECT sql FROM sqlite_master WHERE name='pb_temporary_functions'").first()).sql;
+   await db.prepare('DROP TABLE pb_temporary_functions').run();
+   try{
+    const legacyId=await pbSnapshot(db,env,'Handmatig'),legacyCheck=await pbBackupInspect(db,legacyId);
+    const legacyKey='ploeg-b/'+new Date(legacyCheck.meta.ts).toISOString().slice(0,10)+'/'+legacyId+'.json';
+    assert.equal(legacyCheck.status,'verified');
+    const archive=await verifyArchive(backups,legacyKey,legacyCheck.manifest.digest);
+    assert.ok(!archive.database.tables.some(t=>t.name==='pb_temporary_functions'));
+    await target.prepare('INSERT INTO pb_temporary_functions(id,user_id,role,mode,start_date,end_date,permissions,windows,created) VALUES(?,?,?,?,?,?,?,?,?)').bind('old','fixture','supervisor','full','2026-12-15','2026-12-15','[]','[]',1).run();
+    const result=await restoreIsolatedArchive({...options(),key:legacyKey,expectedDigest:legacyCheck.manifest.digest});
+    assert.equal(result.ok,true);
+    assert.equal((await target.prepare('SELECT count(*) AS n FROM pb_temporary_functions').first()).n,0);
+   }finally{await db.prepare(schema).run();}
+  });
   await t.test('missing source file blocks external success without losing local recovery data',async()=>{
    await documents.delete('doc/v1.pdf');const failed=await pbSnapshot(db,env,'Handmatig');
    const status=await pbBackupInspect(db,failed);assert.equal(status.meta.external,0);assert.equal(status.status,'verified');assert.equal(status.manifest.documentsComplete,false);
