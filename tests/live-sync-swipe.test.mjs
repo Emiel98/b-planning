@@ -15,3 +15,18 @@ test('Navigating from Accounts to Operators loads current linked role before ren
  assert.equal(requests,1);assert.equal(rendered,'operator');assert.equal(c.committed.people[0].planningRole,'operator');assert.equal(c.versions.people,'2');assert.equal(c.busy,false);assert.equal(notified,false);
  c.view='accounts';c.api=async()=>{throw Error('Offline');};await c.navigate('medewerkers');assert.equal(c.view,'accounts');assert.equal(notified,true);assert.equal(c.busy,false);
 });
+
+
+test('Operator cards contain summary data and actions but no inline input fields or delete controls',()=>{
+ const ctx=vm.createContext({today:()=> '2026-12-15',pbPersonStatus:()=> 'Actief',pbEmployedOn:()=>true,pbMay:()=>true,esc:String,initials:()=> 'T',icon:()=> '',processTasks:()=>['Autoclaven'],options:()=>''});
+ vm.runInContext(h.slice(h.indexOf('const pbPersonRoleLabels='),h.indexOf('async function pbOpenPersonEditor(')),ctx);
+ const p={id:'p1',name:'Thijs',role:'Autoclaven',planningRole:'second',active:true,startDate:'2026-11-01',planningRoleOverrides:{'2026-12-15':'supervisor'}};
+ const card=ctx.pbPersonCard(p);
+ for(const label of ['Thijs','2e man','Autoclaven','01-11-2026','Vandaag: Supervisor','Maandoverzicht','Bewerken'])assert.ok(card.includes(label),label);
+ assert.doesNotMatch(card,/<(?:input|select|details)\b|data-person-delete/);
+ const editor=ctx.pbPersonEditMarkup(p,true,false);
+ for(const label of ['Algemeen','Tijdelijke functie per dienst','Dienstverband','Definitief verwijderen','Annuleren','Opslaan'])assert.ok(editor.includes(label),label);
+ assert.match(editor,/data-person-delete="p1"/);assert.match(editor,/name="personTask"/);
+ ctx.pbMay=()=>false;assert.doesNotMatch(ctx.pbPersonCard(p),/data-person-edit/);
+ assert.doesNotMatch(ctx.pbPersonEditMarkup(p,false,false),/type="submit"|data-person-delete|data-person-override-add/);
+});
