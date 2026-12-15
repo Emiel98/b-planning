@@ -929,9 +929,10 @@ async function pbBackupWarnSafe(env,kind,reference=''){try{await pbBackupWarning
 async function pbBackupWatch(env){
  if(env.PB_TEST_MODE===true)return;
  const now=Date.now(),hour=new Date(now).getUTCHours();if(hour<3)return;
- const latest=await env.DB.prepare("SELECT ts FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();
+ const latest=await env.DB.prepare("SELECT id,ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();
  if(!latest||now-Number(latest.ts)>26*3600000)await pbBackupWarnSafe(env,'missing');
  if(!env.BACKUPS)await pbBackupWarnSafe(env,'binding');
+ else if(latest&&Number(latest.external)!==1)await pbBackupWarnSafe(env,'external',latest.id);
 }
 async function pbSnapshot(db,env,origin='Automatisch'){
  try{return await pbSnapshotCreate(db,env,origin);}catch(e){await pbBackupWarnSafe(env,'local');throw e;}
