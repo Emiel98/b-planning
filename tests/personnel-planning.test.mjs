@@ -597,3 +597,19 @@ test('Supervisor combineert Autoclaaf met Leiding zonder dubbele uren of inzet b
  assert.equal(plan.parallelResponsibilities.find(r=>r.task==='Leiding').hours,4);
  assert.ok(row.tasks.reduce((n,t)=>n+t.hours,0)<=8);
 });
+
+
+test('optimal desired staffing prioritizes explicit preference and fixed work over process rank, but minimum wins',()=>{
+ const c=fixture({people:[{name:'A',id:'a',active:true,role:'X'}],qualifications:[{name:'A',task:'X',level:'Zelfstandig'},{name:'A',task:'Y',level:'Zelfstandig'}],minimum:[{task:'X',morningDesired:1,priority:5},{task:'Y',morningDesired:1,priority:2}]});
+ const task=()=>c.pbPersonnelPlan('2026-12-01').assignments[0].task;
+ assert.equal(task(),'X');
+ c.state.qualifications[1].preferred=true;assert.equal(task(),'Y');
+ c.state.qualifications[1].preferred=false;c.state.minimum[1].morning=1;assert.equal(task(),'Y');
+ c.state.minimum[1].morning=0;c.state.qualifications[0].level='Niet inzetbaar';assert.equal(task(),'Y');
+});
+test('optimal desired staffing preserves coverage when only one employee can fill a post',()=>{
+ const c=fixture({people:[{name:'A',id:'a',active:true,role:'X'},{name:'B',id:'b',active:true,role:'X'}],qualifications:[{name:'A',task:'X',level:'Zelfstandig',preferred:true},{name:'A',task:'Y',level:'Zelfstandig'},{name:'B',task:'X',level:'Zelfstandig'}],minimum:[{task:'X',morningDesired:1,priority:5},{task:'Y',morningDesired:1,priority:2}]});
+ const p=c.pbPersonnelPlan('2026-12-01');
+ assert.equal(p.assignments.find(a=>a.name==='B').task,'X');
+ assert.equal(p.assignments.find(a=>a.name==='A').task,'Y');
+});
