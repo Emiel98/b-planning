@@ -8,6 +8,11 @@ function fixture(value='2026-12-07',id='date'){
  class Element{
   constructor(tag='span'){this.tag=tag;this.nodeType=1;this.children=[];this.dataset={};this.attrs={};this.listeners={};this.className='';this.classList={add:n=>this.className+=' '+n};this.labels=[];this.disabled=false;this.readOnly=false;this.required=false;this.hidden=false;this.min='';this.max='';this.message='';}
   append(...els){for(const el of els){if(el.parent)el.parent.children=el.parent.children.filter(x=>x!==el);el.parent=this;this.children.push(el);}}
+  replaceChildren(...els){for(const el of this.children)el.parent=null;this.children=[];this.append(...els);}
+  remove(){if(this.parent){this.parent.children=this.parent.children.filter(x=>x!==this);this.parent=null;}}
+  get isConnected(){return !!this.parent;}
+  showModal(){this.open=true;}
+  close(){this.open=false;this.dispatchEvent({type:'close'});}
   before(el){const p=this.parent,i=p.children.indexOf(this);p.children.splice(i,0,el);el.parent=p;}
   setAttribute(k,v){this.attrs[k]=v;}getAttribute(k){return this.attrs[k]??null;}removeAttribute(k){delete this.attrs[k];}
   addEventListener(k,f){(this.listeners[k]??=[]).push(f);}
@@ -23,7 +28,7 @@ function fixture(value='2026-12-07',id='date'){
  class Event{constructor(type){this.type=type;}stopPropagation(){}preventDefault(){}}
  vm.runInNewContext('('+installDutchDateFields.toString()+')()', {HTMLInputElement:Input,document,MutationObserver:class{observe(){}},Event,Date,setTimeout});
  const wrap=body.children[0],field=wrap.children.find(x=>x.className==='pb-date-segments'),parts=field.children.filter(x=>x.className==='pb-date-part');
- return {source,wrap,field,parts,events,Event};
+ return {source,wrap,field,parts,events,Event,body};
 }
 test('Dutch segments update original ISO date immediately and reject invalid dates',()=>{
  const {source,parts,events,Event}=fixture();
@@ -37,10 +42,12 @@ test('Dutch segments update original ISO date immediately and reject invalid dat
  assert.equal(source.name,'date');
 });
 test('date arrows, calendar and existing duty navigation remain independent',()=>{
- const {source,wrap,field,Event}=fixture('2026-12-31');
+ const {source,wrap,field,Event,body}=fixture('2026-12-31');
  wrap.children.filter(x=>x.className==='pb-date-nav')[1].dispatchEvent(new Event('click'));
  assert.equal(source.value,'2027-01-01');
- field.children.find(x=>x.className==='pb-date-calendar').dispatchEvent(new Event('click'));assert.equal(source.picked,true);
+ field.children.find(x=>x.className==='pb-date-calendar').dispatchEvent(new Event('click'));const dialog=body.children.find(x=>x.tag==='dialog');assert.equal(dialog.open,true);
+ const grid=dialog.children.find(x=>x.className==='pb-cal-grid');assert.deepEqual(grid.children.slice(0,7).map(x=>x.textContent),['ma','di','wo','do','vr','za','zo']);
+ const day=grid.children.find(x=>x.tag==='button'&&x.textContent==='15');day.dispatchEvent(new Event('click'));assert.equal(source.value,'2027-01-15');assert.equal(dialog.open,false);assert.equal(body.children.includes(dialog),false);
  assert.equal(fixture('2026-12-07','datepick').wrap.children.filter(x=>x.className==='pb-date-nav').length,0);
  assert.match(DUTCH_DATE_FIELDS,/pb-date-segments/);
 });
