@@ -36,8 +36,10 @@ test('Temporary access is owner-managed, shift-bounded, explicit, revocable and 
   const original=await a.DB.prepare('SELECT role FROM user_accounts WHERE id=?').bind(id).first();assert.equal(original.role,'operator');
   // Permission does not follow altered shift settings after approval.
   const row=await active(),window=JSON.parse(row.windows)[0];assert.equal(window.end,Date.parse('2026-12-16T05:00:00Z'));
+  await a.DB.prepare("UPDATE planner_data SET value=? WHERE key='settings'").bind(JSON.stringify({morning:'07:00',afternoon:'14:00',night:'22:00'})).run();
   await clock('2026-12-16T00:30:00Z');assert.ok((await get()).permissions.includes('dienst.bewerken'));
   await clock('2026-12-16T05:00:00Z');assert.deepEqual((await get()).permissions.sort(),base);assert.equal((await get()).temporaryFunction,null);
+  await a.DB.prepare("UPDATE planner_data SET value=? WHERE key='settings'").bind(JSON.stringify({morning:'06:00',afternoon:'14:00',night:'22:00'})).run();
   await clock('2026-12-15T21:30:00Z');await revoke();assert.deepEqual((await get()).permissions.sort(),base);
   r=await create({temporary_mode:'full',confirm_full:'yes'});assert.match(await r.text(),/Tijdelijke functie opgeslagen/);
   const full=await get();assert.ok(full.permissions.includes('rapportages.bekijken'));assert.ok(full.permissions.includes('dienst.bewerken'));
