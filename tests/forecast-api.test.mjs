@@ -124,3 +124,37 @@ test('90 dagen met 24 medewerkers behouden alle uren, redenen en afdrukgegevens 
  const print=await a.request(endpoint+'/print',{cookie,method:'POST',json:{generatedAt:snapshot.generatedAt}});
  assert.equal(print.status,200);assert.deepEqual((await print.json()).plans,plans);
 }));
+
+test('forecast history keeps earlier versions that can be reopened and printed, limited to the latest twenty',withApp(async a=>{
+ const cookie=a.cookies.supervisor,history=async()=>(await(await a.request(endpoint+'?history=1',{cookie})).json()).history;
+ assert.deepEqual(await history(),[]);
+ const saved=[];
+ for(const horizon of [7,14]){const r=await a.request(endpoint,{cookie,method:'POST',json:{period:'range',start:'2026-12-01',horizon}});assert.equal(r.status,200);saved.push(await r.json());}
+ const list=await history();
+ assert.equal(list.length,2);
+ assert.deepEqual(list.map(h=>h.horizon),[14,7]);
+ assert.ok(list.every(h=>h.generatedBy==='Test Supervisor'&&h.start==='2026-12-01'&&h.period==='range'));
+ const old=await(await a.request(endpoint+'?id='+list[1].id,{cookie})).json();
+ assert.equal(old.snapshot.historyId,list[1].id);assert.equal(old.snapshot.data.plans.length,7);assert.equal(old.snapshot.generatedAt,saved[0].generatedAt);
+ const current=await(await a.request(endpoint,{cookie})).json();
+ assert.equal(current.snapshot.data.plans.length,14);assert.equal(current.snapshot.historyId,undefined);
+ const print=await a.request(endpoint+'/print',{cookie,method:'POST',json:{generatedAt:saved[0].generatedAt}});
+ assert.equal(print.status,200,await print.clone().text());assert.equal((await print.json()).plans.length,7);
+ assert.equal((await a.request(endpoint+'?id=999999',{cookie})).status,404);
+ assert.equal((await a.request(endpoint+'?id=abc',{cookie})).status,400);
+ for(const role of ['operator'])for(const path of [endpoint+'?history=1',endpoint+'?id='+list[0].id])assert.equal((await a.request(path,{cookie:a.cookies[role]})).status,403);
+ for(let i=0;i<21;i++)assert.equal((await a.request(endpoint,{cookie,method:'POST',json:{period:'range',start:'2026-12-01',horizon:7}})).status,200);
+ assert.equal((await history()).length,20);
+ assert.equal((await a.DB.prepare('SELECT COUNT(*) AS n FROM pb_forecast_history').first()).n,20);
+ assert.equal((await a.request(endpoint+'?id='+list[1].id,{cookie})).status,404);
+}));
+
+test('an existing snapshot from before the history feature becomes the first history entry',withApp(async a=>{
+ const cookie=a.cookies.supervisor;
+ assert.equal((await a.request(endpoint,{cookie,method:'POST',json:{period:'cycle',start:'2026-12-01'}})).status,200);
+ await a.DB.prepare('DROP TABLE pb_forecast_history').run();
+ const list=(await(await a.request(endpoint+'?history=1',{cookie})).json()).history;
+ assert.equal(list.length,1);assert.equal(list[0].period,'cycle');assert.equal(list[0].horizon,6);
+ const snap=await a.DB.prepare('SELECT generated_at FROM pb_forecast_snapshot WHERE id=1').first();
+ assert.equal(list[0].generatedAt,snap.generated_at);
+}));
