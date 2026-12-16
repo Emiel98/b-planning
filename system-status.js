@@ -79,6 +79,11 @@ export async function probeEnvironment(env,component,fetcher=(...args)=>globalTh
  }
  return validate(response);
 }
+// Integrity scans whole tables and R2 verification reads a full archive. Every five minutes this dominated D1 reads,
+// so these run at most every six hours (hourly while not ok), or immediately with force (button Controles uitvoeren).
+export const CHECK_INTERVALS={integrity:6*3600000,r2:6*3600000};
+const RETRY_INTERVAL=3600000;
+export function checkStaleAfter(component){return (CHECK_INTERVALS[component]||0)+15*60000;}
 export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>globalThis.fetch(...args),force=false}={}){
  await systemSchema(env.DB);const now=Date.now();
  const leaseUntil=now+300000;
@@ -91,9 +96,11 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  if(['production','staging'].includes(component)&&result.status!=='unknown'&&result.publicMeasured!==false)await env.DB.prepare('INSERT INTO pb_system_samples(id,component,checked_at,ok,duration_ms) VALUES(?,?,?,?,?)').bind('v2-'+crypto.randomUUID(),component,Date.now(),result.status==='ok'?1:0,elapsed).run();
  };
  await save('database',async()=>{await env.DB.prepare('SELECT 1').first();return {status:'ok',detail:'Leesquery uitgevoerd via de D1-binding van deze omgeving.'};});
- await save('integrity',()=>inspectIntegrity(env.DB));
+ const previous=new Map((await env.DB.prepare("SELECT component,status,checked_at FROM pb_system_checks WHERE component IN ('integrity','r2')").all()).results.map(r=>[r.component,r]));
+ const due=component=>{const last=previous.get(component);return force||!last||now-Number(last.checked_at)>=(last.status==='ok'?CHECK_INTERVALS[component]:RETRY_INTERVAL);};
+ if(due('integrity'))await save('integrity',()=>inspectIntegrity(env.DB));
  await save('backups',async()=>{const row=await env.DB.prepare("SELECT ts,external FROM pb_backups WHERE origin='Automatisch' ORDER BY ts DESC LIMIT 1").first();return !row?{status:'error',detail:'Geen automatisch herstelpunt gevonden.'}:{status:now-Number(row.ts)>26*3600000?'error':row.external?'ok':'warning',detail:`Laatste automatische back-up: ${new Date(Number(row.ts)).toISOString()}; extern bevestigd: ${row.external?'ja':'nee'}.`};});
- await save('r2',async()=>{
+ if(due('r2'))await save('r2',async()=>{
  if(!env.BACKUPS)return {status:env.PB_TEST_MODE?'unknown':'error',detail:'Geen R2-binding voor deze omgeving.'};
  if(!inspectBackup)return {status:'unknown',detail:'Inhoudelijke verificatie niet beschikbaar.'};
  const latest=await env.DB.prepare('SELECT id,ts,external FROM pb_backups WHERE external=1 ORDER BY ts DESC LIMIT 1').first();
@@ -125,7 +132,7 @@ export async function runSystemChecks(env,{inspectBackup,fetcher=(...args)=>glob
  }finally{await env.DB.prepare("DELETE FROM pb_system_leases WHERE name='checks' AND until_ms=?").bind(leaseUntil).run();}
 }
 export function currentSystemIssues(checks,now){
- const fresh=checks.filter(c=>Object.hasOwn(labels,c.component)&&Number.isFinite(Number(c.checked_at))&&Number(c.checked_at)>0&&Number(c.checked_at)<=now&&now-Number(c.checked_at)<=900000);
+ const fresh=checks.filter(c=>Object.hasOwn(labels,c.component)&&Number.isFinite(Number(c.checked_at))&&Number(c.checked_at)>0&&Number(c.checked_at)<=now&&now-Number(c.checked_at)<=checkStaleAfter(c.component));
  const failed=fresh.filter(c=>c.status==='error').length;
  const uncertain=Object.keys(labels).filter(k=>!fresh.some(c=>c.component===k&&['ok','error','simulation'].includes(c.status))).length;
  return {failed:fresh.length?failed:null,uncertain};
@@ -142,11 +149,11 @@ export async function systemStatus(env,{summaryOnly=false}={}){
 export function renderSystemStatus(data,{canReview=false}={}){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'Nog niet gecontroleerd';
- const stale=c=>data.generatedAt-c.checked_at>15*60000;
+ const stale=c=>data.generatedAt-c.checked_at>checkStaleAfter(c.component);
  const checks=Object.keys(labels).map(component=>data.checks.find(c=>c.component===component)||{component,status:'unknown',detail:'Nog niet gemeten.'});
  const issues=checks.filter(c=>['error','warning','unknown'].includes(c.status)||!c.checked_at||stale(c));
  return `<style>.pb-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.pb-status-card{padding:20px;border:1px solid #dce7e2;border-radius:14px;background:white}.pb-status-card p{overflow-wrap:anywhere}.pb-status-pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf1f0;font-weight:700;font-size:13px}.pb-status-pill.ok{background:#e2f2e7;color:#235d39}.pb-status-pill.error{background:#fbe4e4;color:#9b2525}.pb-status-pill.warning{background:#fff1d2;color:#805000}.pb-status-pill.simulation{background:#e9e5fa;color:#584189}.pb-status-card small{color:#607773;display:block;margin-top:12px}.pb-status-list{padding:18px;border:1px solid #dce7e2;border-radius:14px;margin-top:20px}.pb-status-list li{margin:8px 0}</style>
- <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Controles ouder dan 15 minuten zijn verouderd. Een onbekende status is geen geslaagde test.</p>
+ <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Een controle is verouderd als hij 15 minuten na zijn eigen interval niet is vernieuwd. Database-integriteit en R2-back-upopslag worden elke zes uur gecontroleerd (bij een afwijking elk uur), of direct met Controles uitvoeren. Een onbekende status is geen geslaagde test.</p>
  <form method="POST" action="/system-status/check"><button type="submit" class="btn">Controles uitvoeren</button> <a class="btn secondary" href="/system-status">Verversen</a></form>
  <div class="pb-status-grid" style="margin-top:20px">${checks.map(c=>`<article class="pb-status-card"><h2>${esc(labels[c.component])}</h2><span class="pb-status-pill ${esc(c.status)}">${esc(c.checked_at&&stale(c)?'Verouderde meting':states[c.status])}</span><p>${esc(c.detail)}</p><small>${esc(date(c.checked_at))}${c.duration_ms!=null?' · '+esc(c.duration_ms)+' ms':''}</small></article>`).join('')}</div>
  <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde publieke HTTP-steekproeven sinds de correctie van de meetmethode (maximaal 24 uur), geen continue uptimegarantie. Oude metingen blijven bewaard volgens de bestaande bewaartermijn, maar tellen niet mee omdat de monitor zelf foutieve uitval kon registreren. Interne controles tellen niet mee.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>

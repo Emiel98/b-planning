@@ -77,3 +77,18 @@ Branch feature/p2-route-access-matrix. Nieuw tests/route-access-matrix.test.mjs;
 De indexen pb_change_log_recent en pb_shift_history_recent laten Wijzigingsgeschiedenis en Diensthistorie de nieuwste 501 regels via een index lezen in plaats van het hele logboek te sorteren. Dat beperkt gelezen D1-rijen naarmate de logboeken groeien. Ze worden bij de eerste aanvraag van een nieuwe Worker-instantie aangemaakt; bestaande gegevens veranderen niet. Bij de productie-integratie verschilt het schema met deze twee indexen.
 
 Bevinding zonder wijziging: de bootstrap leest alle rijen van planner_data, inclusief alle diensten. De synchronisatierevisie van #122 beperkt herhaalde volledige aanvragen; meer besparing vraagt een gefaseerde bootstrap. Opgenomen in KNOWN-ISSUES.
+
+## P5 · D1-leesverbruik van de cron · Automatisch getest
+
+Branch fix/p5-cron-d1-reads. Wijzigt worker.js, system-status.js, tests/backup-monitoring.test.mjs, tests/system-status.test.mjs; nieuw tests/cron-d1-usage.test.mjs en scripts/qa/cron-usage.mjs.
+
+**Oorzaak gevonden.** De cron van elke vijf minuten (288 keer per dag) las bij iedere run de volledige planner_data twee keer (diensttaken en e-mailrapportages, via getBootstrap), pb_shift_locks drie keer, en de systeemmonitor scande planner_data (json_valid), alle pb_backup_values (losse back-upregels) en las het volledige nieuwste archief uit D1 en R2. Lokale meting met 300 fictieve diensten: ongeveer 1.870 gelezen rijen per run, ruim 500.000 per dag, groeiend met iedere dienst en ieder herstelpunt. De pb_backup_values-scan en PRAGMA quick_check zijn daarin nog niet volledig meegeteld. Dit past bij de gemeten 500.000–790.000 rijen per dag op staging.
+
+**Wijziging.**
+- Diensttaakherinneringen lezen alleen settings, people, checklists, vacations en de diensten van vandaag en gisteren (pbPartialState).
+- E-mailrapportages bepalen met alleen de diensttijden welke rapporten aan de beurt zijn. De volledige planning wordt alleen gelezen als een rapport moet worden gecontroleerd of verzonden. Een geblokkeerd rapport wordt opnieuw gecontroleerd zodra planning of dienstvergrendeling wijzigt (bestaande synchronisatierevisie), en anders hooguit elk uur. Nieuwe tabel pb_report_revalidation.
+- Systeemstatus: database-integriteit en R2-verificatie elke zes uur, bij een afwijking elk uur, en direct via Controles uitvoeren. De overige controles blijven elke vijf minuten. Een controle geldt als verouderd 15 minuten na zijn eigen interval.
+
+**Resultaat lokaal (300 diensten):** stabiele run van ongeveer 1.870 naar ongeveer 47 gelezen rijen. Met geblokkeerde rapporten zonder wijziging ongeveer 74. Na een wijziging eenmalig een volledige controle.
+
+**Gedrag dat verandert:** een beschadigd of ontbrekend R2-archief wordt nu binnen zes uur gemeld in plaats van binnen vijf minuten, of direct met Controles uitvoeren. Twee bestaande R2-tests roepen daarom de handmatige controle aan. Beveiligingscontroles en sessierechten zijn niet gewijzigd.
