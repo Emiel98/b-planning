@@ -68,6 +68,24 @@ with sync_playwright() as pw:
         expect(day).to_contain_text("Procesuren")
         expect(day).to_contain_text("Saldo")
         expect(day).to_contain_text("Waarom deze keuze")
+        if width==1440:
+            page.locator('#pb-forecast-horizon').select_option('7',force=True)
+            with page.expect_response(lambda r:r.url.endswith('/api/personnel-forecast') and r.request.method=='POST') as reply:
+                page.locator('#pb-fc-generate').click()
+            assert reply.value.status==200
+            expect(page.locator('.pb-fc-day')).to_have_count(7)
+            page.locator('#pb-fc-history > summary').click()
+            older=page.locator('[data-pb-fc-open]')
+            expect(older).to_have_count(3)
+            older.nth(1).click()
+            expect(page.locator('.pb-fc-day')).to_have_count(30)
+            expect(page.get_by_text('Eerdere prognose, alleen inzien.')).to_be_visible()
+            expect(page.locator('#pb-fc-generate')).to_have_count(0)
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.locator('#pb-fc-current').click()
+            expect(page.locator('.pb-fc-day')).to_have_count(7)
+            expect(page.get_by_text('Eerdere prognose, alleen inzien.')).to_have_count(0)
+            print(width,'forecast history: reopen older version read-only and return to current passed')
         page.goto(origin+'/?view=intelligente-planning')
         expect(page.locator('#pb-personnel-today')).to_be_visible()
         for _ in range(5):
