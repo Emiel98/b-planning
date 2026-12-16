@@ -5,6 +5,7 @@ import {pbPlantDialog} from './production-ui.js';
 import {processRequest,processDemand,processEnabled,normalizeConfig as pbProcessNormalize,configIssues as pbProcessIssues} from './process-plan.js';
 import {pbRenderProcess} from './process-ui.js';
 import {settingsSchema,recordSettingsChange,readSettings,renderSettings,REGISTRY as PB_SETTINGS_REGISTRY,validateChange as pbSettingValidate,nextSettings as pbNextSettings,exportSettings,previewImport,renderImportPreview} from './app-settings.js';
+import {externalStatus} from './external-status.js';
 import {collectDashboard,renderDashboard,layoutFromForm,layoutKey as pbDashLayoutKey,ALERT_STATES,dashboardSchema} from './admin-dashboard.js';
 import {restoreSchema,inspectRecovery,fillMissingVersions,applyRecovery} from './recovery.js';
 import {readMobileShortcuts} from './mobile-navigation.js';
@@ -2814,6 +2815,11 @@ export default {async fetch(request,env,ctx){
      else await env.DB.prepare('INSERT INTO pb_ui_preferences(key,value,version) VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=pb_ui_preferences.version+1').bind(key,value).run();
      return Response.redirect(url.origin+'/admin-dashboard',303);
     }
+    if(path==='/admin-dashboard/refresh-external'){
+     if(!owner)return respond({error:'Alleen de hoofdbeheerder vernieuwt externe status.'},403);
+     await externalStatus(env,{force:true});
+     return Response.redirect(url.origin+'/admin-dashboard',303);
+    }
     if(path==='/admin-dashboard/alert'){
      if(!owner)return respond({error:'Alleen de hoofdbeheerder wijzigt de status van waarschuwingen.'},403);
      const id=String(form.get('id')||''),status=String(form.get('status')||'');
@@ -2828,7 +2834,8 @@ export default {async fetch(request,env,ctx){
    }
    if(request.method!=='GET'||path.startsWith('/admin-dashboard/'))return respond({error:'Methode niet toegestaan.'},405);
    const processIssues=async()=>{if(!processEnabled(env))return [];const row=await env.DB.prepare("SELECT value FROM planner_data WHERE key='pb_process_v2'").first();if(!row)return [];const stored=JSON.parse(row.value);return pbProcessIssues(pbProcessNormalize(stored.config||stored));};
-   const data=await collectDashboard(env,{systemStatus,checkStaleAfter,identity,processIssues});
+   const external=await externalStatus(env).catch(()=>null);
+   const data=await collectDashboard(env,{systemStatus,checkStaleAfter,identity,processIssues,external});
    if(path.startsWith('/api/'))return respond({...data,status:undefined});
    return screen('Beheerdersdashboard',renderDashboard(data,{can:k=>k==='owner'?owner:permit(k)}),'admin','admin-dashboard');
   }

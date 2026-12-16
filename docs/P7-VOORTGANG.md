@@ -39,8 +39,8 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P7.9 | Functionele eindcontrole | Niet gestart | – | Aan het einde |
 | P7.10 | Productievoorbereiding (geen merge) | Niet gestart | – | Aan het einde |
 | P7.11 | Designsysteem, donkere modus, WCAG | Niet gestart | – | – |
-| P7.12 | GitHub-inventaris en opschoning | Geblokkeerd (verwijderen) | Inventaris, branchlogboek, script met droogloop (113 veilig) | Eigenaar voert script uit; proxy weigert verwijderen |
-| P7.13 | Cloudflare-inventaris en opschoning | In uitvoering | Inventaris | Rode acties ter toestemming |
+| P7.12 | GitHub-inventaris en opschoning | Wacht op één klik eigenaar | Inventaris, logboek, script + workflow *Branch-opschoning* (droogloop 113 veilig) | Geen GitHub-connector beschikbaar die branches mag verwijderen; de sessie-proxy weigert dit. Eigenaar start de workflow. |
+| P7.13 | Cloudflare-inventaris en opschoning | Uitgevoerd (met toestemming) | 7 D1, 3 R2, 2 Workers verwijderd na geverifieerde export en hersteltest; logboek | Checkpoint-test-Worker blijft (oranje) |
 | P7.16 | Centraal instellingenbeheer | Gepubliceerd op staging · Praktijktest vereist | app-settings.js, docs/BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md, 10 tests + browser-QA | Instellingen die nu alleen via hun eigen scherm te wijzigen zijn, rechtstreeks bewerkbaar maken; designsysteem toepassen |
 | P7.22 | Centraal beheerdersdashboard | Gepubliceerd op staging · Praktijktest vereist | admin-dashboard.js, tests, browser-QA 390/1440 | Testcentrum-koppeling (na P7.3); optioneel alleen-lezen GitHub/Cloudflare-token (toestemming) |
 | P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml, ONDERHOUD.md, AGENTS.md uitgebreid (PR #149) | Architectuur-, database-/API-documentatie, migratienummering, herstelscenario's GitHub/Cloudflare-uitval |
@@ -52,6 +52,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 - 2026-12-16 13:05 – Beheerdersdashboard en Applicatie-instellingen gebouwd (PR volgt). Branchverwijdering bleek geblokkeerd door de proxy van deze omgeving; script voor de eigenaar toegevoegd. Bevinding: er bestaat al een *Supervisor-testcentrum* (`testcentrum.*`-rechten, banner op staging) – P7.3 bouwt daarop voort.
 - 2026-12-16 13:10 – PR #148 (instellingenbeheer, dashboard) en #149 (onderhoudsplan) samengevoegd; Workers Builds geslaagd (staging-versie 0ad9c937, 12:06 UTC). Productie-Worker ongewijzigd (laatste deployment 15 dec 22:46 UTC), main ongewijzigd.
 - **Volgende stap:** P7.11 designsysteem + donkere modus, daarna P7.3 Testcentrum (voortbouwen op bestaand Supervisor-testcentrum), P7.4, P7.1/P7.2.
+- 2026-12-16 13:30 – Toestemming eigenaar (13:20). Cloudflare-opschoning uitgevoerd met archief `ploeg-b-opschoning-archief` en hersteltest per database. Alleen-lezen GitHub/Cloudflare-integratie in het dashboard gebouwd (external-status.js); token aanmaken kan deze sessie niet (Cloudflare: geen recht op API-tokens; GitHub: fine-grained token alleen via de website) → instructie in BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md.
 
 ## Hervatten
 

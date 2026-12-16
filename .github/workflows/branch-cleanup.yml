@@ -1,0 +1,26 @@
+# Handmatig te starten opschoning van volledig in staging opgenomen branches.
+# Start alleen via GitHub → Actions → "Branch-opschoning" → Run workflow. Standaard droogloop.
+# Verwijdert uitsluitend branches uit docs/opschoning/branches-verwijderd-2026-12-16.md waarvan
+# de tip ongewijzigd is én aantoonbaar voorouder van staging is. main, staging, release/*, backup/*
+# en android-* staan niet in die lijst en worden nooit geraakt.
+name: Branch-opschoning
+on:
+  workflow_dispatch:
+    inputs:
+      uitvoeren:
+        description: 'Echt verwijderen (anders alleen droogloop)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: { group: branch-cleanup, cancel-in-progress: false }
+jobs:
+  opschonen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: staging, fetch-depth: 0 }
+      - name: Branches controleren en opschonen
+        run: |
+          if [ "${{ inputs.uitvoeren }}" = "true" ]; then bash scripts/opschoning/verwijder-geintegreerde-branches.sh --uitvoeren; else bash scripts/opschoning/verwijder-geintegreerde-branches.sh; fi | tee resultaat.txt
+          echo "### Branch-opschoning" >> "$GITHUB_STEP_SUMMARY"; sed 's/^/    /' resultaat.txt >> "$GITHUB_STEP_SUMMARY"

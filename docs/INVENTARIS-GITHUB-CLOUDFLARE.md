@@ -79,3 +79,14 @@ Er zijn geen lifecycle-regels geactiveerd en dat blijft zo zonder toestemming.
 | 2026-12-16 05:00–12:00 UTC (na PR #139–#143) | ≈ 430 rijen/uur in rust | ongewijzigd (draait oude code) |
 
 **Gemeten besparing op staging: ≈ 98–99 % minder gelezen D1-rijen in rust** (31.000 → ≈ 430 per uur). Productie profiteert pas na een goedgekeurde productie-integratie; bij hetzelfde patroon daalt productie van ≈ 4,4 mln naar naar schatting enkele tienduizenden rijen per dag. Dat blijft ruim binnen het gratis D1-tegoed (5 mln gelezen rijen per dag), waar productie nu dicht tegenaan zit.
+
+## Na opschoning (2026-12-16 13:30)
+
+| Soort | Vóór | Na |
+|---|---|---|
+| D1-databases (account, limiet 10) | 10 | 3: `ploeg-b-planning`, `ploeg-b-planning-test`, `prive-huishoudboekje` |
+| R2-buckets | 7 | 5: productie ×2, staging ×2, `ploeg-b-opschoning-archief` |
+| Workers | 7 | 5: productie, staging, checkpoint-productie, checkpoint-test, `prive-huishoudboekje` |
+| Vrijgekomen D1-opslag | – | ≈ 2,5 MB in 7 databases; belangrijker: 7 databaseplaatsen vrij (het account zat op de limiet van 10) |
+
+Productie (`ploeg-b-planning`, D1 `ploeg-b-planning`, R2 `ploeg-b-backups`/`ploeg-b-documents`) en `prive-huishoudboekje` zijn niet aangeraakt. `ploeg-b-checkpoint-production-20261211` blijft als rollbackreferentie; `ploeg-b-checkpoint-test-20261211` blijft (oranje: genoemd in P0-MASTER-CHECKLIST als bewijs van de versiewisseltest).
