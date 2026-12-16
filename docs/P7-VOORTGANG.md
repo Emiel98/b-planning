@@ -30,7 +30,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P1–P6 | Hercontrole | Gepubliceerd op staging · Praktijktest vereist | EINDOVERZICHT.md, PR #129–#146 | Praktijktesten (PRAKTIJKTESTEN.md) |
 | P7.1 | Professionele handboeken (PDF) | Niet gestart | – | Na designsysteem en definitieve schermen |
 | P7.2 | Handboeken in Documentencentrum | Niet gestart | – | Na P7.1 |
-| P7.3 | Testcentrum (alleen staging) | Niet gestart | – | Na beheerdersdashboard |
+| P7.3 | Testcentrum (alleen staging) | Automatisch getest | test-centre.js, TESTCENTRUM.md, Miniflare-integratie, browser-QA | Praktijktesten door de ploeg vastleggen |
 | P7.4 | Procesbeheer 2.0 (wizard, route-editor) | Niet gestart | – | – |
 | P7.5 | Rechten- en beveiligingsaudit | Niet gestart | route-access-matrix.test.mjs bestaat | – |
 | P7.6 | Mobiel / Android-push zonder Firebase | Geblokkeerd (push) | KNOWN-ISSUES | Keuze eigenaar: UnifiedPush/ntfy vs. Firebase |
@@ -54,6 +54,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 - **Volgende stap:** P7.11 designsysteem + donkere modus, daarna P7.3 Testcentrum (voortbouwen op bestaand Supervisor-testcentrum), P7.4, P7.1/P7.2.
 - 2026-12-16 13:30 – Toestemming eigenaar (13:20). Cloudflare-opschoning uitgevoerd met archief `ploeg-b-opschoning-archief` en hersteltest per database. Alleen-lezen GitHub/Cloudflare-integratie in het dashboard gebouwd (external-status.js); token aanmaken kan deze sessie niet (Cloudflare: geen recht op API-tokens; GitHub: fine-grained token alleen via de website) → instructie in BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md.
 - 2026-12-16 14:00 – Designsysteem: tokens, licht/donker/systeem per apparaat, automatisch afgeleide donkere stijl, WCAG-contrastcorrecties (±1.900 → 0–4 afwijkingen per scherm, rest decoratief), menuzoekveld. 528 tests + alle browsersuites geslaagd.
+- 2026-12-16 14:10 – Testcentrum uitgebreid: dashboard, 10 echte automatische controles met historie, 22 praktijktesten met vastlegging, PDF-rapport, fictieve generator; menu-item op staging; dashboardkoppeling. Eerste run vond terecht dat `backups.beheren` standaard bij supervisors staat – dat is een bestaande, gedocumenteerde keuze; de controle bewaakt nu alleen rechten die standaard alleen bij de hoofdbeheerder horen.
 
 ## Hervatten
 

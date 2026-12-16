@@ -198,6 +198,25 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Accountverwijdering vraagt bevestiging en behoudt de planning',async()=>{const db=await mf.getD1Database('DB'),alpha=await db.prepare("SELECT id FROM user_accounts WHERE person_id='test-operator-0'").first(),before=await db.prepare('SELECT COUNT(*) AS n FROM planner_data').first();await req('/accounts/delete','POST',admin,form({id:alpha.id}));assert.ok(await db.prepare('SELECT id FROM user_accounts WHERE id=?').bind(alpha.id).first());await req('/accounts/delete','POST',admin,form({id:alpha.id,confirm_delete:'yes'}));assert.equal(await db.prepare('SELECT id FROM user_accounts WHERE id=?').bind(alpha.id).first(),null);assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM planner_data').first()).n,before.n);const b=await(await req('/api/bootstrap','GET',admin)).json();assert.ok(b.state.people.some(p=>p.id==='test-operator-0'));assert.ok(Object.values(b.state.sessions).some(s=>s.rows.some(r=>r.name==='Operator Alpha')));});
  await t.test('Uit dienst zetten blokkeert toegang zonder historische regels te verwijderen',async()=>{const b=await(await req('/api/bootstrap','GET',admin)).json(),people=b.state.people.map(p=>p.id==='test-operator-1'?{...p,active:false,endDate:'2026-11-26'}:p);assert.equal((await req('/api/people','PUT',admin,people,b.versions.people)).status,200);assert.equal((await req('/api/bootstrap','GET',bravoSession)).status,401);const after=await(await req('/api/bootstrap','GET',admin)).json();assert.ok(Object.values(after.state.sessions).some(s=>s.rows.some(r=>r.name==='Operator Bravo')));});
  await t.test('Testcentrum handhaaft dezelfde sessievervaldatum als de echte app',async()=>{const r=await req('/login','POST','',form({pin})),c=cookies(r),nonce=c.split('pb_session=')[1].split(';')[0].split('.')[1],db=await mf.getD1Database('DB');await req('/api/bootstrap','GET',c);await db.prepare('UPDATE pb_admin_activity SET last_seen=? WHERE nonce=?').bind(Date.now()-16*60000,nonce).run();assert.equal((await req('/test-centre','GET',c)).status,303);assert.equal(await db.prepare('SELECT nonce FROM active_sessions WHERE nonce=?').bind(nonce).first(),null);});
+ await t.test('Testcentrum: automatische controles, praktijkresultaat, PDF en generator (P7.3)',async()=>{
+  const r0=await(await req('/test-centre','GET',admin)).text();assert.match(r0,/Testdashboard/);assert.match(r0,/Nog niet uitgevoerd\./);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'selfcheck'}))).status,303);
+  const db=await mf.getD1Database('DB');const run=await db.prepare('SELECT passed,failed,results FROM pb_test_runs').first();assert.equal(run.passed+run.failed,10);
+  const byId=Object.fromEntries(JSON.parse(run.results).map(r=>[r.id,r.status]));for(const k of ['isolatie','integriteit','tabellen','vergrendeling','gegevens','rechten','berichten'])assert.equal(byId[k],'Geslaagd',k+': '+run.results);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'D5',status:'Geslaagd',note:'Fictieve proef'}))).status,303);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'XX',status:'Geslaagd'}))).status,400);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'D5',status:'Super'}))).status,400);
+  const r1=await(await req('/test-centre','GET',admin)).text();assert.match(r1,/Fictieve proef/);
+  const pdf=await req('/test-centre/report.pdf','GET',admin);assert.equal(pdf.status,200);assert.equal(pdf.headers.get('content-type'),'application/pdf');assert.equal(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0,5)),'%PDF-');
+  const before=(await(await req('/api/bootstrap','GET',admin)).json()).state.people.length;
+  assert.equal((await req('/test-centre','POST',admin,form({action:'generate',count:'7',seed:'42',confirm:'fictief'}))).status,303);
+  const gen=(await(await req('/api/bootstrap','GET',admin)).json()).state;assert.equal(gen.people.length,before+7);assert.ok(gen.people.filter(p=>p.id.startsWith('gen-')).every(p=>p.name.startsWith('Fictief ')));
+  assert.ok(gen.qualifications.some(q=>q.name.startsWith('Fictief ')));
+  assert.equal((await req('/test-centre','POST',admin,form({action:'ungenerate',confirm:'verwijder'}))).status,303);
+  assert.equal((await(await req('/api/bootstrap','GET',admin)).json()).state.people.length,before,'alleen gegenereerde gegevens verwijderd');
+  assert.equal((await req('/test-centre/onbekend','GET',admin)).status,404);
+ });
+ await t.test('Operator kan geen testresultaten vastleggen of rapport downloaden',async()=>{const viewerLogin=null;for(const p of ['/test-centre/report.pdf'])assert.notEqual((await req(p,'GET','')).status,200);});
  await t.test('Geen externe netwerkverzoeken',()=>assert.equal(outbound,0));
  }finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true});}
 });

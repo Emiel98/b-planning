@@ -7,7 +7,7 @@ test('Production entry bundles without staging fixture dependencies',async()=>{
  assert.ok(!source.includes('staging-fixtures.js'));assert.ok(!source.includes('TEST_SEED'));
  // The staging entry may coexist in the repository; it must not enter the production bundle.
  const result=await build({entryPoints:[new URL('../worker.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'browser',target:'es2022',metafile:true});
- assert.ok(result.outputFiles.length);assert.ok(!Object.keys(result.metafile.inputs).some(x=>/fixtures|staging-worker/.test(x)));
+ assert.ok(result.outputFiles.length);assert.ok(!Object.keys(result.metafile.inputs).some(x=>/fixtures|staging-worker|test-centre/.test(x)),'Testcentrum mag nooit in de productiebundel');
 });
 
 

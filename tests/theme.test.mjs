@@ -32,3 +32,13 @@ test('app heeft themakeuze per apparaat en een menuzoekveld',()=>{
  for(const v of ['data-theme-choice=\\"light\\"','data-theme-choice=\\"dark\\"','data-theme-choice=\\"system\\"','id=\\"pbMenuSearch\\"','Geen menuonderdeel gevonden.'])assert.ok(s.includes(v),v);
  assert.ok(s.includes('html=injectTheme(html,DARK_THEME_CSS)'));
 });
+test('praktijktestenlijst in Testcentrum, dashboard en documentatie komt overeen',async()=>{
+ const {ACCEPTANCE}=await import('../test-centre.js');const doc=readFileSync(new URL('../docs/PRAKTIJKTESTEN.md',import.meta.url),'utf8');
+ for(const t of ACCEPTANCE.filter(t=>!t.id.startsWith('N')))assert.match(doc,new RegExp('\\| '+t.id+' \\|'),t.id);
+ assert.match(readFileSync(new URL('../admin-dashboard.js',import.meta.url),'utf8'),new RegExp('num\\('+ACCEPTANCE.length+'-d\\.testing\\.recorded\\)'));
+});
+test('CSP-hash van het themascript in het testcentrum is actueel',async()=>{
+ const {createHash}=await import('node:crypto');const inner=THEME_HEAD_SCRIPT.replace(/^<script>|<\/script>$/g,'');
+ const h=createHash('sha256').update(inner).digest('base64');
+ assert.ok(readFileSync(new URL('../staging-worker.js',import.meta.url),'utf8').includes("'sha256-"+h+"'"),'werk THEME_SCRIPT_HASH bij in staging-worker.js');
+});

@@ -66,6 +66,15 @@ with sync_playwright() as p:
         expect(page.locator('#set-beveiliging\\.vergrendeling')).to_be_visible()
         no_overflow(page, 'instellingen categorie')
         page.screenshot(path=str(out / f'instellingen-zoeken-{width}.png'), full_page=False)
+        # Testcentrum (alleen staging): via het menu, controles uitvoeren, resultaat vastleggen.
+        page.evaluate("navigate('testcentrum')")
+        page.wait_for_url(origin + '/test-centre')
+        expect(page.locator('h2', has_text='Testdashboard')).to_be_visible()
+        page.locator('button', has_text='Controles nu uitvoeren').click()
+        page.wait_for_url('**/test-centre?done=selfcheck')
+        expect(page.locator('p', has_text='Laatste run').first).to_be_visible()
+        no_overflow(page, 'testcentrum')
+        page.screenshot(path=str(out / f'testcentrum-{width}.png'), full_page=False)
         page.context.close()
     browser.close()
 assert not errors, errors
