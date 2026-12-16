@@ -40,3 +40,13 @@ bc14192 · 458 Node-tests en twee D1-tests geslaagd. De knop Voorkeursvolgorde s
 #126 · 461 Node-tests, waaronder 16 productietests, en twee D1-tests geslaagd. Actions 49690393494 en 49690647317 geslaagd. Chromium op 390 en 1440 px. De test selecteert een werkdag en een vrije dag expliciet zodat de kalenderdatum van de testrun de uitkomst niet bepaalt. Controle op ondeelbare batches, beschikbare installaties en minimale doorlooptijd.
 
 P4 eigen overwerk · 463 Node-tests en 2 Python-tests geslaagd. Persoonsfilter, verval, ontbrekende koppeling, dubbele invoer, herkomst en versieconflict getest. Lokaal Chromium met een gekoppelde fictieve operator op 390 en 1440 px. Directe URL keerde aanvankelijk terug naar Mijn planning. Na herstel op beide breedtes de registratie 22.00–06.00 toegevoegd, van 30 naar 60 minuten pauze gewijzigd en weer verwijderd. Totaal achtereenvolgens 7,5 uur, 7 uur en 0 uur.
+
+#127 · Actions 49691510692 en 49691712971 geslaagd.
+
+## P6 · Geïsoleerde herstelproef en opslagcontrole
+
+16 december 2026 UTC. D1 op staging gaf bij quick_check ok en bij foreign_key_check geen afwijkingen. De catalogus bevatte 14 herstelpunten, vier alleen lokaal en tien extern gemarkeerd. Voor alle tien is de datum en ID gekoppeld aan een niet-leeg object in ploeg-b-backups-test. Laatste automatische externe kopie op 15 december 02.00.42 UTC, 1.531.072 bytes. De vergelijking controleert alleen metadata. De inhoud van deze live archieven is niet gedownload of teruggezet.
+
+Lokaal op 650bcb4 met fictieve gegevens. node tests/qa-cron.mjs maakte twee geldige kopieën met een document, simuleerde tweemaal hetzelfde ontbrekende document en registreerde één waarschuwing. De laatste geldige externe kopie bleef verifieerbaar. 17 lokale kopieën na de fout, 14 na de geslaagde herhaling. node tests/qa-browser.mjs --recovery doorliep het herstel in Chromium op 390 en 1440 px. Simulatie bewijst geen aflevering bij echte ontvangers.
+
+P2, P4 en P5 · 466 Node-tests en twee D1-tests geslaagd. De gesloten dienst is met zijn vergrendeling, gegevensversies en mailinstellingen vergeleken vóór en na aanvullen in lokale Miniflare. Nieuwe tests voor weigeringen, verstrijken van bevoegdheden, het simulatieboek en de Android-associatie. Na indeling van de nieuwe groep slaagt ook de ingebouwde controle van de rechtenmatrix.

@@ -11,6 +11,7 @@
 | #124 | 4ae2b90 | 69a4bce5-cb8b-4b61-99e2-4cfb9ac789fd | 53fc9399-8383-4144-9b04-97e9bfe3cd6d | Gepubliceerd op staging |
 | #125 | 4c58f5f | 5f7ef7dc-8cab-46f8-b2b5-a7d3ae5344a8 | 22b14d8e-54b3-4c33-a761-addefbad35c8 | Gepubliceerd op staging |
 | #126 | 09f2d1f | 3c656f27-a6fc-43ca-9bbf-78634d436668 | c5e23622-3939-4d41-bef0-1d28a122bf24 | Gepubliceerd op staging |
+| #127 | 650bcb4 | 53d9b561-b075-4f2f-82e4-13b6249a3452 | 6d7c8e1b-d1a7-4495-95d8-4b74f77ea19f | Gepubliceerd op staging |
 
 16 december 2026 UTC. Buildchecks op merge-commits geslaagd, 100% testverkeer en bindings gecontroleerd. Bij #121 health en login 200, bootstrap en access-status zonder sessie 401. D1 bij start quick_check ok, foreign_key_check zonder resultaten. Geen productiewijzigingen.
 
@@ -19,3 +20,5 @@
 #123 en #124 · Bouwcontroles per SHA en 100% testverkeer bevestigd. Afzonderlijke D1 en beide R2-testbindings gecontroleerd. Health en login 200, bootstrap en access-status zonder sessie 401.
 
 #125 en #126 · Build, merge-SHA, versie op 100%, testbindings, health en login 200, anonieme bootstrap en access-status 401 bevestigd. Geen aangemelde praktijktest op de testsite.
+
+#127 · Cloudflare rapporteert succes op 650bcb43d62654bdbde9ace2063777bb64a7dbf9 met 100% verkeer. Test-D1 en beide testbuckets bevestigd. Health en login 200, anonieme bootstrap en access-status 401.
