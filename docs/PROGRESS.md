@@ -47,3 +47,13 @@ bc14192d65aa23780edc4a189b3f098c6ea3a264 wijzigt worker.js en dezelfde drie plan
 ## P2, P4 en P5 · Automatisch getest
 
 a9e33d887c2b9ba9cdd4831e6f0209036e4780aa · staging-worker.js, worker.js, tests/staging-access.test.mjs en tests/staging-integration.test.mjs. De oude herstelfunctie kon de oefenplanning en alle vergrendelingen wissen. Vervangen door aanvullen van ontbrekende gegevens, zonder bestaande mailinstellingen aan te passen. Het testcentrum controleert de actuele sessie via access-status en heeft afzonderlijke bevoegdheden voor scenario’s, simulatie en inzage in de historie. De testhost verwijst niet meer naar productiecertificaten voor Android. Controleer de lege associatielijst op staging. Zie STAGING.md en AGENTS.md.
+
+## P2, P4 en P5 · Gepubliceerd op staging
+
+[PR #128](https://github.com/emiellotharverhagen-cpu/b-planning/pull/128) · a9e33d8 en f8f3e58 · merge c314fb5727c8bb918ce6052dcee018bdd3eff844. Via /test-centre heeft de supervisor met uitsluitend kijkrecht toegang tot de schermformaten. De hoofdbeheerder kan aanvullende rechten geven in Rollen & rechten → Testcentrum voor supervisors. Controleer in een bestaande sessie dat na intrekken ook bijlagen ontoegankelijk worden.
+
+## P2, P4 en P6 · Automatisch getest
+
+51258acd1fd2f69ab1fce50be92aa6a45539c8a0 · worker.js en tests/overtime-api.test.mjs. Mijn jaaroverzicht controleert de eigen bevoegdheden, berekent netto extern overwerk voor het startjaar en blokkeert onduidelijke naamkoppelingen. Volgende proef is dezelfde koppeling vergelijken met het medewerkersoverzicht en directierapport in een afgesloten jaar.
+
+De [handleidingen voor operator, supervisor en hoofdbeheerder](GEBRUIK.md), [planning en rechten](PLANNING.md), [techniek en noodherstel](BEHEER.md) en [acceptatieproeven](ACCEPTATIE.md) horen bij deze versie. Zie ook BEDRIJFSHERSTEL.md, scripts/qa/sync-usage.mjs en tests/acceptance-docs.test.mjs. De praktijktesten en de eindacceptatie zijn open. De laatste publicatie is via de mergecommit en Workers Builds van de bijbehorende PR te controleren.
