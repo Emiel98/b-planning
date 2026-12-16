@@ -15,6 +15,14 @@ Beide staan onder **Beheer & beveiliging**, bovenaan. Standaard zijn ze alleen z
 
 Prestaties: één opvraag doet ongeveer 16 kleine telqueries tegelijk (Promise.all). Er zijn geen externe aanvragen en er is geen automatische verversing.
 
+### Aanvulling (16 dec, middag)
+- **Applicatiestatus:** onderscheid tussen actueel ("applicatie bereikbaar", nu gemeten) en laatst bekend (systeemcontroles). Daarnaast: laatste systeemcontrole met actualiteit, status van de achtergrondtaken (cron), laatste deployment en laatste build (Workers Builds-check op de staging- of maincommit, via GitHub).
+- **Accounts:** actieve medewerkers, accounts met vijf of meer mislukte pogingen, accounts van niet-actieve medewerkers.
+- **Opslag:** status van D1, integriteit, R2 en back-ups (uit de systeemcontroles, met "verouderd" als de meting te oud is), laatste geslaagde herstelproef (`pb_restore_runs`), R2-opslag per omgeving en een **grafiek van de gelezen D1-rijen per dag** (7 dagen, staging en productie). De laatste twee alleen met de Cloudflare-koppeling.
+- **Operationeel:** niet-afgesloten diensten (14 dagen), open checklisttaken, rapportageproblemen (`pb_report_alerts`) en niet-afgeleverde pushmeldingen. Deze vier staan ook als melding met een vaste sleutel (`ops:`) in het waarschuwingenoverzicht.
+- **Snelle acties:** handmatig herstelpunt maken en systeemcontrole uitvoeren, elk met een bevestigingsvinkje en de bestaande rechtencontrole. Herstellen, wissen en publiceren kan niet vanuit het dashboard.
+- **Mobiel:** tegels staan in twee kolommen.
+
 ## Applicatie-instellingen (`/app-settings`, module `app-settings.js`)
 
 - **Register:** 35 instellingen in 26 categorieën, met zoeken op naam, omschrijving, categorie en trefwoorden.
