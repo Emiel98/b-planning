@@ -38,7 +38,11 @@ Controleer na een wijziging met het betreffende account of het menu en de knoppe
 - **Minimale bezetting**: minimum, gewenst, maximum, prioriteit, en tijdelijke afwijkingen per dienst en periode met reden. Een afwijking vervalt automatisch na de einddatum.
 - **Kwalificaties**: kwalificatieplicht per werkzaamheid en de voorkeursvolgorde per medewerker.
 
-## Productieplanning (alleen staging)
+## Procesbeheer (staging)
+
+**Werkzaamheden → Procesbeheer**: processtappen, installaties, storingen, routes, producten, eenheden en dagorders. Begin met **Startproces Ploeg B laden** en vul de ontbrekende waarden in. Zie [PROCESBEHEER.md](PROCESBEHEER.md).
+
+## Oude productieplanning (alleen staging)
 
 Machines toevoegen, uitzetten, van type wisselen en verwijderen kan alleen de hoofdbeheerder (knop **Machines beheren** in Beheer & beveiliging of in Instellingen op de telefoon). Zie [PRODUCTIEPLANNING.md](PRODUCTIEPLANNING.md). Vul alleen werkelijke productgegevens in na vergelijking met een bekende order.
 

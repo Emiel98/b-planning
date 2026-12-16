@@ -9,7 +9,8 @@ Personeelsplanning voor Ploeg B als één Cloudflare Worker met D1 en R2. Produc
 | Handleidingen per rol | [operator](docs/HANDLEIDING-OPERATOR.md), [supervisor en 2e man](docs/HANDLEIDING-SUPERVISOR.md), [hoofdbeheerder](docs/HANDLEIDING-HOOFDBEHEERDER.md), testwebsite: [docs/GEBRUIK.md](docs/GEBRUIK.md) |
 | Rollen en bevoegdheden (gegenereerd) | [docs/ROLLEN-EN-RECHTEN.md](docs/ROLLEN-EN-RECHTEN.md) |
 | Intelligente personeelsplanning | [docs/PLANNING.md](docs/PLANNING.md) |
-| Productieplanning (alleen staging) | [docs/PRODUCTIEPLANNING.md](docs/PRODUCTIEPLANNING.md) |
+| Procesbeheer (configureerbare productieketen, staging) | [docs/PROCESBEHEER.md](docs/PROCESBEHEER.md) |
+| Productieplanning, oude vaste keten (alleen staging) | [docs/PRODUCTIEPLANNING.md](docs/PRODUCTIEPLANNING.md) |
 | Technische handleiding | [docs/TECHNISCH.md](docs/TECHNISCH.md) |
 | Technisch beheer en noodherstel | [docs/BEHEER.md](docs/BEHEER.md) |
 | Back-up en bedrijfsherstel | [docs/BEDRIJFSHERSTEL.md](docs/BEDRIJFSHERSTEL.md) |
