@@ -37,7 +37,7 @@ test('calculates backwards through the chain with batches, rates, conversions an
 });
 test('parallel steps overlap, optional steps can be skipped, stock and loss change the demand',()=>{
  const cfg=fixture();cfg.routes[0].steps[1].timing='parallel';
- const r=calculateProcess(cfg,order(),8,day,tasks);assert.equal(r.orders[0].leadTime,8);assert.ok(!r.warnings.some(w=>w.includes('doorlooptijd')));
+ const r=calculateProcess(cfg,order(),8,day,tasks);assert.equal(r.orders[0].leadTime,8);assert.ok(!r.warnings.some(w=>w.includes('minimale doorlooptijd')));
  const skipped=calculateProcess(fixture(),order({skip:['d']}),8,day,tasks);
  assert.equal(skipped.needs.Jackering,undefined);assert.equal(skipped.orders[0].steps.length,3);
  assert.throws(()=>calculateProcess(fixture(),order({skip:['c']}),8,day,tasks),/optionele/);

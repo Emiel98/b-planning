@@ -73,3 +73,78 @@ Het startproces laden vereist de beheerrechten voor stappen, installaties, route
 ## Verhouding tot de oude productieplanning
 
 De bestaande Productieplanning (vaste vier stappen, zie [PRODUCTIEPLANNING.md](PRODUCTIEPLANNING.md)) blijft werken met haar opgeslagen gegevens. Voor nieuwe instellingen is Procesbeheer bedoeld. Als beide voor dezelfde dag orders hebben, telt Procesbeheer.
+
+## Procesbeheer 2.0 (P7.4, 16 december 2026)
+
+### Configuratiehulp
+Het tabblad **Configuratiehulp** loopt zes stappen door: eenheden en omzettingen, processtappen, installaties, routes, producten en een eindcontrole. Elke stap krijgt de status *Gereed* of *Aandacht nodig*, met precies wat ontbreekt en een knop naar het juiste tabblad. Daaronder staat een tabel met uitleg bij ieder veld van een processtap: wat het betekent, een voorbeeld en of het verplicht is (altijd, alleen bij batch/continu/handwerk, of optioneel). In het bewerkvenster van een stap staan dezelfde uitleg en labels (*verplicht*, *verplicht bij …*, *optioneel*) bij elk veld. Is alles ingevuld, dan staat er ook een **voorbeeldberekening met de eigen waarden**, bijvoorbeeld "4 installaties × 2 uur × 0,7 = 5,6 BB".
+
+### Controles
+- **Ontbrekende gegevens** blokkeren de berekening en worden per stap en route gemeld. Er worden nooit waarden aangenomen.
+- **Volledigheid per route**: Volledig of Onvolledig, met de reden en de producten die de route gebruiken.
+- **Mogelijk tegenstrijdige of overbodige gegevens** worden apart gemeld en blokkeren niet. Het gaat om:
+  - omzettingen die via een tussenstap een andere uitkomst geven;
+  - batchwaarden bij een continue stap;
+  - een installatie die aan een handwerkstap hangt;
+  - een batch die langer duurt dan een dienst;
+  - een verlies van 50% of meer;
+  - een stap die in geen enkele route voorkomt;
+  - minder invoer dan uitvoer in dezelfde eenheid.
+
+### Visuele procesketens en route-editor
+Een route is nu een **graaf**. Per stap legt u vast waar hij op volgt:
+- één voorganger: de stappen lopen na elkaar;
+- meerdere voorgangers: **samenkomende stromen** met een aandeel in %, samen 100%;
+- één stap met meerdere opvolgers: een **vertakking**;
+- geen voorganger: een **beginstap**, waarvan de invoer als grondstof wordt geteld.
+
+Daarnaast kan een stap *gelijktijdig* zijn (start na de eerste batch van de voorganger) of *optioneel* (per order over te slaan; de opvolgers nemen dan de voorgangers over, met dezelfde verdeling).
+
+Een route heeft precies één eindstap. **Kringlopen** worden geweigerd, met de keten erbij, bijvoorbeeld "Autoclaven → Mengtanks → Autoclaven".
+
+De editor toont tijdens het bewerken een **live tekening van de keten**. Een groene stap is volledig ingesteld, een oranje stap mist gegevens. Een stippelrand betekent optioneel, een gestreepte pijl gelijktijdig. De rode markering bij een installatie betekent een storing. Alternatieve installaties zijn de installaties die aan dezelfde stap hangen: valt er een uit, dan nemen de andere het werk over. Tussenvoorraden worden per stap in de dagorder opgegeven.
+
+Bestaande routes zonder graafgegevens blijven werken als rechte keten in de bestaande volgorde. Een test bewaakt dit voor het startproces van Ploeg B.
+
+### Berekeningen
+De berekening rekent per order terug vanaf de eindstap door de graaf. Per stap staat onder **"Hoe is dit berekend?"** de berekening uitgeschreven:
+- de benodigde hoeveelheid min de tussenvoorraad;
+- het verlies en het rendement;
+- de batches per installatie, of de machine-uren;
+- de invoer en de verdeling over de invoerstromen;
+- de personeelsuren, en de voorbereiding en reiniging.
+
+| Onderdeel | Wat het toont |
+|---|---|
+| Benodigde grondstoffen | De invoer van de beginstappen, opgeteld over alle orders |
+| Theoretische minimale doorlooptijd | Per order, alsof die order de installaties alleen gebruikt. Een stap start als alle voorgangers klaar zijn, of na hun eerste batch bij *gelijktijdig*. Voorbereiding vertraagt de start, reiniging verlengt de stap. |
+| Uitvoerbaar schema | Alle orders samen, in volgorde van invoer. Een installatie doet **nooit twee dingen tegelijk**; dat bewaakt een test. De tabel per installatie toont van en tot (uren vanaf de start van de dienst). Een waarschuwing volgt als het schema langer is dan de dienst. |
+| Personeel niet dubbel tellen | Nieuw veld **Telling personeelsuren** bij continue stappen. *Per installatie-uur* (standaard, zoals het was): iedere draaiende installatie vraagt personeel. *Per uur dat de stap loopt*: één bezetting voor alle gelijktijdige installaties samen. Bij handwerk bepaalt **Aantal personen tegelijk** de doorlooptijd; zonder die waarde meldt de berekening dat de doorlooptijd onbekend is. |
+| Capaciteit en knelpunt | Machinebelasting per stap ten opzichte van de beschikbare installaties, rekening houdend met storingen. Het knelpunt is de stap met de hoogste bezetting. |
+
+Iedere uitkomst vermeldt dat procesbeheer een hulpmiddel is voor productie- en personeelsplanning, geen gevalideerde procesveiligheidsinstructie en geen machinebesturing.
+
+### Koppeling met de personeelsplanning
+Een toegepaste dagorder levert per werkzaamheid de benodigde uren (`needs`) aan `state.productionDays`. Dezelfde gegevens worden gebruikt door:
+- de intelligente personeelsplanning en de personeelsprognose. Die gebruiken dezelfde planner in browser en server; pariteit is getest.
+- de minimale en gewenste bezetting: voor werkzaamheden met een order vervangen de orderuren die dag de standaardnormen.
+- tekorten en herverdelingsvoorstellen.
+- rapportages: de berekening wordt bij de dag bewaard, met wie hem heeft toegepast.
+
+Voor een afgesloten dienst kan geen order worden toegepast.
+
+### Onderzoek: oude productieplanning en procesbeheer samenvoegen
+| Aspect | Oude productieplanning (`pb_factory_v1`) | Procesbeheer (`pb_process_v2`) |
+|---|---|---|
+| Model | Vaste machines per werkzaamheid, eenvoudige orderuren | Volledig configureerbare stappen, routes, eenheden en omzettingen |
+| Gebruik | Alleen staging / testmodus | Staging; productie na `PB_PROCESS_ENABLED=1` |
+| Handmatige correctie | Ja, met een grens die alleen de hoofdbeheerder instelt | Nog niet |
+
+`pbProductionDemand` voegt beide per dag samen. Procesbeheer gaat voor als beide voor dezelfde dag iets opgeven, dus er wordt niets dubbel geteld.
+
+**Conclusie:** samenvoegen kan veilig. Daarvoor zijn drie stappen nodig:
+1. de handmatige correctie (met grens) toevoegen aan het procesbeheer;
+2. bestaande `pb_factory_v1`-dagen als alleen-lezen geschiedenis tonen;
+3. het menu-item Rekenmodule vervangen door Procesbeheer.
+
+Tot de praktijktest R2 geslaagd is, blijven beide bestaan. Zo gaan geen gegevens verloren en blijft de bestaande werkwijze bruikbaar. Dit staat als open punt in het voortgangsdocument.
