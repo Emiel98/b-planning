@@ -38,10 +38,20 @@ export async function pbPlantDialog(date,manage=false){
    draw('day');message('Instellingen opgeslagen. Bestaande dagberekeningen blijven staan tot je ze opnieuw toepast.');
   }catch(e){message(e.message);}finally{pending=false;}
  };
+ const constraints=r=>{
+  const limits=r.machineHours.filter(x=>x.needed>0&&x.utilization!==undefined).sort((a,b)=>(b.utilization??Infinity)-(a.utilization??Infinity));
+  if(!limits.length)return '';
+  const peak=limits[0];
+  return '<h3>Capaciteitscontrole</h3><p>Hoogste belasting · '+esc(peak.label)+' · '+(peak.utilization===null?'geen actieve machine':fmt(peak.utilization)+'%')+'</p>'+
+   limits.map(x=>'<details style="padding:8px 0"><summary>'+esc(x.label)+' · '+(x.utilization===null?'niet beschikbaar':fmt(x.utilization)+'%')+'</summary>'+
+    x.installations.map(u=>'<p style="overflow-wrap:anywhere">'+esc(u.name)+' · '+fmt(u.hours)+' u ingepast</p>').join('')+
+    (x.pending?'<p>'+x.pending+' bewerking(en) buiten de dienst</p>':'')+'</details>').join('')+
+   '<p class="help">Raming in ordervolgorde. Batches en tankvullingen moeten in hun geheel passen. Centrifuge-uren zijn gelijk verdeeld. De ondergrens per product veronderstelt vrije machines en de opgegeven beginvoorraad. Controleer de werkelijke volgorde, aflossing en ombouw.</p>';
+ };
  const summary=r=>'<section data-result style="background:#edf6f3;padding:12px;border-radius:12px"><h3>'+(preview?'Voorstel':'Opgeslagen')+' · personeelsuren</h3>'+
  Object.entries(r.needs).map(([k,v])=>'<p style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><b>'+fmt(v)+' u</b></p>').join('')+
  r.warnings.map(x=>'<p class="warn">'+esc(x)+'</p>').join('')+
- r.orders.map(o=>'<div style="border-top:1px solid #b2cdc6;padding-top:10px"><strong>'+esc(o.name)+'</strong><p>Per centrifuge per uur · '+fmt(o.rate)+' kg poeder.'+(o.tanksPerHour?' Dat is '+fmt(o.tanksPerHour)+' tankvullingen per uur. Alle beschikbare centrifuges samen leveren theoretisch '+fmt(o.groupTanks)+' vullingen per uur als ze dit product draaien.':'')+'</p><p>Autoclaven · '+o.a+' grote en '+o.b+' kleine batches. Resterend vloeibaar product '+fmt(o.extraFeed)+' '+liquid(o.feedUnit)+'.</p><p>Centrifuges · '+fmt(o.input)+' '+liquid(o.feedUnit)+' vloeibaar product voor '+fmt(o.output)+' kg poeder. Samen '+fmt(o.centrifuge)+' machine-uren.</p><p>'+o.tanks+' mengtankvullingen · '+fmt(o.extraFinal)+(o.tankUnit==='m3'?' m³':' kg')+' extra eindproduct. Direct naar jackering '+fmt(o.direct)+' kg eindproduct. Resterend poeder '+fmt(o.extraReady)+' kg.</p></div>').join('')+
+ constraints(r)+r.orders.map(o=>'<div style="border-top:1px solid #b2cdc6;padding-top:10px"><strong>'+esc(o.name)+'</strong>'+(o.minDuration===undefined?'':'<p>'+(o.minDuration===null?'Route geblokkeerd':'Doorlooptijd minimaal '+fmt(o.minDuration)+' u')+'</p>')+'<p>Per centrifuge per uur · '+fmt(o.rate)+' kg poeder.'+(o.tanksPerHour?' Dat is '+fmt(o.tanksPerHour)+' tankvullingen per uur. Alle beschikbare centrifuges samen leveren theoretisch '+fmt(o.groupTanks)+' vullingen per uur als ze dit product draaien.':'')+'</p><p>Autoclaven · '+o.a+' grote en '+o.b+' kleine batches. Resterend vloeibaar product '+fmt(o.extraFeed)+' '+liquid(o.feedUnit)+'.</p><p>Centrifuges · '+fmt(o.input)+' '+liquid(o.feedUnit)+' vloeibaar product voor '+fmt(o.output)+' kg poeder. Samen '+fmt(o.centrifuge)+' machine-uren.</p><p>'+o.tanks+' mengtankvullingen · '+fmt(o.extraFinal)+(o.tankUnit==='m3'?' m³':' kg')+' extra eindproduct. Direct naar jackering '+fmt(o.direct)+' kg eindproduct. Resterend poeder '+fmt(o.extraReady)+' kg.</p></div>').join('')+
  '<h3>Machine-uren nodig / beschikbaar</h3>'+r.machineHours.map(x=>'<p>'+esc(x.label)+' · '+fmt(x.needed)+' / '+fmt(x.available)+' u</p>').join('')+
  '<p class="help">Raming voor deze dienst. Machines van hetzelfde type delen de beschikbare uren. Volgorde, ombouw, toezicht en de werkelijke voorraad controleer je zelf. Voorraad wordt niet automatisch doorgeschoven.</p></section>';
  const readLines=()=>all('[data-line]').map(el=>{const obj={id:el.querySelector('select').value,feedUnit:el.dataset.feed,tankUnit:el.dataset.unit};for(const input of el.querySelectorAll('input'))obj[input.name]=input.value===''?0:input.valueAsNumber;return obj;});

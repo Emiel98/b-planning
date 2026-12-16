@@ -152,3 +152,42 @@ test('Autoclaafmeting gebruikt de verwerkte fracties en de meetgroep, ook bij mi
   assert.throws(()=>normalizePlant({...c,products:[{...p,measure:{...p.measure,...x}}]}));
  }
 });
+
+test('Resturen van verschillende machines vormen geen extra volle batch',()=>{
+ const c=fixture();
+ c.products[0].tankTime=5;
+ const r=calc({id:'a',tank:12000,ready:5000},c);
+ const tanks=r.machineHours[3];
+ assert.equal(tanks.needed,20);
+ assert.equal(tanks.available,24);
+ assert.equal(tanks.pending,1);
+ assert.deepEqual(tanks.installations.map(x=>x.hours),[5,5,5]);
+ assert.equal(r.orders[0].minDuration,10);
+ assert.ok(r.warnings.some(x=>x.includes('Mengtanks')));
+ assert.equal(r.needs.Mengtanks,2);
+});
+
+test('Resttijd blijft per autoclaaf behouden over producten in dezelfde dienst',()=>{
+ const c=fixture();c.machines[2]=true;
+ const p={...profile,large:0,small:1000,batchTime:5};
+ c.products=[p,{...p,id:'b',name:'Fictief tweede',batchTime:4}];
+ const r=calculateDay(c,[{id:'a',direct:2500},{id:'b',direct:1250}],8);
+ assert.deepEqual(r.machineHours[1].installations.map(x=>x.hours),[5,5]);
+ assert.equal(r.machineHours[1].pending,1);
+ assert.equal(r.machineHours[1].utilization,87.5);
+ assert.equal(r.orders[1].pending,1);
+});
+
+test('Beginvoorraad verkort de keten. Zonder actieve installatie blijft een geblokkeerde route een voorstel',()=>{
+ const c=fixture();c.products[0].tankTime=6;
+ const r=calc(line,c);
+ assert.equal(r.orders[0].minDuration,8.63);
+ assert.ok(r.warnings.some(x=>x.includes('doorlooptijd')));
+ assert.equal(calc({...line,ready:2500},c).orders[0].minDuration,6);
+ for(let i=3;i<=6;i++)c.machines[i]=false;
+ const blocked=calc(line,c);
+ assert.equal(blocked.machineHours[2].utilization,null);
+ assert.equal(blocked.orders[0].minDuration,null);
+ assert.equal(blocked.canApply,false);
+ assert.equal(calc({...line,ready:2500},c).canApply,true);
+});

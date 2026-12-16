@@ -81,6 +81,21 @@ export function calculateDay(catalog,lines,duration){
  check(Number.isFinite(duration)&&duration>0&&duration<=24,'Controleer de dienstduur.');
  check(Array.isArray(lines)&&lines.length>0&&lines.length<=100,'Voeg één tot honderd producten toe.');
  const capacity=[0,0,0,0];equipment.forEach(({type},i)=>{if(m[i]&&type<4)capacity[type]++;});
+ // Keep residual time per installation. A whole batch cannot use fragments on two machines.
+ const units=capacity.map((_,type)=>equipment.filter((e,i)=>m[i]&&e.type===type).map(e=>({name:e.name,used:0})));
+ const slots=(unit,time)=>Math.max(0,Math.floor((duration-unit.used+1e-9)/time));
+ const room=(type,time)=>units[type].reduce((sum,u)=>sum+slots(u,time),0);
+ const overflow=[0,0,0,0];
+ function reserve(type,time,count){
+  // Best fit in input order. Bounded by the machine count, even for very large orders.
+  for(const u of [...units[type]].sort((a,b)=>b.used-a.used)){
+   if(!count)break;
+   const n=Math.min(slots(u,time),count);
+   u.used+=n*time;count-=n;
+  }
+  overflow[type]+=count;
+  return count;
+ }
  const seen=new Set(),labor=[0,0,0,0],load=[0,0,0,0],warnings=[],orders=[];
  let canApply=true;
  for(const item of lines){
@@ -98,8 +113,8 @@ export function calculateDay(catalog,lines,duration){
   const large=capacity[0]?p.large:0,small=capacity[1]?p.small:0;
   let best=null;
   // Enumerate only combinations that can fit in one shift. Report excess demand explicitly.
-  const availableLarge=large?Math.max(0,Math.floor((duration*capacity[0]-load[0])/p.batchTime)):0;
-  const availableSmall=small?Math.max(0,Math.floor((duration*capacity[1]-load[1])/p.batchTime)):0;
+  const availableLarge=large?room(0,p.batchTime):0;
+  const availableSmall=small?room(1,p.batchTime):0;
   const consider=(a,b)=>{
    const surplus=a*large+b*small-deficit;
    if(surplus<-.000001)return;
@@ -116,19 +131,35 @@ export function calculateDay(catalog,lines,duration){
   if(!best)canApply=false;
   if(!best)warnings.push(p.name+' · geen geschikte autoclaaf beschikbaar. De personeelsvraag is onvolledig.');
   const {a=0,b=0,surplus=0}=best||{};
+  const pending=reserve(0,p.batchTime,a)+reserve(1,p.batchTime,b)+reserve(3,p.tankTime,tanks);
+  // Optimistic lower bound. Continuous centrifuges may run in parallel. Ready stock
+  // bypasses the first two steps, liquid stock bypasses the autoclave.
+  const firstLiquid=deficit>0&&!feed?p.batchTime:0;
+  const grind=output&&capacity[2]?centrifuge/capacity[2]:0;
+  const firstTankPowder=tanks?Math.max(0,p.tankIn-ready):0;
+  const firstTankDelay=firstTankPowder&&capacity[2]?firstLiquid+firstTankPowder/(capacity[2]*p.rate):0;
+  const tankSpan=tanks&&capacity[3]?Math.ceil(tanks/capacity[3])*p.tankTime:0;
+  const blocked=!best||output>0&&!capacity[2]||tanks>0&&!capacity[3];
+  if(blocked)canApply=false;
+  const lower=blocked?null:Math.max(firstLiquid+grind,firstTankDelay+tankSpan,
+   a?Math.ceil(a/capacity[0])*p.batchTime:0,b?Math.ceil(b/capacity[1])*p.batchTime:0);
+  if(!blocked&&lower>duration+1e-8)warnings.push(p.name+' · minimaal '+round(lower)+' uur doorlooptijd bij '+round(duration)+' uur dienst.');
   const hours=[(a+b)*p.batchWork,centrifuge*p.centrifugeWork,tanks*p.tankWork,direct*p.directWork/1000];
   const first=hours.findIndex(h=>h>0),last=hours.findLastIndex(h=>h>0);
   if(first>=0){hours[first]+=p.prep;hours[last]+=p.wash;}
   hours.forEach((v,i)=>{check(v<=100000,'Onrealistische uren. Controleer kg en opbrengst.');labor[i]+=v;});
   load[0]+=a*p.batchTime;load[1]+=b*p.batchTime;load[2]+=centrifuge;load[3]+=tanks*p.tankTime;
   const possible=p.tankIn?Math.floor((ready+Math.max(0,capacity[2]*duration-(load[2]-centrifuge))*p.rate-direct*p.directIn/1000)/p.tankIn):0;
-  orders.push({id:p.id,name:p.name,feedUnit:p.feedUnit,tankUnit:p.tankUnit,tank,direct,ready,feed,tanks,extraFinal:Math.round((tanks*p.tankOut-tank)*1000)/1000,net:round(net),output:round(output),input:Math.round(input*1000)/1000,centrifuge:round(centrifuge),a,b,extraFeed:Math.round((Math.max(0,feed-input)+surplus)*1000)/1000,extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
+  orders.push({id:p.id,name:p.name,minDuration:lower===null?null:round(lower),pending,feedUnit:p.feedUnit,tankUnit:p.tankUnit,tank,direct,ready,feed,tanks,extraFinal:Math.round((tanks*p.tankOut-tank)*1000)/1000,net:round(net),output:round(output),input:Math.round(input*1000)/1000,centrifuge:round(centrifuge),a,b,extraFeed:Math.round((Math.max(0,feed-input)+surplus)*1000)/1000,extraReady:round(Math.max(0,ready-net)),rate:p.rate,tanksPerHour:p.tankIn?round(p.rate/p.tankIn):0,groupTanks:p.tankIn?round(capacity[2]*p.rate/p.tankIn):0,tankEquivalent:Math.max(0,possible),hours:hours.map(round)});
  }
  const machineHours=load.map((h,i)=>{
   const available=capacity[i]*duration;
   const label=['Grote autoclaaf','Kleine autoclaven','Centrifuges','Mengtanks'][i];
   if(h>available+1e-8)warnings.push(label+' · '+round(h-available)+' machine-uren tekort.');
-  return {label,needed:round(h),available:round(available)};
+  if(available&&overflow[i])warnings.push(label+' · '+overflow[i]+' volledige bewerking(en) passen niet op één installatie binnen de resterende tijd in deze ordervolgorde.');
+  const utilization=available?round(100*h/available):h?null:0;
+  return {label,needed:round(h),available:round(available),utilization,pending:overflow[i],
+   installations:units[i].map(u=>({name:u.name,hours:round(i===2?Math.min(duration,h/capacity[i]):u.used)}))};
  });
  const needs=Object.fromEntries(stages.map((t,i)=>[t,Math.max(0,Math.ceil(labor[i]*100-1e-7))/100]));
  return {canApply,orders,needs,machineHours,warnings};
