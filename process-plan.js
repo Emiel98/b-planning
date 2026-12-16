@@ -5,7 +5,8 @@
 export const PROCESS_KEY='pb_process_v2';
 export const MODES={batch:'Batchgewijs (installatie)',continu:'Continu (installatie)',personeel:'Handwerk (personeel)'};
 export const UNIT_KINDS={massa:'Massa',volume:'Volume',aantal:'Aantal',overig:'Overig'};
-export const TIMINGS={na:'Na de vorige stap',parallel:'Gelijktijdig, start na eerste batch'};
+export const TIMINGS={na:'Na de vorige stap(pen)',parallel:'Gelijktijdig, start na de eerste batch van de vorige stap(pen)'};
+export const LABOR_BASIS={machine:'Per installatie-uur (iedere draaiende installatie vraagt personeel)',stap:'Per uur dat de stap loopt (één bezetting voor alle installaties samen)'};
 export const PROCESS_RIGHTS=[
  ['productie.proces_bekijken','Procesbeheer bekijken',['supervisor','second']],
  ['productie.stappen_beheren','Processtappen toevoegen, wijzigen en ordenen',[]],
@@ -25,9 +26,34 @@ export const PROCESS_RIGHTS=[
 const ENTITY={step:'steps',installation:'installations',route:'routes',product:'products',unit:'units',conversion:'conversions'};
 const MANAGE={step:'productie.stappen_beheren',installation:'productie.installaties_beheren',route:'productie.routes_beheren',product:'productie.producten_beheren',unit:'productie.eenheden_beheren',conversion:'productie.eenheden_beheren'};
 const REMOVE={step:'productie.stappen_verwijderen',installation:'productie.installaties_verwijderen',route:'productie.routes_verwijderen',product:'productie.producten_verwijderen',unit:'productie.eenheden_verwijderen',conversion:'productie.eenheden_verwijderen'};
-const NUMERIC=['batchIn','batchOut','batchHours','ratePerHour','inPerOut','lossPercent','laborPerBatch','laborPerHour','setupHours','cleanupHours'];
+const NUMERIC=['batchIn','batchOut','batchHours','ratePerHour','inPerOut','lossPercent','laborPerBatch','laborPerHour','setupHours','cleanupHours','crew'];
 const round=n=>Math.round(n*1000)/1000;
 class ProcessError extends Error{}
+// Kringloopcontrole en topologische volgorde van een route (stappen met 'after').
+function findCycle(steps){const by=new Map(steps.map(s=>[s.stepId,s])),state=new Map(),path=[];let found=null;
+ const visit=id=>{if(found)return;state.set(id,1);path.push(id);for(const a of by.get(id)?.after||[]){if(state.get(a)===1){found=[...path.slice(path.indexOf(a)),a];return;}if(!state.get(a))visit(a);}path.pop();state.set(id,2);};
+ for(const s of steps)if(!state.get(s.stepId))visit(s.stepId);return found;}
+function topo(steps){const out=[],done=new Set(),rest=[...steps];while(rest.length){const i=rest.findIndex(s=>s.after.every(a=>done.has(a)));if(i<0)return steps;const [s]=rest.splice(i,1);out.push(s);done.add(s.stepId);}return out;}
+export const FIELD_HELP={
+ name:{label:'Naam',help:'Herkenbare naam zoals de ploeg hem gebruikt.',required:'altijd'},
+ task:{label:'Werkzaamheid in de personeelsplanning',help:'Hier komen de berekende personeelsuren terecht. Moet bestaan in Werkzaamheden beheren.',required:'altijd'},
+ mode:{label:'Werkwijze',help:'Batch: vaste hoeveelheid per keer op een installatie. Continu: installatie draait met een vaste snelheid. Handwerk: alleen personeel.',required:'altijd'},
+ inUnit:{label:'Invoereenheid',help:'Waarin de stap zijn invoer ontvangt (bijv. kg, bigbag, m³).',required:'altijd'},
+ outUnit:{label:'Uitvoereenheid',help:'Waarin de stap zijn uitvoer levert. De volgende stap rekent hiermee verder.',required:'altijd'},
+ batchIn:{label:'Invoer per batch',help:'Hoeveelheid invoer (invoereenheid) per batch. Kan per installatie afwijken.',required:'batch',example:'7 (bigbags per mengtankbatch)'},
+ batchOut:{label:'Uitvoer per batch',help:'Hoeveelheid uitvoer (uitvoereenheid) per batch, vóór verlies.',required:'batch',example:'2,5 (m³ per mengtankbatch)'},
+ batchHours:{label:'Batchduur (uur)',help:'Tijd van één batch op één installatie, inclusief vullen en legen.',required:'batch'},
+ laborPerBatch:{label:'Personeelsuren per batch',help:'Benodigde handen per batch, opgeteld als uren. Batches op meerdere installaties tellen ieder mee.',required:'batch'},
+ ratePerHour:{label:'Uitvoer per uur',help:'Continu: uitvoer per installatie-uur. Handwerk: uitvoer per personeelsuur.',required:'continu personeel',example:'0,7 BB per centrifuge-uur (7 BB in 2,5 uur met 4 centrifuges)'},
+ inPerOut:{label:'Invoer per eenheid uitvoer',help:'Hoeveel invoer (invoereenheid) nodig is voor één eenheid uitvoer.',required:'continu personeel'},
+ laborPerHour:{label:'Personeelsuren per uur',help:'Continu: personeelsuren per uur. Zie "Telling personeelsuren" om dubbel tellen bij gelijktijdige installaties te voorkomen.',required:'continu'},
+ laborBasis:{label:'Telling personeelsuren',help:'Per installatie-uur: 4 centrifuges die 5 uur draaien = 20 uur × factor. Per stapuur: één bezetting voor alle installaties samen = 5 uur × factor.',required:'optioneel'},
+ lossPercent:{label:'Productieverlies (%)',help:'Deel van de uitvoer dat verloren gaat. Rendement = 100% − verlies. Leeg = geen verlies bekend (telt als 0%).',required:'optioneel'},
+ setupHours:{label:'Voorbereiding per order (uur)',help:'Eenmalige voorbereiding per order; telt als personeelsuren en vertraagt de start.',required:'optioneel'},
+ cleanupHours:{label:'Reiniging per order (uur)',help:'Eenmalige reiniging na de laatste batch; telt als personeelsuren en verlengt de doorlooptijd.',required:'optioneel'},
+ crew:{label:'Aantal personen tegelijk (handwerk)',help:'Alleen voor de doorlooptijd van handwerk: uren ÷ personen. Leeg = doorlooptijd onbekend.',required:'optioneel'},
+ note:{label:'Toelichting of bron',help:'Waar komt dit getal vandaan? Handig bij controle.',required:'optioneel'},
+};
 function check(ok,message){if(!ok)throw new ProcessError(message);}
 const text=(v,label,max=80,required=true)=>{const s=typeof v==='string'?v.trim().replace(/\s+/g,' '):'';check(!required||s,label+' is verplicht.');check(s.length<=max,label+' is te lang (maximaal '+max+' tekens).');return s;};
 const idOf=v=>{check(typeof v==='string'&&/^[A-Za-z0-9_-]{1,48}$/.test(v),'Ongeldige code.');return v;};
@@ -51,8 +77,9 @@ export function normalizeItem(entity,raw,config){
  if(entity==='step'){
   unique(config.steps);
   check(raw.mode===null||raw.mode===undefined||raw.mode===''||Object.hasOwn(MODES,raw.mode),'Kies een werkwijze.');
-  const step={id,name,task:text(raw.task,'Werkzaamheid voor de personeelsplanning',120,false),mode:raw.mode||null,inUnit:unit(raw.inUnit,'Invoereenheid'),outUnit:unit(raw.outUnit,'Uitvoereenheid'),note:text(raw.note,'Toelichting',300,false)};
-  for(const k of NUMERIC)step[k]=num(raw[k],k,{max:k==='lossPercent'?99:1e9});
+  check(raw.laborBasis===undefined||raw.laborBasis===null||raw.laborBasis===''||Object.hasOwn(LABOR_BASIS,raw.laborBasis),'Kies hoe personeelsuren worden geteld.');
+  const step={id,name,task:text(raw.task,'Werkzaamheid voor de personeelsplanning',120,false),mode:raw.mode||null,inUnit:unit(raw.inUnit,'Invoereenheid'),outUnit:unit(raw.outUnit,'Uitvoereenheid'),laborBasis:raw.laborBasis||'machine',note:text(raw.note,'Toelichting',300,false)};
+  for(const k of NUMERIC)step[k]=num(raw[k],FIELD_HELP[k]?.label||k,{max:k==='lossPercent'?99:k==='crew'?100:1e9});
   return step;
  }
  if(entity==='installation'){
@@ -65,9 +92,19 @@ export function normalizeItem(entity,raw,config){
   unique(config.routes);
   check(Array.isArray(raw.steps)&&raw.steps.length>0&&raw.steps.length<=30,'Een route heeft één tot dertig stappen.');
   const seen=new Set();
-  const steps=raw.steps.map((s,i)=>{check(config.steps.some(x=>x.id===s?.stepId),'Route: kies bestaande processtappen.');check(!seen.has(s.stepId),'Een stap komt maar één keer voor in een route.');seen.add(s.stepId);check(!s.timing||Object.hasOwn(TIMINGS,s.timing),'Ongeldige volgorde.');return {stepId:s.stepId,optional:s.optional===true,timing:i===0?'na':s.timing||'na'};});
-  check(!steps[steps.length-1].optional||steps.some(s=>!s.optional),'Een route heeft minstens één verplichte stap.');
-  return {id,name,steps};
+  // Compatibel: een route zonder 'after' is een rechte keten in lijstvolgorde.
+  const graph=raw.steps.some(s=>Array.isArray(s?.after));
+  const steps=raw.steps.map((s,i)=>{check(config.steps.some(x=>x.id===s?.stepId),'Route: kies bestaande processtappen.');check(!seen.has(s.stepId),'Een stap komt maar één keer voor in een route.');seen.add(s.stepId);check(!s.timing||Object.hasOwn(TIMINGS,s.timing),'Ongeldige volgorde.');
+   const after=graph?[...new Set(Array.isArray(s.after)?s.after:[])]:(i?[raw.steps[i-1].stepId]:[]);
+   return {stepId:s.stepId,optional:s.optional===true,timing:after.length?s.timing||'na':'na',after,shares:after.length>1&&s.shares&&typeof s.shares==='object'?Object.fromEntries(after.map(a=>[a,num(s.shares[a],'Aandeel',{max:100})])):null};});
+  const ids=new Set(steps.map(s=>s.stepId)),name_=id=>config.steps.find(x=>x.id===id)?.name||id;
+  for(const s of steps)for(const a of s.after){check(ids.has(a),name_(s.stepId)+': de voorgaande stap hoort niet bij deze route.');check(a!==s.stepId,name_(s.stepId)+' kan niet op zichzelf volgen.');}
+  const cycle=findCycle(steps);check(!cycle,'Kringloop in de route: '+(cycle||[]).map(name_).join(' → ')+'. Een stap kan niet (indirect) op zichzelf wachten.');
+  const ends=steps.filter(s=>!steps.some(x=>x.after.includes(s.stepId)));
+  check(ends.length===1,ends.length?'Een route heeft precies één eindstap; nu: '+ends.map(e=>name_(e.stepId)).join(', ')+'. Laat de takken samenkomen.':'Geen eindstap.');
+  check(steps.some(s=>!s.optional),'Een route heeft minstens één verplichte stap.');
+  for(const s of steps)if(s.shares){const total=Object.values(s.shares).reduce((a,b)=>a+(b||0),0);check(Object.values(s.shares).every(v=>v!=null)?Math.abs(total-100)<0.01:true,name_(s.stepId)+': de aandelen van de invoerstromen moeten samen 100% zijn (nu '+round(total)+'%).');}
+  return {id,name,steps:topo(steps)};
  }
  if(entity==='product'){
   unique(config.products);
@@ -136,20 +173,86 @@ export function configIssues(config,tasks=[]){
   if(s.task&&tasks.length&&!tasks.includes(s.task))out.push(s.name+': werkzaamheid "'+s.task+'" bestaat niet in Werkzaamheden beheren.');
   if((s.mode==='batch'||s.mode==='continu')&&!config.installations.some(i=>i.stepId===s.id))out.push(s.name+': koppel minstens één installatie.');
  }
- for(const r of config.routes){
-  const steps=r.steps.map(x=>config.steps.find(s=>s.id===x.stepId));
-  for(let i=1;i<steps.length;i++){const a=steps[i-1],b=steps[i];if(a?.outUnit&&b?.inUnit&&factorBetween(config,a.outUnit,b.inUnit)===null)out.push(r.name+': omzetting van '+unitName(config,a.outUnit)+' naar '+unitName(config,b.inUnit)+' ontbreekt.');}
- }
+ for(const r of config.routes)for(const x of r.steps){const b=config.steps.find(s=>s.id===x.stepId);for(const a of x.after){const p=config.steps.find(s=>s.id===a);if(p?.outUnit&&b?.inUnit&&factorBetween(config,p.outUnit,b.inUnit)===null)out.push(r.name+': omzetting van '+unitName(config,p.outUnit)+' naar '+unitName(config,b.inUnit)+' ontbreekt.');}
+  if(x.after.length>1&&(!x.shares||Object.values(x.shares).some(v=>v==null)))out.push(r.name+' · '+(b?.name||'?')+': verdeling over de invoerstromen ontbreekt.');}
  return out;
 }
 
+// --- Analyse voor de configuratiehulp en de visuele route-editor ---
+// Tegenstrijdige of overbodige gegevens: niet blokkerend, wel zichtbaar.
+export function configConflicts(config,shiftHours=8){
+ const out=[],name=id=>config.steps.find(s=>s.id===id)?.name||'?';
+ // Omzettingen die via een tussenstap een ander resultaat geven dan rechtstreeks.
+ for(const c of config.conversions)for(const mid of config.units){if(mid.id===c.from||mid.id===c.to)continue;
+  const a=config.conversions.find(x=>x.from===c.from&&x.to===mid.id||x.to===c.from&&x.from===mid.id),b=config.conversions.find(x=>x.from===mid.id&&x.to===c.to||x.to===mid.id&&x.from===c.to);
+  if(!a||!b)continue;const f1=a.from===c.from?a.factor:1/a.factor,f2=b.from===mid.id?b.factor:1/b.factor;
+  if(Math.abs(f1*f2-c.factor)/c.factor>0.01)out.push('Omzettingen spreken elkaar tegen: 1 '+unitName(config,c.from)+' = '+round(c.factor)+' '+unitName(config,c.to)+', maar via '+mid.name+' = '+round(f1*f2)+'.');}
+ for(const i of config.installations){const s=config.steps.find(x=>x.id===i.stepId);
+  if(!s){if(i.stepId===null)out.push(i.name+': niet gekoppeld aan een processtap.');continue;}
+  if(s.mode&&s.mode!=='batch'&&(i.batchIn!=null||i.batchOut!=null||i.batchHours!=null))out.push(i.name+': afwijkende batchwaarden worden genegeerd, want '+s.name+' is niet batchgewijs.');
+  if(s.mode==='personeel')out.push(i.name+': gekoppeld aan handwerkstap '+s.name+'; installaties tellen daar niet mee.');
+  if((i.batchHours??s.batchHours)>shiftHours)out.push(i.name+': één batch ('+round(i.batchHours??s.batchHours)+' u) duurt langer dan een dienst ('+round(shiftHours)+' u).');}
+ for(const s of config.steps){
+  if(s.mode==='batch'&&(s.ratePerHour!=null||s.laborPerHour!=null))out.push(s.name+': snelheid/personeel per uur zijn ingevuld maar worden bij batchgewijs niet gebruikt.');
+  if(s.mode==='continu'&&(s.batchIn!=null||s.batchOut!=null||s.laborPerBatch!=null))out.push(s.name+': batchgegevens zijn ingevuld maar worden bij continu niet gebruikt.');
+  if(s.inUnit&&s.inUnit===s.outUnit&&s.inPerOut!=null&&s.inPerOut<1)out.push(s.name+': minder invoer dan uitvoer in dezelfde eenheid (invoer per eenheid uitvoer '+round(s.inPerOut)+').');
+  if(s.lossPercent!=null&&s.lossPercent>=50)out.push(s.name+': verlies van '+round(s.lossPercent)+'% is opvallend hoog. Controleer de waarde.');
+  if(s.mode&&!config.routes.some(r=>r.steps.some(x=>x.stepId===s.id)))out.push(s.name+': komt in geen enkele route voor.');}
+ for(const r of config.routes)for(const s of r.steps)if(s.after.length>1){const sh=s.shares;if(!sh||Object.values(sh).some(v=>v==null))out.push(r.name+' · '+name(s.stepId)+': verdeling over de invoerstromen ontbreekt.');}
+ for(const p of config.products)if(!p.routes.length)out.push(p.name+': geen route.');
+ return [...new Set(out)];
+}
+// Status per route: volledig te berekenen of niet, met de reden.
+export function routeStatus(config){
+ return config.routes.map(r=>{const reasons=[];
+  for(const x of r.steps){const s=config.steps.find(y=>y.id===x.stepId);if(!s)continue;const miss=missingFor(s,config.installations.filter(i=>i.stepId===s.id&&i.active));if(miss.length)reasons.push(s.name+': '+miss.join(', '));
+   if((s.mode==='batch'||s.mode==='continu')&&!config.installations.some(i=>i.stepId===s.id&&i.active))reasons.push(s.name+': geen installatie');
+   for(const a of x.after){const p=config.steps.find(y=>y.id===a);if(p?.outUnit&&s.inUnit&&factorBetween(config,s.inUnit,p.outUnit)===null)reasons.push('omzetting '+unitName(config,p.outUnit)+' → '+unitName(config,s.inUnit));}
+   if(x.after.length>1&&(!x.shares||Object.values(x.shares).some(v=>v==null)))reasons.push(s.name+': verdeling invoerstromen');}
+  return {id:r.id,name:r.name,complete:!reasons.length,reasons:[...new Set(reasons)],products:config.products.filter(p=>p.routes.includes(r.id)).map(p=>p.name)};});
+}
+// Plaatsing van de route als graaf: kolom = diepte (langste pad vanaf een begin), rij binnen de kolom.
+export function routeGraph(config,route){
+ const depth=new Map();for(const s of route.steps)depth.set(s.stepId,s.after.length?Math.max(...s.after.map(a=>depth.get(a)??0))+1:0);
+ const cols=new Map();const nodes=route.steps.map(s=>{const d=depth.get(s.stepId);const row=(cols.get(d)||0);cols.set(d,row+1);const st=config.steps.find(x=>x.id===s.stepId);
+  return {id:s.stepId,name:st?.name||'?',mode:st?.mode||null,col:d,row,optional:s.optional,timing:s.timing,installations:config.installations.filter(i=>i.stepId===s.stepId).map(i=>({name:i.name,available:available(config,i,null)})),complete:st?!missingFor(st,config.installations.filter(i=>i.stepId===st.id)).length:false};});
+ const edges=route.steps.flatMap(s=>s.after.map(a=>({from:a,to:s.stepId,share:s.after.length>1?(s.shares?.[a]??null):100,parallel:s.timing==='parallel'})));
+ return {nodes,edges,columns:Math.max(1,...nodes.map(n=>n.col+1)),rows:Math.max(1,...cols.values())};
+}
+// Voorbeeldberekening per stap met de eigen ingestelde waarden (alleen als die bekend zijn).
+export function stepExample(config,step){
+ const inst=config.installations.filter(i=>i.stepId===step.id&&i.active),u=id=>unitName(config,id),keep=1-(step.lossPercent||0)/100;
+ if(step.mode==='batch'){const i=inst[0]||{},bin=i.batchIn??step.batchIn,bout=i.batchOut??step.batchOut,bh=i.batchHours??step.batchHours;if(bin==null||bout==null||bh==null)return null;
+  return 'Voorbeeld: 3 batches op '+(i.name||'één installatie')+' = '+round(3*bin)+' '+u(step.inUnit)+' in → '+round(3*bout*keep)+' '+u(step.outUnit)+' uit in '+round(3*bh)+' uur'+(step.laborPerBatch!=null?', '+round(3*step.laborPerBatch)+' personeelsuur':'')+'.';}
+ if(step.mode==='continu'&&step.ratePerHour){const n=Math.max(1,inst.length);const q=round(step.ratePerHour*n*keep*2);return 'Voorbeeld: '+n+' installatie(s) × 2 uur × '+round(step.ratePerHour)+' = '+q+' '+u(step.outUnit)+(step.inPerOut!=null?', invoer '+round(q/keep*step.inPerOut)+' '+u(step.inUnit):'')+(step.laborPerHour!=null?', personeel '+round((step.laborBasis==='stap'?2:2*n)*step.laborPerHour)+' u':'')+'.';}
+ if(step.mode==='personeel'&&step.ratePerHour)return 'Voorbeeld: 10 '+u(step.outUnit)+' ÷ '+round(step.ratePerHour)+' per personeelsuur = '+round(10/(step.ratePerHour*keep))+' personeelsuur.';
+ return null;
+}
+// Stappen van de configuratiehulp met hun status.
+export function wizard(config,tasks=[]){
+ const issues=configIssues(config,tasks),status=routeStatus(config);
+ const step=(id,title,explain,done,todo)=>({id,title,explain,done,todo});
+ return [
+  step('eenheden','1. Eenheden en omzettingen','Leg vast in welke eenheden de ploeg rekent (kg, bigbag, m³ …) en hoe ze in elkaar omrekenen. Alleen opgegeven verhoudingen; niets wordt aangenomen.',config.units.length>0&&!issues.some(x=>x.includes('omzetting')),config.units.length?issues.filter(x=>x.includes('omzetting')):['Voeg minstens één eenheid toe.']),
+  step('stappen','2. Processtappen','Per stap: werkwijze, eenheden, snelheid of batchgegevens en personeelsuren. Verplichte velden hangen af van de werkwijze.',config.steps.length>0&&!config.steps.some(s=>missingFor(s,config.installations.filter(i=>i.stepId===s.id)).length),config.steps.length?config.steps.map(s=>[s,missingFor(s,config.installations.filter(i=>i.stepId===s.id))]).filter(([,m])=>m.length).map(([s,m])=>s.name+': '+m.join(', ')):['Voeg processtappen toe.']),
+  step('installaties','3. Installaties','Koppel iedere installatie aan een stap. Een storing of "uit gebruik" haalt de installatie uit de berekening; alternatieve installaties van dezelfde stap nemen het werk over.',config.steps.filter(s=>s.mode==='batch'||s.mode==='continu').every(s=>config.installations.some(i=>i.stepId===s.id)),config.steps.filter(s=>(s.mode==='batch'||s.mode==='continu')&&!config.installations.some(i=>i.stepId===s.id)).map(s=>s.name+': geen installatie')),
+  step('routes','4. Productieroutes','Leg vast welke stappen na elkaar, gelijktijdig, optioneel, vertakt of samenkomend zijn. De editor controleert op kringlopen.',config.routes.length>0&&status.every(r=>r.complete),config.routes.length?status.filter(r=>!r.complete).map(r=>r.name+': '+r.reasons.join('; ')):['Voeg een route toe.']),
+  step('producten','5. Producten','Een product verwijst naar één of meer routes. Orders worden per product en route ingevoerd.',config.products.length>0,config.products.length?[]:['Voeg een product toe.']),
+  step('controle','6. Controle','Volledige routes kunnen in de Dagorder worden doorgerekend en op de personeelsplanning worden toegepast.',status.some(r=>r.complete)&&config.products.some(p=>p.routes.some(id=>status.find(r=>r.id===id)?.complete)),status.some(r=>r.complete)?[]:['Nog geen enkele route is volledig.']),
+ ];
+}
+
 // Calculate one day. lines: [{productId,routeId,quantity,unit,skip:[stepId],stock:{stepId:quantity in that step's output unit}}]
+// Rekent per order terug vanaf de eindstap door de routegraaf (vertakken en samenkomen), daarna:
+// - theoretische minimale doorlooptijd per order (alsof de order de installaties alleen gebruikt);
+// - uitvoerbaar schema voor alle orders samen, zonder dat een installatie twee dingen tegelijk doet.
 export function calculateProcess(config,lines,duration,day,tasks=[]){
  check(Number.isFinite(duration)&&duration>0&&duration<=24,'Controleer de dienstduur.');
  check(Array.isArray(lines)&&lines.length>0&&lines.length<=50,'Voeg één tot vijftig orderregels toe.');
- const issues=[],warnings=[],labor=new Map(),load=new Map(),orders=[];
+ const issues=[],warnings=[],labor=new Map(),load=new Map(),orders=[],plans=[];
  const stepById=new Map(config.steps.map(s=>[s.id,s]));
  const installs=s=>config.installations.filter(i=>i.stepId===s.id);
+ const u=id=>unitName(config,id);
  for(const [index,line] of lines.entries()){
   const label='Regel '+(index+1);
   const product=config.products.find(p=>p.id===line?.productId);check(product,label+': kies een product.');
@@ -157,61 +260,112 @@ export function calculateProcess(config,lines,duration,day,tasks=[]){
   const quantity=num(line.quantity,label+': hoeveelheid',{allowZero:false});check(quantity!==null,label+': vul de hoeveelheid in.');
   const skip=new Set(Array.isArray(line.skip)?line.skip:[]);
   for(const id of skip)check(route.steps.some(s=>s.stepId===id&&s.optional),label+': alleen optionele stappen kunnen worden overgeslagen.');
-  const chain=route.steps.filter(s=>!skip.has(s.stepId)).map(s=>({...s,step:stepById.get(s.stepId)}));
-  const last=chain[chain.length-1].step;
-  const result={product:product.name,route:route.name,quantity,unit:line.unit,steps:[],blocked:false};
-  let need=null;
+  // Graaf na overslaan: opvolgers van een overgeslagen stap nemen diens voorgangers over (met dezelfde verdeling).
+  const nodes=new Map(route.steps.map(s=>[s.stepId,{...s,after:[...(s.after||[])],shares:s.shares?{...s.shares}:null}]));
+  for(const id of skip){const x=nodes.get(id);nodes.delete(id);for(const n of nodes.values()){if(!n.after.includes(id))continue;const share=n.shares?.[id]??(n.after.length===1?100:null);n.after=n.after.filter(a=>a!==id);
+   const before=n.after.length;n.shares=n.shares||(before===1?{[n.after[0]]:100}:{});
+   for(const p of x.after){if(!n.after.includes(p))n.after.push(p);const ps=x.shares?.[p]??(x.after.length===1?100:null);n.shares[p]=share==null||ps==null?null:(n.shares[p]||0)+share*ps/100;}
+   if(n.shares)for(const k of Object.keys(n.shares))if(!n.after.includes(k))delete n.shares[k];if(n.after.length<2)n.shares=null;}}
+  const chain=topo([...nodes.values()]).map(s=>({...s,step:stepById.get(s.stepId)}));
+  const succ=id=>chain.filter(n=>n.after.includes(id));
+  const ends=chain.filter(n=>!succ(n.stepId).length);check(ends.length===1,label+': na het overslaan heeft de route geen eenduidige eindstap.');
+  const last=ends[0].step;
+  const result={product:product.name,route:route.name,quantity,unit:line.unit,steps:[],blocked:false,rawMaterials:[]};
+  const need=new Map(),rows=new Map(),meta=new Map();
   if(!last.outUnit){issues.push(product.name+': uitvoereenheid van '+last.name+' ontbreekt.');result.blocked=true;}
-  else{const f=line.unit?factorBetween(config,line.unit,last.outUnit):1;if(f===null){issues.push(product.name+': omzetting van '+unitName(config,line.unit)+' naar '+unitName(config,last.outUnit)+' ontbreekt.');result.blocked=true;}else need=quantity*f;}
+  else{const f=line.unit?factorBetween(config,line.unit,last.outUnit):1;if(f===null){issues.push(product.name+': omzetting van '+u(line.unit)+' naar '+u(last.outUnit)+' ontbreekt.');result.blocked=true;}else need.set(last.id,quantity*f);}
   for(let i=chain.length-1;i>=0&&!result.blocked;i--){
-   const {step,timing}=chain[i],list=installs(step),usable=list.filter(x=>available(config,x,day)),miss=missingFor(step,usable);
+   const node=chain[i],{step,timing}=node,list=installs(step),usable=list.filter(x=>available(config,x,day)),miss=missingFor(step,usable);
    if(miss.length){issues.push(product.name+' · '+step.name+': '+miss.join(', ')+' ontbreekt.');result.blocked=true;break;}
+   const required=need.get(step.id)||0;
    const stock=num(line.stock?.[step.id],step.name+': voorraad')||0;
-   const out=Math.max(0,need-stock),keep=1-(step.lossPercent||0)/100;
-   const row={stepId:step.id,name:step.name,task:step.task,timing,requiredOut:round(need),stock:round(Math.min(stock,need)),produce:round(out),outUnit:step.outUnit,inUnit:step.inUnit,loss:step.lossPercent||0};
-   let input=0,hours=0,machine=[];
+   const out=Math.max(0,required-stock),keep=1-(step.lossPercent||0)/100;
+   const calc=['Benodigd: '+fmtN(required)+' '+u(step.outUnit)+(stock?' − tussenvoorraad '+fmtN(Math.min(stock,required))+' = '+fmtN(out):'')+' '+u(step.outUnit)+' te produceren.'];
+   if(step.lossPercent)calc.push('Verlies '+fmtN(step.lossPercent)+'% → rendement '+fmtN(100-step.lossPercent)+'%: bruto '+fmtN(out/keep)+' '+u(step.outUnit)+' nodig.');
+   const row={stepId:step.id,name:step.name,task:step.task,timing,after:node.after,requiredOut:round(required),stock:round(Math.min(stock,required)),produce:round(out),outUnit:step.outUnit,inUnit:step.inUnit,loss:step.lossPercent||0,yieldPercent:round(100-(step.lossPercent||0))};
+   let input=0,hours=0,machine=[];const m={setup:0,cleanup:0,units:[],handDuration:0};
    if(out>0&&step.mode==='batch'){
     if(!usable.length){issues.push(product.name+' · '+step.name+': geen beschikbare installatie.');result.blocked=true;break;}
-    // Largest output first, whole batches only. Batches beyond the shift are counted and reported.
+    // Whole batches; each batch goes to the installation that is free first (larger batch on a tie), so installations run side by side.
     const units=usable.map(x=>({name:x.name,bin:x.batchIn??step.batchIn,bout:(x.batchOut??step.batchOut)*keep,bh:x.batchHours??step.batchHours,used:(load.get(x.id)||0),id:x.id,batches:0})).sort((a,b)=>b.bout-a.bout);
-    check(units.every(u=>u.bout>0&&u.bh>0&&u.bin>=0),step.name+': uitvoer per batch en batchduur moeten groter dan nul zijn.');
+    check(units.every(v=>v.bout>0&&v.bh>0&&v.bin>=0),step.name+': uitvoer per batch en batchduur moeten groter dan nul zijn.');
     let rest=out,over=0;
-    // Each batch goes to the installation that is free first (larger batch on a tie), so installations run side by side.
-    const pick=fits=>units.filter(u=>!fits||u.used+u.bh<=duration+1e-9).sort((a,b)=>a.used-b.used||b.bout-a.bout)[0];
-    while(rest>1e-9){let u=pick(true);if(!u){u=pick(false);over++;}u.batches++;u.used+=u.bh;rest-=u.bout;input+=u.bin;}
-    for(const u of units){if(u.batches){load.set(u.id,u.used);machine.push({name:u.name,batches:u.batches,hours:round(u.batches*u.bh)});}}
-    row.batches=units.reduce((n,u)=>n+u.batches,0);row.overflow=over;
+    const pick=fits=>units.filter(v=>!fits||v.used+v.bh<=duration+1e-9).sort((a,b)=>a.used-b.used||b.bout-a.bout)[0];
+    while(rest>1e-9){let v=pick(true);if(!v){v=pick(false);over++;}v.batches++;v.used+=v.bh;rest-=v.bout;input+=v.bin;if(units.reduce((n,x)=>n+x.batches,0)>5000)check(false,step.name+': meer dan 5000 batches. Controleer de hoeveelheden.');}
+    for(const v of units){if(v.batches){load.set(v.id,v.used);machine.push({name:v.name,batches:v.batches,hours:round(v.batches*v.bh)});m.units.push({id:v.id,name:v.name,batches:v.batches,bh:v.bh});}}
+    row.batches=units.reduce((n,v)=>n+v.batches,0);row.overflow=over;
     hours=row.batches*step.laborPerBatch;
-    row.duration=round(Math.max(0,...units.map(u=>u.batches*u.bh)));if(row.batches>5000)check(false,step.name+': meer dan 5000 batches. Controleer de hoeveelheden.');row.first=Math.min(...units.filter(u=>u.batches).map(u=>u.bh));
+    row.duration=round(Math.max(0,...units.map(v=>v.batches*v.bh)));row.first=Math.min(...units.filter(v=>v.batches).map(v=>v.bh));
+    calc.push(fmtN(out)+' '+u(step.outUnit)+' in hele batches: '+m.units.map(v=>v.name+' '+v.batches+'× ('+fmtN(units.find(x=>x.id===v.id).bout)+' per batch, '+fmtN(v.bh)+' u)').join(', ')+' = '+row.batches+' batch(es), invoer '+fmtN(input)+' '+u(step.inUnit)+'.');
+    calc.push('Personeel: '+row.batches+' batch(es) × '+fmtN(step.laborPerBatch)+' u = '+fmtN(hours)+' u.');
     if(over)warnings.push(step.name+': '+over+' batch(es) passen niet binnen de dienst op de beschikbare installaties.');
    }else if(out>0&&step.mode==='continu'){
     if(!usable.length){issues.push(product.name+' · '+step.name+': geen beschikbare installatie.');result.blocked=true;break;}
     check(step.ratePerHour>0,step.name+': uitvoer per installatie-uur moet groter dan nul zijn.');
     const machineHours=out/(step.ratePerHour*keep);input=out/keep*step.inPerOut;
-    const per=machineHours/usable.length;for(const x of usable){load.set(x.id,(load.get(x.id)||0)+per);machine.push({name:x.name,hours:round(per)});}
-    row.machineHours=round(machineHours);hours=machineHours*step.laborPerHour;row.duration=round(per);row.first=0;
+    const per=machineHours/usable.length;for(const x of usable){load.set(x.id,(load.get(x.id)||0)+per);machine.push({name:x.name,hours:round(per)});m.units.push({id:x.id,name:x.name,hours:per});}
+    row.machineHours=round(machineHours);row.duration=round(per);row.first=0;
+    hours=step.laborBasis==='stap'?per*step.laborPerHour:machineHours*step.laborPerHour;
+    calc.push(fmtN(out/keep)+' '+u(step.outUnit)+' ÷ '+fmtN(step.ratePerHour)+' per installatie-uur = '+fmtN(machineHours)+' machine-uur; verdeeld over '+usable.length+' installatie(s) = '+fmtN(per)+' u elk.');
+    calc.push('Invoer: '+fmtN(out/keep)+' × '+fmtN(step.inPerOut)+' = '+fmtN(input)+' '+u(step.inUnit)+'.');
+    calc.push('Personeel: '+(step.laborBasis==='stap'?fmtN(per)+' u stapduur (één bezetting voor alle installaties)':fmtN(machineHours)+' machine-uur')+' × '+fmtN(step.laborPerHour)+' = '+fmtN(hours)+' u.');
    }else if(out>0&&step.mode==='personeel'){
     check(step.ratePerHour>0,step.name+': uitvoer per personeelsuur moet groter dan nul zijn.');
-    hours=out/(step.ratePerHour*keep);input=out/keep*step.inPerOut;row.duration=0;row.first=0;
-   }
-   if(out>0)hours+=(step.setupHours||0)+(step.cleanupHours||0);
-   row.input=round(input);row.laborHours=round(hours);row.installations=machine;
+    hours=out/(step.ratePerHour*keep);input=out/keep*step.inPerOut;row.duration=step.crew?round(hours/step.crew):0;row.first=0;m.handDuration=step.crew?hours/step.crew:null;
+    calc.push(fmtN(out/keep)+' '+u(step.outUnit)+' ÷ '+fmtN(step.ratePerHour)+' per personeelsuur = '+fmtN(hours)+' u; invoer '+fmtN(input)+' '+u(step.inUnit)+'.'+(step.crew?' Doorlooptijd met '+fmtN(step.crew)+' personen: '+fmtN(hours/step.crew)+' u.':' Doorlooptijd onbekend (aantal personen tegelijk niet ingesteld).'));
+    if(!step.crew)warnings.push(product.name+' · '+step.name+': doorlooptijd van handwerk onbekend; vul "aantal personen tegelijk" in.');
+   }else if(out<=0)calc.push('Niets te produceren: de tussenvoorraad dekt de behoefte.');
+   if(out>0&&(step.setupHours||step.cleanupHours)){hours+=(step.setupHours||0)+(step.cleanupHours||0);m.setup=step.setupHours||0;m.cleanup=step.cleanupHours||0;calc.push('Voorbereiding '+fmtN(m.setup)+' u + reiniging '+fmtN(m.cleanup)+' u opgeteld.');}
+   row.input=round(input);row.laborHours=round(hours);row.installations=machine;row.calc=calc;
    if(hours>0)labor.set(step.task,(labor.get(step.task)||0)+hours);
-   result.steps.unshift(row);
-   if(i>0){const prev=chain[i-1].step;if(!prev.outUnit||!step.inUnit){need=null;}else{const f=factorBetween(config,step.inUnit,prev.outUnit);if(f===null){issues.push(product.name+': omzetting van '+unitName(config,step.inUnit)+' naar '+unitName(config,prev.outUnit)+' ontbreekt.');result.blocked=true;break;}need=input*f;}}
-   if(need===null&&i>0){issues.push(product.name+' · '+chain[i-1].step.name+': uitvoereenheid ontbreekt.');result.blocked=true;}
+   rows.set(step.id,row);meta.set(step.id,m);
+   // Invoer verdelen over de voorgaande stappen (samenkomende stromen) in hun uitvoereenheid.
+   if(!node.after.length){if(input>0)result.rawMaterials.push({step:step.name,quantity:round(input),unit:step.inUnit});continue;}
+   for(const pid of node.after){
+    const prev=stepById.get(pid),share=node.after.length===1?100:node.shares?.[pid];
+    if(share==null){issues.push(product.name+' · '+step.name+': verdeling over de invoerstromen ontbreekt.');result.blocked=true;break;}
+    if(!prev.outUnit){issues.push(product.name+' · '+prev.name+': uitvoereenheid ontbreekt.');result.blocked=true;break;}
+    if(!step.inUnit){issues.push(product.name+' · '+step.name+': invoereenheid ontbreekt.');result.blocked=true;break;}
+    const f=factorBetween(config,step.inUnit,prev.outUnit);if(f===null){issues.push(product.name+': omzetting van '+u(step.inUnit)+' naar '+u(prev.outUnit)+' ontbreekt.');result.blocked=true;break;}
+    need.set(pid,(need.get(pid)||0)+input*share/100*f);
+    if(node.after.length>1)calc.push('Invoerstroom uit '+prev.name+': '+fmtN(share)+'% = '+fmtN(input*share/100*f)+' '+u(prev.outUnit)+'.');
+   }
   }
-  // Optimistic lead time: a dependent step starts when the previous ends; a parallel step after its first batch.
-  if(!result.blocked){let start=0,end=0,prevFirst=0;for(const [n,s] of result.steps.entries()){const begin=n&&s.timing==='parallel'?start+prevFirst:end;start=begin;end=Math.max(begin+(s.duration||0),end);prevFirst=s.first||0;}result.leadTime=round(end);if(end>duration+1e-9)warnings.push(product.name+': minimale doorlooptijd '+round(end)+' uur bij een dienst van '+round(duration)+' uur.');}
+  result.steps=chain.map(n=>rows.get(n.stepId)).filter(Boolean);
+  if(!result.blocked){plans.push({result,chain,rows,meta});result.leadTime=round(schedule([{chain,rows,meta}],new Map())[0].end);}
   orders.push(result);
  }
- // Capacity per step on available installations; the busiest one is reported as the bottleneck.
+ // Uitvoerbaar schema: orders in volgorde van invoer, gedeelde installaties nooit tegelijk.
+ const timeline=[];
+ if(plans.length){const ends=schedule(plans,new Map(),timeline);ends.forEach((e,i)=>{plans[i].result.scheduledEnd=round(e.end);if(e.unknown)plans[i].result.scheduleNote='Doorlooptijd van handwerk onbekend (aantal personen ontbreekt).';});
+  const makespan=Math.max(...ends.map(e=>e.end));
+  for(const p of plans)if(p.result.leadTime>duration+1e-9)warnings.push(p.result.product+': minimale doorlooptijd '+round(p.result.leadTime)+' uur bij een dienst van '+round(duration)+' uur.');
+  if(makespan>duration+1e-9&&plans.length>1)warnings.push('Uitvoerbaar schema voor alle orders samen: '+round(makespan)+' uur bij een dienst van '+round(duration)+' uur.');}
  const capacity=config.steps.filter(s=>s.mode==='batch'||s.mode==='continu').map(s=>{const usable=installs(s).filter(x=>available(config,x,day));const needed=usable.reduce((n,x)=>n+(load.get(x.id)||0),0),avail=usable.length*duration;return {step:s.name,needed:round(needed),available:round(avail),utilization:avail?round(needed/avail*100):needed?null:0,down:installs(s).filter(x=>!available(config,x,day)).map(x=>x.name+(x.outage?' ('+x.outage.reason+')':' (uit)'))};}).filter(c=>c.needed>0||c.down.length);
  for(const c of capacity)if(c.needed>c.available+1e-9)warnings.push(c.step+': '+round(c.needed-c.available)+' machine-uren tekort.');
  const bottleneck=capacity.filter(c=>c.needed>0).sort((a,b)=>(b.utilization??Infinity)-(a.utilization??Infinity))[0]?.step||null;
  for(const task of labor.keys())if(tasks.length&&!tasks.includes(task))issues.push('Werkzaamheid "'+task+'" bestaat niet in Werkzaamheden beheren.');
  const needs=Object.fromEntries([...labor].map(([t,h])=>[t,Math.ceil(h*100-1e-7)/100]));
- return {canApply:!issues.length&&orders.every(o=>!o.blocked),needs,orders,capacity,bottleneck,issues:[...new Set(issues)],warnings:[...new Set(warnings)]};
+ const raw=new Map();for(const o of orders)for(const r of o.rawMaterials||[]){const k=r.step+'|'+r.unit;raw.set(k,{step:r.step,unit:r.unit,quantity:round((raw.get(k)?.quantity||0)+r.quantity)});}
+ return {canApply:!issues.length&&orders.every(o=>!o.blocked),needs,orders,capacity,bottleneck,schedule:timeline,makespan:timeline.length?round(Math.max(...timeline.map(x=>x.end))):null,rawMaterials:[...raw.values()],issues:[...new Set(issues)],warnings:[...new Set(warnings)],
+  disclaimer:'Hulpmiddel voor productie- en personeelsplanning. Geen gevalideerde procesveiligheidsinstructie en geen machinebesturing.'};
+}
+const fmtN=v=>Number(round(v)).toLocaleString('nl-NL',{maximumFractionDigits:3});
+// Plaatst stappen op tijdlijnen per installatie. Een stap start als al zijn voorgangers klaar zijn
+// (of, bij 'gelijktijdig', zodra hun eerste batch klaar is). Een installatie doet nooit twee dingen tegelijk.
+function schedule(plans,free,timeline=null){
+ return plans.map((p,orderIndex)=>{
+  const end=new Map(),firstEnd=new Map();let unknown=false;
+  for(const n of p.chain){const row=p.rows.get(n.stepId);if(!row)continue;const m=p.meta.get(n.stepId);
+   const earliest=Math.max(0,...n.after.filter(a=>end.has(a)).map(a=>n.timing==='parallel'?firstEnd.get(a):end.get(a)));
+   const begin=earliest+(m.setup||0);let stepEnd=begin,first=Infinity;
+   for(const v of m.units){const hrs=v.batches?v.batches*v.bh:v.hours;const start=Math.max(free.get(v.id)||0,begin),stop=start+hrs;free.set(v.id,stop);stepEnd=Math.max(stepEnd,stop);first=Math.min(first,start+(v.bh||hrs));
+    if(timeline)timeline.push({installation:v.name,order:orderIndex+1,product:p.result.product,step:row.name,start:round(start),end:round(stop)});}
+   if(!m.units.length){if(m.handDuration==null&&row.produce>0)unknown=true;stepEnd=begin+(m.handDuration||0);first=stepEnd;}
+   stepEnd+=m.cleanup||0;end.set(n.stepId,stepEnd);firstEnd.set(n.stepId,first===Infinity?stepEnd:first);
+   row.start=round(earliest);row.end=round(stepEnd);}
+  return {end:Math.max(0,...end.values()),unknown};
+ });
 }
 
 // Template with only the values the ploeg supplied (16 December 2026). Everything else stays empty on purpose.
@@ -255,7 +409,8 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
  const tasksRow=await db.prepare("SELECT value FROM planner_data WHERE key='tasks'").first(),tasks=tasksRow?JSON.parse(tasksRow.value):[];
  const can={steps:permit(MANAGE.step),stepsDelete:permit(REMOVE.step),installations:permit(MANAGE.installation),installationsDelete:permit(REMOVE.installation),outage:permit('productie.storingen'),routes:permit(MANAGE.route),routesDelete:permit(REMOVE.route),products:permit(MANAGE.product),productsDelete:permit(REMOVE.product),units:permit(MANAGE.unit),unitsDelete:permit(REMOVE.unit),calculate:permit('productie.orders_berekenen'),apply:permit('productie.orders_toepassen')};
  const day=url.searchParams.get('date')||'';
- const info=()=>({version:data.version,config:data.config,issues:configIssues(data.config,tasks),day:day&&data.days[day]||null,days:Object.keys(data.days).sort(),can,tasks,modes:MODES,unitKinds:UNIT_KINDS,timings:TIMINGS});
+ const shiftHours=await (async()=>{const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();const cfg=JSON.parse(row?.value||'{}');const t=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]||['06:00','14:00','22:00'][['morning','afternoon','night'].indexOf(x)]).split(':').map(Number);return h*60+m;});return ((t[1]-t[0]+1440)%1440)/60||8;})();
+ const info=()=>({version:data.version,config:data.config,issues:configIssues(data.config,tasks),conflicts:configConflicts(data.config,shiftHours),routeStatus:routeStatus(data.config),graphs:Object.fromEntries(data.config.routes.map(r=>[r.id,routeGraph(data.config,r)])),examples:Object.fromEntries(data.config.steps.map(s=>[s.id,stepExample(data.config,s)])),wizard:wizard(data.config,tasks),fieldHelp:FIELD_HELP,laborBasis:LABOR_BASIS,day:day&&data.days[day]||null,days:Object.keys(data.days).sort(),can,tasks,modes:MODES,unitKinds:UNIT_KINDS,timings:TIMINGS});
  if(request.method==='GET')return respond(info());
  if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
  if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
@@ -271,6 +426,10 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
    if(body.entity==='installation'&&i>=0&&JSON.stringify(config[list][i].outage)!==JSON.stringify(item.outage)&&!permit('productie.storingen'))return deny();
    if(body.entity==='installation'&&i<0&&item.outage&&!permit('productie.storingen'))return deny();
    if(i>=0)config[list][i]=item;else config[list].push(item);
+  }else if(action==='routePreview'){
+   if(!permit(MANAGE.route))return deny();
+   const route=normalizeItem('route',{...body.item,id:body.item?.id||'preview',name:body.item?.name||'Voorbeeld'},{...config,routes:config.routes.filter(r=>r.id!==body.item?.id)});
+   return respond({graph:routeGraph(config,route),route});
   }else if(action==='delete'){
    const list=ENTITY[body.entity];if(!list)return respond({error:'Onbekend onderdeel.'},400);
    if(!permit(REMOVE[body.entity]))return deny();

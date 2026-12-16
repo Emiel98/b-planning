@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 
 config = json.loads((pathlib.Path(sys.argv[1]) / 'local.json').read_text())
 origin = config['origin']
+qa_out = pathlib.Path(os.environ.get('PB_QA_OUT', '/tmp/pb-qa-process')); qa_out.mkdir(parents=True, exist_ok=True)
 assert urlsplit(origin).hostname == '127.0.0.1'
 errors = []
 
@@ -119,6 +120,39 @@ with sync_playwright() as pw:
     expect(page.locator('.pb-process table')).to_contain_text('Fictieve route')
     expect(page.locator('.pb-process table')).to_contain_text('Jackering (na mengtanks) (opt.) ⇉')
     page.locator('[data-p-del="step"][data-id="s-mengtanks"]').count() == 0 or None
+    # Visuele route-editor: samenkomende stromen met aandelen, live voorbeeld en kringloopcontrole.
+    page.locator('[data-p-new="route"]').click()
+    d = page.locator('dialog[open]').last
+    d.locator('[name=name]').fill('Fictief samenkomend')
+    d.locator('[data-r-step]').first.select_option(label='Autoclaven')
+    d.locator('[data-r-add]').click()
+    d.locator('[data-r-step]').nth(1).select_option(label='Centrifuges')
+    d.locator('[data-route-row]').nth(1).locator('[data-r-after]').uncheck()
+    d.locator('[data-r-add]').click()
+    d.locator('[data-r-step]').nth(2).select_option(label='Mengtanks')
+    d.locator('[data-route-row]').nth(2).locator('[data-r-after="s-autoclaven"]').check()
+    d.locator('[data-route-row]').nth(2).locator('[data-r-share="s-autoclaven"]').fill('40')
+    d.locator('[data-route-row]').nth(2).locator('[data-r-share="s-centrifuges"]').fill('60')
+    expect(d.locator('[data-route-preview] svg')).to_be_visible()
+    expect(d.locator('[data-route-preview]')).to_contain_text('40%')
+    page.screenshot(path=str(qa_out / 'route-editor-1440.png'))
+    d.locator('[data-route-row]').first.locator('[data-r-after="s-mengtanks"]').check()
+    expect(d.locator('[data-route-preview] [role=alert]')).to_contain_text('Kringloop')
+    d.locator('[data-route-row]').first.locator('[data-r-after="s-mengtanks"]').uncheck()
+    expect(d.locator('[data-route-preview] svg')).to_be_visible()
+    d.locator('button[type=submit]').click()
+    expect(page.locator('dialog[open]')).to_have_count(0)
+    expect(page.locator('.pb-process table')).to_contain_text('Fictief samenkomend')
+    tab(page, 'hulp')
+    expect(page.locator('[data-p-wizard]')).to_contain_text('4. Productieroutes')
+    expect(page.locator('.pb-process')).to_contain_text('Telling personeelsuren')
+    page.screenshot(path=str(qa_out / 'configuratiehulp-1440.png'), full_page=True)
+    # De fictieve samenkomende route mist (terecht) een omzetting L → BB; daarna weer verwijderen.
+    tab(page, 'overzicht')
+    expect(page.locator('[data-p-route-status]')).to_contain_text('omzetting Fictief vloeibaar (L) → Bigbag (BB)')
+    tab(page, 'routes')
+    page.locator('tr', has_text='Fictief samenkomend').locator('[data-p-del]').click()
+    expect(page.locator('.pb-process table')).not_to_contain_text('Fictief samenkomend')
     tab(page, 'overzicht')
     expect(page.locator('.pb-process')).to_contain_text('Alle processtappen zijn volledig ingesteld')
     open_process(page, tab='dagorder', date='2026-11-10', lines=[])
@@ -134,6 +168,11 @@ with sync_playwright() as pw:
     expect(result).to_contain_text('Personeelsuren per werkzaamheid')
     expect(result).to_contain_text('Mengtanks')
     expect(result).to_contain_text('knelpunt')
+    expect(result).to_contain_text('Theoretische minimale doorlooptijd')
+    expect(result).to_contain_text('Uitvoerbaar schema')
+    result.locator('summary', has_text='Hoe is dit berekend?').first.click()
+    expect(result).to_contain_text('per installatie-uur')
+    page.screenshot(path=str(qa_out / 'dagorder-berekening-1440.png'), full_page=True)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     page.locator('[data-p-apply]').click()
     expect(page.locator('[data-p-result]')).to_contain_text('Toegepast door')
