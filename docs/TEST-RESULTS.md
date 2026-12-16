@@ -136,3 +136,13 @@ Open de planning op twee toestellen. Laat het tweede vijf minuten ongemoeid en w
 ### Praktijktest vereist
 
 Open de planning op twee toestellen en wijzig een dienst op het ene. Het andere toont de wijziging binnen 15 seconden (bij inactiviteit binnen een minuut). Vergelijk daarna in Cloudflare D1 Metrics het leesverbruik per dag.
+
+## P3 · Procesbeheer
+
+507 Node-tests geslaagd. Rekenkern (fictieve waarden): terugrekening door vier stappen met batches op twee autoclaaftypen, continue centrifuges, mengtanks en handwerk; omzettingen; gelijktijdige stap verkort de doorlooptijd van 10 naar 8 uur; optionele stap overslaan; voorraad en verlies; ontbrekende waarde, ontbrekende omzetting, geen beschikbare installatie, storing die is afgelopen, onbekende werkzaamheid, batches buiten de dienst; startproces bevat alleen opgegeven waarden. API: alleen waar ingeschakeld (404), 401/403, herkomstcontrole, aparte rechten voor beheren en verwijderen, storing door 2e man, opheffen van een storing alleen met dat recht, verwijderen geblokkeerd bij gebruik, versieconflict, startproces alleen in een leeg procesbeheer, berekenen door 2e man maar toepassen alleen door supervisor, voorbeeld moet overeenkomen, toegepaste uren in de bootstrap, onvolledige gegevens blokkeren toepassen, afgesloten dienst en vrije dag geweigerd. Rechtencatalogus en matrixgroep gecontroleerd.
+
+Chromium (node tests/qa-browser.mjs --process), 1440 px: menu-item aanwezig, startproces laden, ontbrekende gegevens zichtbaar, stap bewerken, storing melden en opheffen, eenheid en omzetting toevoegen, route met optionele en gelijktijdige stap aanmaken, product toevoegen, alles volledig, dagorder berekenen met knelpunt, toepassen en zichtbaar in de intelligente planning. 390 px: alle tabbladen zonder horizontaal scrollen, toegepaste dag zichtbaar. 82 schermcontroles opnieuw geslaagd.
+
+### Praktijktest vereist
+
+Laad het startproces op staging en vul de ontbrekende waarden met jullie werkelijke gegevens (autoclaaf invoer/uitvoer en batchduur per installatie, vloeibare invoer per bigbag, batchduur mengtank, jackering, personeelsuren per stap). Bereken een bekende order en vergelijk batches, machine-uren en personeelsuren met de praktijk.
