@@ -154,7 +154,7 @@ test('actual and proposed planning use identical activity colors and preserve re
  const out=c.pbPersonnelHoursTable({duration:8,existing:actual,assignments:[]},plan);
  assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
  assert.match(out,/Actuele registratie/);assert.match(out,/Voorgestelde planning/);
- assert.match(out,/Autoclaven 3 u, Opleiding\/Training 2 u, Leiding 2,5 u, Pauze 0,5 u/);
+ assert.match(out,/Leiding 2,5 u, Autoclaven 3 u, Opleiding\/Training 2 u, Pauze 0,5 u/);
  assert.match(out,/flex:3 1 0%;background:#16756b/);
  assert.match(out,/flex:6.5 1 0%;background:#16756b/);
  assert.match(out,/flex:2 1 0%;background:#9361bc/);
