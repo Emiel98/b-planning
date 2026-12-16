@@ -121,3 +121,10 @@ Zet voor twee gekwalificeerde operators dezelfde werkzaamheid op Liever niet. Ge
 ### Praktijktest vereist
 
 Zet als hoofdbeheerder een grens van bijvoorbeeld 10%. Geef één supervisor het recht planning.productie_correctie. Bereken een bekende order, corrigeer één processtap binnen de grens met een reden en controleer de dagplanning en een nieuwe prognose.
+## P5 · Synchronisatie inactief scherm
+
+491 Node-tests geslaagd. Twee nieuwe tests voor de wachttijd (pas geladen, inactief, na een minuut, menu open, na invoer) en de plaats van de controle vóór het verzoek. 82 schermen en de synchronisatieproef tussen twee browsercontexten in Chromium geslaagd.
+
+### Praktijktest vereist
+
+Open de planning op twee toestellen. Laat het tweede vijf minuten ongemoeid en wijzig dan iets op het eerste. Binnen ongeveer een minuut moet het tweede toestel de wijziging tonen; na een tik op het scherm binnen 15 seconden.

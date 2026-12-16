@@ -120,3 +120,6 @@ Branch feature/p3-manual-correction. Wijzigt production-plan.js, production-ui.j
 - De gecorrigeerde uren gaan naar de personeelsplanning en prognose. De berekende waarde, de reden, de naam en het tijdstip blijven bewaard en zijn zichtbaar bij de opgeslagen dag ("Handmatig gecorrigeerd door …", "berekend … u").
 - Toepassen zonder correctie werkt ongewijzigd. Machinebeheer en productprofielen behouden de ingestelde grens.
 - Alleen staging (productieplanning bestaat niet op productie).
+## P5 · Synchronisatie bij een inactief scherm · Automatisch getest
+
+Branch fix/p5-idle-sync-backoff. Wijzigt worker.js (browsercode); nieuw tests/sync-idle.test.mjs. Een geopend scherm zonder invoer gedurende vijf minuten controleert nog één keer per minuut op wijzigingen in plaats van elke 15 seconden. Iedere controle blijft sessie en actuele rechten controleren. Bij invoer geldt direct weer de normale frequentie; een geopend menu controleert altijd. Verborgen tabbladen synchroniseerden al niet. Doel: na iedere wijziging laden passieve schermen de volledige planning hooguit één keer per minuut, in plaats van tot vier keer.
