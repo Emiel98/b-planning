@@ -41,7 +41,7 @@ Totaal: 139 rechten.
 
 | Recht | Omschrijving | Supervisor | 2e man | Operator |
 |---|---|:-:|:-:|:-:|
-| `dienst.bekijken` | operators.bekijken | ja | ja | ja |
+| `dienst.bekijken` | Dienst bekijken | ja | ja | ja |
 | `dienst.bewerken` | Dienst bewerken en opslaan | ja | ja | — |
 | `dienst.definitief_afsluiten` | Dienst definitief afsluiten | ja | — | — |
 | `dienst.heropenen` | Dienst heropenen | ja | — | — |
@@ -242,7 +242,7 @@ Totaal: 139 rechten.
 
 | Recht | Omschrijving | Supervisor | 2e man | Operator |
 |---|---|:-:|:-:|:-:|
-| `uren.bekijken` | operators.bekijken | ja | ja | — |
+| `uren.bekijken` | Uren en overzichten bekijken | ja | ja | — |
 | `uren.corrigeren` | Uren corrigeren | ja | — | — |
 | `uren.eigen_bekijken` | Eigen uren bekijken | ja | ja | ja |
 

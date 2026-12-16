@@ -23,14 +23,14 @@ export async function app(){
  const state={people,tasks:['Mengtanks','Overwerk'],taskDefaults:[],qualifications:[],minimum:[],settings:{morning:'06:00',afternoon:'14:00',night:'22:00'},demand:{},checklists:{},vacations:[]};
  for(const [key,value]of Object.entries(state))await DB.prepare('INSERT INTO planner_data(key,value,version) VALUES(?,?,1)').bind(key,JSON.stringify(value)).run();
  const ownerRes=await request('/login',{method:'POST',form:{pin:env.LOGIN_PIN}}),owner=ownerRes.headers.get('set-cookie').split(';')[0];
- const cookies={owner};
+ const cookies={owner},devices={};
  for(const [i,role]of ['supervisor','second','operator','operator'].entries()){
   const id=randomUUID(),device=randomUUID(),credential=device+'.'+randomBytes(32).toString('base64url'),pin=String(111110+i),salt=randomBytes(16).toString('base64url');
   const sig=value=>createHmac('sha256',env.SESSION_SECRET).update(value).digest('base64url');
   await DB.prepare('INSERT INTO user_accounts(id,name,username,person_id,role,active,pin_salt,pin_hash,pin_lookup) VALUES(?,?,?,?,?,1,?,?,?)').bind(id,people[i].name,id,people[i].id,role,salt,pbkdf2Sync(pin,Buffer.from(salt,'base64url'),100000,32,'sha256').toString('base64url'),sig('account-pin-v6:'+pin)).run();
   await DB.prepare('INSERT INTO pb_devices(id,user_id,token_hash,created_at) VALUES(?,?,?,?)').bind(device,id,sig('pb-device-v45:'+credential),Date.now()).run();
   const res=await request('/login',{method:'POST',cookie:'pb_device='+credential,form:{pin}});
-  const key=i===3?'other':role;cookies[key]=res.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ');
+  const key=i===3?'other':role;devices[key]=credential;cookies[key]=res.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ');
  }
- return {DB,env,request,cookies,state,close:async()=>{await Promise.allSettled(pending);DB.close();}};
+ return {DB,env,request,cookies,devices,state,close:async()=>{await Promise.allSettled(pending);DB.close();}};
 }

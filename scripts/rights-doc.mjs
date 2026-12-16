@@ -9,7 +9,7 @@ export async function rightsDoc(){
  const root=new URL('../',import.meta.url);
  const text=readFileSync(new URL('worker.js',root),'utf8')+readFileSync(new URL('document-centre.js',root),'utf8');
  const labels=new Map();
- for(const m of text.matchAll(/\[\s*(["'])([a-z_]+\.[a-z_]+)\1\s*,\s*(["'])((?:(?!\3).){3,120})\3/g))if(!labels.has(m[2]))labels.set(m[2],m[4]);
+ for(const m of text.matchAll(/\[\s*(["'])([a-z_]+\.[a-z_]+)\1\s*,\s*(["'])((?:(?!\3).){3,120})\3/g))if(!labels.has(m[2])&&!/^[a-z_]+\.[a-z_]+$/.test(m[4]))labels.set(m[2],m[4]); // geen sleutel-naar-sleutel-lijsten (bijv. afhankelijkheden) als omschrijving
  const a=await app();
  try{
   for(const path of ['/api/bootstrap','/accounts'])await a.request(path,{cookie:a.cookies.owner});
