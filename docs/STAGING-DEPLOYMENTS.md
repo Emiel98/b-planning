@@ -52,3 +52,13 @@ Lokale browserproeven op a4136df (Chromium 158, fictieve gegevens, 390 en 1440 p
 | #141 | P5 inactief scherm synchroniseert eens per minuut | 3fbbefe |
 
 Per PR zijn vóór samenvoegen de GitHub-checks (check en test-dependency-audit) op de PR-commit geslaagd, en waar een PR achterliep op staging is staging eerst samengevoegd en de volledige testreeks opnieuw lokaal uitgevoerd. Workers Builds op de merge-commits is geslaagd voor #136 t/m #141. De live testsite is vanuit deze omgeving niet bereikbaar. Main en productie zijn niet gewijzigd.
+
+## 16 december 2026 · derde ronde
+
+| PR | Onderdeel | Merge | Workers Builds |
+|---|---|---|---|
+| #143 | P5 deltasynchronisatie | 67e8327 | geslaagd |
+| #144 | P3 configureerbaar procesbeheer | 9b3cf06 | geslaagd |
+| #145 | P1.7 gedeeltelijke beschikbaarheid | cbd50f0 | geslaagd |
+
+Na samenvoegen van #145 is op cbd50f0 de volledige eindronde gedraaid: 510 Node-tests, 2 D1-tests, alle zeven browserproeven op 390 en 1440 px, prognosescenario's, verbruiksmetingen en npm audit. Live testsite niet bereikbaar vanuit de ontwikkelomgeving. Main ongewijzigd.
