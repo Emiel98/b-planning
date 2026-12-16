@@ -20,3 +20,4 @@ Onderstaande statussen gaan over de hele fase. Zie [voortgang](PROGRESS.md), [te
 Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNING.md), [technische handleiding](BEHEER.md) en [acceptatietabel](ACCEPTATIE.md). Vul de tabel aan met praktijkbewijs per apparaat en rol. Er is geen vrijgave voor productie.
 
 | P1.9 | Automatisch getest | Oorzaak bij tekort, zie PROGRESS.md. Praktijktest vereist; uitleg waarom een planning niet haalbaar is blijft beperkt tot tekorten |
+| P6 docs | Automatisch getest | Rollenoverzicht, technische handleiding en productieplanning toegevoegd. Supervisor- en operatorhandleiding staan in GEBRUIK.md |
