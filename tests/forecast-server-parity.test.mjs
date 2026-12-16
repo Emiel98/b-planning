@@ -59,3 +59,44 @@ test('server and browser agree about parallel responsibilities without double co
  assert.ok(r.plans.some(p=>p.hourPlan?.parallelResponsibilities?.length));
  for(const p of r.plans.filter(p=>p.hourPlan))for(const x of p.hourPlan.parallelResponsibilities||[])if(x.name==='A')assert.ok(x.hours<=2);
 });
+
+test('configured leadership reserves hours and acting role is limited to the absent supervisor shift',()=>{
+ const s=structuredClone(fixture),day='2026-11-10';
+ s.people[0].planningRole='supervisor';s.people[2].planningRole='second';
+ s.settings.leadership={targetHours:2,minimumHours:1.5,autoReplace:true};
+ s.tasks.push('Leiding');s.qualificationTasks=['Centrifuges'];
+ s.taskDefaults=[{task:'Pauze',hours:0.5},{task:'Schoonmaak',hours:1}];
+ Object.assign(s.minimum[0],{supervisorLimit:3,secondLimit:0});
+ s.sessions[day+'_0']={date:day,shift:0,rows:[{name:'A',attendance:0,absenceType:'ziek',absenceHours:8}]};
+ const result=compare(s,'range',day,7),first=result.plans[0],next=result.plans[1];
+ assert.equal(first.leadership.name,'C');assert.equal(first.leadership.replacement,true);
+ assert.equal(next.leadership.name,'A');assert.equal(next.leadership.replacement,false);
+ for(const p of [first,next]){
+  const r=p.hourPlan.rows.find(r=>r.name===p.leadership.name);
+  assert.equal(r.tasks.find(t=>t.task==='Leiding').hours,2);
+  assert.ok((r.tasks.find(t=>t.task==='Centrifuges')?.hours||0)<=3);
+  assert.ok(r.tasks.reduce((n,t)=>n+t.hours,0)<=8);
+  assert.equal(p.hourPlan.balance.leadership,2);
+  assert.deepEqual(p.hourPlan.errors,[]);
+ }
+ assert.equal(s.people[2].planningRole,'second');
+ s.sessions[day+'_0'].rows[0]={name:'A',attendance:4,absenceType:'verlof',absenceHours:4};
+ const partial=compare(s,'range',day,7).plans[0];
+ assert.equal(partial.leadership.replacement,false);
+ assert.ok(partial.hourPlan.errors.some(e=>e.includes('handmatig')));
+});
+test('leadership cannot be silently removed by repair, missing task or role limit',()=>{
+ const s=structuredClone(fixture);
+ s.people[0].planningRole='supervisor';
+ s.settings.leadership={targetHours:2,minimumHours:1.5,autoReplace:false};
+ s.tasks.push('Leiding');s.qualificationTasks=['Centrifuges'];
+ s.minimum[0].morning=5;
+ let p=compare(s,'range','2026-11-10',7).plans[0];
+ assert.equal(p.hourPlan.rows.find(r=>r.name==='A').tasks.find(t=>t.task==='Leiding').hours,2);
+ s.minimum.push({task:'Leiding',supervisorLimit:1});
+ p=compare(s,'range','2026-11-10',7).plans[0];
+ assert.ok(p.hourPlan.errors.some(e=>e.includes('minimumduur')));
+ s.tasks=s.tasks.filter(t=>t!=='Leiding');
+ p=compare(s,'range','2026-11-10',7).plans[0];
+ assert.ok(p.hourPlan.errors.some(e=>e.includes('werkzaamheid Leiding')));
+});
