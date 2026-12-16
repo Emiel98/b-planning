@@ -34,6 +34,13 @@ test('Owner delegates planning policy fields separately; existing sessions canno
   }
   assert.ok((await read('supervisor')).user.permissions.includes('planning.intelligente_procesuren'));
   await check('supervisor',{planHours:3},200);
+  await check('supervisor',{operatorLimit:'shortage'},403);
+  await check('supervisor',{parallelTasks:['Autoclaven']},403);
+  await check('owner',{parallelTasks:['Autoclaven','Autoclaven']},400);
+  await check('owner',{operatorLimit:'unknown'},400);
+  await check('owner',{parallelTasks:['Autoclaven'],operatorLimit:'shortage'},200);
+  await check('supervisor',{planHours:2},200);
+  await check('owner',{},200,['operatorLimit','parallelTasks']);
   await check('supervisor',{supervisorLimit:0},403);
   await check('supervisor',{secondLimit:4},403);
   await check('supervisor',{parallelTask:'Autoclaven'},403);

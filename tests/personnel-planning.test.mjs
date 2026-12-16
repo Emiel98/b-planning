@@ -613,3 +613,37 @@ test('optimal desired staffing preserves coverage when only one employee can fil
  assert.equal(p.assignments.find(a=>a.name==='B').task,'X');
  assert.equal(p.assignments.find(a=>a.name==='A').task,'Y');
 });
+
+test('Reserve fills only residual minimum hours, never desired staffing or unqualified work',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,morningDesired:2,operatorLimit:'shortage',planMode:'flex',planHours:3}]});
+ const plan=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ let h=plan();
+ assert.equal(h.coverage[0].creditedHours,3);
+ assert.notEqual(h.status,"Tekort");
+ assert.equal(h.errors.length,0);
+ assert.match(h.rows.flatMap(r=>r.why).join(),/alleen bij tekort/);
+ c.state.people[1].planningRole='second';
+ h=plan();
+ assert.equal(h.rows.find(r=>r.name==='A').tasks.some(x=>x.task==='X'),false);
+ c.state.people[1].active=false;
+ c.state.qualifications[0].level='In opleiding';
+ assert.equal(plan().coverage[0].creditedHours,0);
+ c.state.qualifications[0].level='Zelfstandig';
+ c.state.minimum[0].operatorLimit=1;
+ assert.equal(plan().coverage[0].creditedHours,1);
+ c.state.minimum[0].operatorLimit=0;
+ assert.equal(plan().coverage[0].creditedHours,0);
+});
+
+test('Matrix keeps operational leadership with the shift lead and never adds process credit',()=>{
+ const c=fixture({tasks:['X','Y','Leiding','Pauze','Schoonmaak'],minimum:[{task:'X',morning:2,parallelTasks:['Y','Leiding']},{task:'Y',morning:0}]});
+ c.state.people[0].planningRole='supervisor';
+ c.state.settings.leadership={targetHours:2,minimumHours:1,autoReplace:true};
+ const h=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.equal(h.balance.leadership,2);
+ assert.equal(h.parallelResponsibilities.length,2);
+ assert.ok(h.parallelResponsibilities.every(r=>r.name==='A'));
+ assert.equal(h.coverage.length,1);
+ assert.equal(h.balance.available,16);
+ for(const r of h.rows)assert.equal(r.tasks.reduce((n,x)=>n+x.hours,0),8);
+});
