@@ -135,3 +135,26 @@ test('Preference dates and ranks agree in daily matching and saved forecast calc
  const [a,b]=compare(s,'range','2026-11-10',7).plans;
  assert.equal(a.assignments[0].name,'A');assert.equal(b.assignments[0].name,'C');
 });
+
+test('a shortage names its cause: absence, missing qualification or full use elsewhere',()=>{
+ const day='2026-11-10',plan=s=>compare(s,'range',day,7).plans[0];
+ const absent=structuredClone(fixture);
+ absent.sessions[day+'_0']={date:day,shift:0,rows:['A','C'].map(name=>({name,attendance:0,absenceType:'ziek',absenceHours:8}))};
+ assert.match(plan(absent).shortages[0].cause,/2 gekwalificeerd afwezig/);
+ const none=structuredClone(fixture);
+ for(const q of none.qualifications)q.level='In opleiding';
+ assert.equal(plan(none).shortages[0].cause,'niemand is zelfstandig gekwalificeerd');
+ const small=structuredClone(fixture);
+ small.minimum[0].morning=3;
+ const cause=plan(small).shortages[0].cause;
+ assert.doesNotMatch(cause,/al ingezet/);
+ assert.match(cause,/onvoldoende gekwalificeerde medewerkers aanwezig/);
+});
+
+test('a shortage cause survives the stored forecast and the printed text',()=>{
+ const day='2026-11-10',s=structuredClone(fixture);
+ for(const q of s.qualifications)q.level='In opleiding';
+ const plans=compare(s,'range',day,7).plans;
+ assert.ok(plans.filter(p=>p.shortages?.length).every(p=>p.shortages.every(x=>typeof x.cause==='string'&&x.cause.length>3)));
+ assert.match(source,/x\.cause\?' \('\+x\.cause\+'\)':''/);
+});
