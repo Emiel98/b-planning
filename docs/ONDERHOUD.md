@@ -62,4 +62,26 @@ Openstaande grote versies op 16 dec 2026: `@simplewebauthn/server` 14.x en `mini
 
 ## 5. Databasestructuur en migraties
 
-Het schema wordt bij het opstarten aangemaakt of aangevuld met `CREATE TABLE/INDEX IF NOT EXISTS`. Eenmalige stappen lopen via `pbOnce(db,'<sleutel>',…)`. Er zijn geen destructieve migraties. Nieuwe kolommen komen erbij via een gecontroleerde `ALTER TABLE … ADD COLUMN` met een bestaanscontrole. Het overzicht per tabel en de verdere professionalisering (migratienummers, verwachte versus werkelijke structuur) staan als open punt in [P7-VOORTGANG.md](P7-VOORTGANG.md).
+Het schema wordt bij gebruik aangemaakt of aangevuld (`CREATE … IF NOT EXISTS`, gecontroleerde `ALTER TABLE … ADD COLUMN`). Wijzigingen die meer doen dan iets toevoegen lopen via **genummerde migraties** (`migrations.js`). Die hebben een controlesom en volgorde- en dubbelcontrole, worden atomair uitgevoerd en maken waar nodig vooraf een herstelpunt. Uitgevoerde en openstaande migraties en de vergelijking tussen verwacht en werkelijk schema staan in **Systeemstatus → Databaseschema en migraties**; openstaande migraties ook als waarschuwing in het dashboard. Op staging draaien ze 's nachts automatisch. Op productie draaien ze alleen na een bewuste klik van de hoofdbeheerder, met uw toestemming. Details: [MIGRATIES.md](MIGRATIES.md). Tabellen: [DATABASE.md](DATABASE.md).
+
+## 6. Controles per frequentie (aanvulling P7.23 J)
+
+| Frequentie | Controle | Automatisch? | Waar |
+|---|---|---|---|
+| Dagelijks | beschikbaarheid, systeemfouten, back-upstatus, mislukte achtergrondtaken | ja (elke 5 min) | Dashboard → Applicatiestatus/Waarschuwingen |
+| Dagelijks | rapportageproblemen | ja | Dashboard (ops:mail) |
+| Dagelijks | synchronisatieproblemen | ja (versieconflicten en fouten in het foutenlogboek) | Systeemstatus → foutenlogboek |
+| Wekelijks | beveiligingswaarschuwingen, beschikbare updates, mislukte workflows | ja (Dependabot, CI), beoordelen handmatig | Dashboard → Onderhoud / GitHub |
+| Wekelijks | openstaande technische problemen, openstaande PR's | handmatig | Dashboard → Onderhoud |
+| Wekelijks | ongebruikelijk resourceverbruik | handmatig | Dashboard → Database en opslag (grafiek gelezen rijen, indien gekoppeld) |
+| Maandelijks | database-integriteit | ja (elke 6 uur) | Systeemstatus |
+| Maandelijks | databasegroei, R2-gebruik, Cloudflare-verbruik, GitHub-opslag | handmatig | Dashboard, Cloudflare, GitHub |
+| Maandelijks | verouderde tijdelijke resources, documentatieactualiteit, onderhoudspunten | handmatig; documentatie wordt door CI bewaakt | OPSCHONINGSLOGBOEK.md, TECHNISCHE-SCHULD.md |
+| Maandelijks | verlopen afhankelijkheden of toegangsrechten | handmatig | Rollen & rechten (uitzonderingen met einddatum), tokens |
+| Maandelijks (advies) | onafhankelijke kopie: archief downloaden | handmatig | Back-up & herstel; zie HERSTELPROCEDURES.md §15 |
+| Per kwartaal | geïsoleerde herstelproef (en registreren) | handmatig; herinnering na het ingestelde aantal dagen | Dashboard → Onderhoud → Herstelproef registreren |
+| Per kwartaal | beveiligingscontrole, rollen en rechten | handmatig | Beveiliging, Rollen & rechten |
+| Per kwartaal | mobiele compatibiliteit, runtimeversies, uitfaseringen | handmatig | AFHANKELIJKHEDEN.md, TECHNISCHE-SCHULD.md |
+| Jaarlijks | architectuur evalueren, herstelprocedures actualiseren, Android targetSdk | handmatig | ARCHITECTUUR.md, HERSTELPROCEDURES.md |
+
+Voor deze controles worden geen extra achtergrondtaken gemaakt: alles gebruikt de bestaande vijfminutencron, de nachtelijke taak, CI en Dependabot. Het enige instelbare onderhoudsinterval (herinnering herstelproef) staat in **Applicatie-instellingen → Onderhoud**.

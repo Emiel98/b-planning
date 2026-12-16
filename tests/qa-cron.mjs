@@ -1,8 +1,8 @@
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import assert from 'node:assert/strict';
 import worker,{initDb,pbBackupInspect} from '../worker.js';
 import {verifyArchive} from '../backup-archive.js';
-const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
+const mf=createMiniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
 try {
  const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS');
  const env={DB,DOCUMENTS,BACKUPS,PB_TEST_MODE:true,TEST_OUTBOX:{record:async()=>({ok:true})}};

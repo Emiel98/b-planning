@@ -8,10 +8,10 @@ const root=new URL('../',import.meta.url);
 const source=readFileSync(new URL('worker.js',root),'utf8');
 const page=JSON.parse(source.split('\n').find(x=>x.startsWith('const PAGE_TEMPLATE = ')).slice(22).replace(/;$/,''));
 const pick=start=>{const i=page.indexOf(start);if(i<0)throw Error(start);return page.slice(i,page.indexOf('\n',i));};
-const code=[pick('function pbViewerNavigation('),pick('const PB_VIEW_RIGHTS='),pick('const PB_MANAGEMENT_PATHS='),pick('const nav='),pick('const pbCanOpen='),pick('function pbPersonnelRights('),pick('const pbNavGroups=')].join('\n');
+const code=[pick('function pbViewerNavigation('),pick('const PB_VIEW_RIGHTS='),pick('const PB_MANAGEMENT_PATHS='),pick('const PB_NAV_PARENT='),pick('const nav='),pick('const pbCanOpen='),pick('function pbPersonnelRights('),pick('const pbNavGroups=')].join('\n');
 // pbNavGroups spans several lines.
 const groupsStart=page.indexOf('const pbNavGroups=['),groupsEnd=page.indexOf('];',groupsStart)+2;
-const script=code.replace(pick('const pbNavGroups='),page.slice(groupsStart,groupsEnd))+'\n({nav,pbNavGroups,pbCanOpen,pbViewerNavigation});';
+const script=code.replace(pick('const pbNavGroups='),page.slice(groupsStart,groupsEnd))+'\n({nav,pbNavGroups,pbCanOpen,pbViewerNavigation,PB_NAV_PARENT});';
 export const ROLES=[['supervisor','Supervisor'],['second','2e man'],['operator','Operator']];
 export async function roleMenus(){
  const a=await app(),out={};
@@ -22,7 +22,7 @@ export async function roleMenus(){
    const data=await(await a.request('/api/bootstrap',{cookie:a.cookies[role]})).json();
    const permissions=new Set(data.user.permissions);
    const ctx={USER_ROLE:data.role,PB_OWNER:false,pbMay:k=>permissions.has(k),icon:()=>'',state:data.state};
-   const {nav,pbNavGroups,pbCanOpen,pbViewerNavigation}=vm.runInNewContext(script,ctx);
+   const {nav,pbNavGroups,pbCanOpen,pbViewerNavigation,PB_NAV_PARENT}=vm.runInNewContext(script,ctx);
    const label=new Map(nav.map(n=>[n[0],n[1]]));
    const lines=[];
    if(data.role==='viewer'){
@@ -30,7 +30,7 @@ export async function roleMenus(){
     for(const m of pbViewerNavigation('').matchAll(/<button([^>]*)><span>([^<]+)<\/span>/g))lines.push('- '+m[2]+(m[1].includes('pb-mobile-only')?' (alleen op de telefoon)':''));
    }else{
     lines.push('Standaard zichtbaar in het menu (de hoofdbeheerder kan dit per rol of per persoon aanpassen):','');
-    for(const [,title,,keys] of pbNavGroups){const items=keys.filter(k=>label.has(k)&&pbCanOpen(k)).map(k=>label.get(k));if(items.length)lines.push('- **'+title+'**: '+items.join(', '));}
+    for(const [,title,,keys] of pbNavGroups){const items=keys.filter(k=>label.has(k)&&pbCanOpen(k)&&!(PB_NAV_PARENT[k]&&pbCanOpen(PB_NAV_PARENT[k]))).map(k=>label.get(k));if(items.length)lines.push('- **'+title+'**: '+items.join(', '));}
     if(pbCanOpen('supervisor-dashboard'))lines.push('- **Supervisor-dashboard**');
    }
    out[role]=lines.join('\n');

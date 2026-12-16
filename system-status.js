@@ -1,4 +1,6 @@
 import {verifyArchive} from './backup-archive.js';
+import {schemaStatus,migrationStatus} from './migrations.js';
+import {versionInfo} from './release.js';
 // Technical monitoring stores only fixed diagnostic codes and aggregate measurements.
 const schema = new WeakMap();
 const labels={production:'Productieomgeving',staging:'Testomgeving',database:'D1-database',integrity:'Database-integriteit',r2:'R2-back-upopslag',backups:'Automatische back-ups',push:'Pushmeldingen',mail:'E-mailservice',deployments:'GitHub-deployments'};
@@ -33,7 +35,7 @@ export async function recordSystemError(env,source='request',code='UNEXPECTED',r
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty','rights','dashboard_tasks','dashboard_status','dashboard_documents'].includes(source)?source:'request';
  const diagnostic=technicalErrorCode(error,code);
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT'].includes(diagnostic)?diagnostic:'UNEXPECTED';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT','MIGRATION_FAILED'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
@@ -144,7 +146,8 @@ export async function systemStatus(env,{summaryOnly=false}={}){
  const availability=summaryOnly?[]:(await env.DB.prepare('SELECT component,COUNT(*) AS samples,SUM(ok) AS successes,AVG(duration_ms) AS mean_ms,MIN(checked_at) AS since,MAX(checked_at) AS last FROM pb_system_samples WHERE checked_at>? AND id LIKE \'v2-%\' GROUP BY component').bind(Date.now()-86400000).all()).results;
  const generatedAt=Date.now();
  const counts=await env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN resolved_at IS NULL AND source<>'monitor' AND last_seen>=? THEN 1 ELSE 0 END) AS recent FROM pb_system_errors").bind(generatedAt-86400000).first();
- return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',generatedAt,checks,errors,availability,issueSummary:{...currentSystemIssues(checks,generatedAt),historicalEvents:Number(counts?.total||0),recentUnreviewed:Number(counts?.recent||0)}};
+ let schemaInfo=null;if(!summaryOnly){try{const [sc,mg]=await Promise.all([schemaStatus(env.DB),migrationStatus(env.DB)]);schemaInfo={...sc,applied:mg.applied,pending:mg.pending,migrationErrors:mg.errors};}catch(e){schemaInfo={error:String(e?.message||e).slice(0,160)};}}
+ return {environment:env.PB_TEST_MODE?'staging':'production',version:env.APP_VERSION||'unversioned',release:versionInfo(env),generatedAt,checks,errors,availability,schema:schemaInfo,issueSummary:{...currentSystemIssues(checks,generatedAt),historicalEvents:Number(counts?.total||0),recentUnreviewed:Number(counts?.recent||0)}};
 }
 export function renderSystemStatus(data,{canReview=false}={}){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -153,12 +156,34 @@ export function renderSystemStatus(data,{canReview=false}={}){
  const checks=Object.keys(labels).map(component=>data.checks.find(c=>c.component===component)||{component,status:'unknown',detail:'Nog niet gemeten.'});
  const issues=checks.filter(c=>['error','warning','unknown'].includes(c.status)||!c.checked_at||stale(c));
  return `<style>.pb-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}.pb-status-card{padding:20px;border:1px solid #dce7e2;border-radius:14px;background:white}.pb-status-card p{overflow-wrap:anywhere}.pb-status-pill{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf1f0;font-weight:700;font-size:13px}.pb-status-pill.ok{background:#e2f2e7;color:#235d39}.pb-status-pill.error{background:#fbe4e4;color:#9b2525}.pb-status-pill.warning{background:#fff1d2;color:#805000}.pb-status-pill.simulation{background:#e9e5fa;color:#584189}.pb-status-card small{color:#607773;display:block;margin-top:12px}.pb-status-list{padding:18px;border:1px solid #dce7e2;border-radius:14px;margin-top:20px}.pb-status-list li{margin:8px 0}</style>
+ <p class="muted">Versie <strong>${esc(data.release?.app||data.version)}</strong>${data.release?.worker?' · Cloudflare Worker-versie <code>'+esc(data.release.worker.id.slice(0,8))+'</code>'+(data.release.worker.timestamp?' van '+esc(date(Date.parse(data.release.worker.timestamp))):''):' · Worker-versie onbekend (alleen beschikbaar na publicatie)'}. Release notes: docs/RELEASENOTES.md.</p>
  <p>Werkelijke controles van <strong>${esc(data.environment)}</strong>. Laatste verversing van dit overzicht: ${esc(date(data.generatedAt))}. Een controle is verouderd als hij 15 minuten na zijn eigen interval niet is vernieuwd. Database-integriteit en R2-back-upopslag worden elke zes uur gecontroleerd (bij een afwijking elk uur), of direct met Controles uitvoeren. Een onbekende status is geen geslaagde test.</p>
  <form method="POST" action="/system-status/check"><button type="submit" class="btn">Controles uitvoeren</button> <a class="btn secondary" href="/system-status">Verversen</a></form>
  <div class="pb-status-grid" style="margin-top:20px">${checks.map(c=>`<article class="pb-status-card"><h2>${esc(labels[c.component])}</h2><span class="pb-status-pill ${esc(c.status)}">${esc(c.checked_at&&stale(c)?'Verouderde meting':states[c.status])}</span><p>${esc(c.detail)}</p><small>${esc(date(c.checked_at))}${c.duration_ms!=null?' · '+esc(c.duration_ms)+' ms':''}</small></article>`).join('')}</div>
  <section class="pb-status-list"><h2>Beschikbaarheid · afgelopen 24 uur</h2><p>Percentage geslaagde publieke HTTP-steekproeven sinds de correctie van de meetmethode (maximaal 24 uur), geen continue uptimegarantie. Oude metingen blijven bewaard volgens de bestaande bewaartermijn, maar tellen niet mee omdat de monitor zelf foutieve uitval kon registreren. Interne controles tellen niet mee.</p>${data.availability.length?data.availability.map(a=>`<p>${esc(labels[a.component])}: <strong>${(100*a.successes/a.samples).toFixed(2)}%</strong> van ${a.samples} metingen; gemiddeld ${Math.round(a.mean_ms)} ms. Eerste: ${esc(date(a.since))}; laatste: ${esc(date(a.last))}.</p>`).join(''):'<p>Nog onvoldoende meetgegevens.</p>'}</section>
  <section class="pb-status-list"><h2>Openstaande technische problemen</h2>${issues.length?'<ul>'+issues.map(c=>'<li>'+esc(labels[c.component])+': '+esc(c.checked_at&&stale(c)?'Controle verouderd':c.detail)+'</li>').join('')+'</ul>':'<p>Geen afwijkingen in de beschikbare controles.</p>'}</section>
+ ${renderSchema(data.schema,{canMigrate:canReview,environment:data.environment})}
  <section class="pb-status-list"><h2>Centraal technisch foutenlogboek</h2><p>Laatste 50 gebeurtenissen${data.issueSummary?' · '+esc(data.issueSummary.historicalEvents)+' totaal':''}. Historische gebeurtenissen zijn geen bewijs van een actuele storing. Alleen vaste foutcodes en referenties; geen persoonsgegevens of toegangscodes.</p>${data.errors.length?'<ul>'+data.errors.map(e=>'<li>'+esc(date(e.last_seen))+' · '+esc(e.source)+' · '+esc(e.code)+' · referentie '+esc(e.id)+' · <strong>'+esc(e.resolved_at?'Beoordeeld':e.source==='monitor'?'Monitorhistorie · niet beoordeeld':data.generatedAt-Number(e.last_seen)<86400000?'Recente melding · niet beoordeeld':'Historisch · niet beoordeeld')+'</strong>'+(canReview&&!e.resolved_at?'<form method="POST" action="/system-status/review" style="display:inline-block;margin-left:8px"><input type="hidden" name="id" value="'+esc(e.id)+'"><button class="btn secondary small" type="submit">Markeren als beoordeeld</button></form>':'')+'</li>').join('')+'</ul>':'<p>Nog geen technische fouten geregistreerd.</p>'}</section>
  <p><a href="https://github.com/emiellotharverhagen-cpu/b-planning/actions" target="_blank" rel="noopener">GitHub Actions openen</a> · <a href="/backups">Herstelpunten bekijken</a></p>`;
 }
 
+
+// Databaseschema en migraties (P7.23 C). Toont alleen namen van tabellen/kolommen, nooit inhoud.
+export function renderSchema(x,{canMigrate=false,environment='production'}={}){
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ if(!x)return '';
+ if(x.error)return `<section class="pb-status-list" id="schema"><h2>Databaseschema en migraties</h2><p><span class="pb-status-pill unknown">Niet gemeten</span> Schemacontrole mislukt: ${esc(x.error)}</p></section>`;
+ const ok=!x.missingColumns.length&&!x.migrationErrors.length;
+ const list=(title,items)=>items.length?`<details><summary>${esc(title)} (${items.length})</summary><p>${items.map(esc).join(', ')}</p></details>`:'';
+ const applied=x.applied.map(a=>`<li><code>${esc(a.id)}</code> ${esc(a.name)} · ${esc(new Date(Number(a.applied_at)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}))} · ${esc(a.actor)}</li>`).join('');
+ const pending=x.pending.map(m=>`<li><code>${esc(m.id)}</code> ${esc(m.name)}${m.backupFirst?' · eerst herstelpunt':''}${m.reversible?'':' · niet omkeerbaar'}</li>`).join('');
+ const button=canMigrate&&x.pending.length&&!x.migrationErrors.length?`<form method="POST" action="/system-status/migrate" onsubmit="return confirm('${x.pending.length} openstaande migratie(s) uitvoeren op ${environment==='staging'?'staging':'PRODUCTIE'}? Iedere migratie is atomair; waar nodig wordt eerst een herstelpunt gemaakt.')"><button class="btn" type="submit">Openstaande migraties uitvoeren</button></form>`:'';
+ return `<section class="pb-status-list" id="schema"><h2>Databaseschema en migraties</h2>
+ <p><span class="pb-status-pill ${ok?'ok':'error'}">${ok?'Schema in orde':'Afwijking'}</span> ${esc(x.present)} van ${esc(x.expected)} verwachte tabellen aanwezig. Tabellen die bij het eerste gebruik van een functie ontstaan, gelden niet als fout. Beschrijving per tabel: docs/DATABASE.md.</p>
+ ${x.missingColumns.length?`<p><strong>Ontbrekende kolommen:</strong> ${x.missingColumns.map(esc).join(', ')}. Deze horen automatisch te worden toegevoegd; open de betreffende functie of voer de controles opnieuw uit en meld het als het blijft.</p>`:''}
+ ${x.migrationErrors.length?`<p><strong>Migraties geblokkeerd:</strong> ${x.migrationErrors.map(esc).join(' ')}</p>`:''}
+ ${list('Nog niet aangemaakte tabellen',x.notCreated)}${list('Ontbrekende indexen',x.missingIndexes)}${list('Onbekende tabellen (niet in de broncode)',x.unknownTables)}
+ <h3>Uitgevoerde migraties</h3>${applied?'<ul>'+applied+'</ul>':'<p>Nog geen genummerde migraties uitgevoerd.</p>'}
+ <h3>Openstaande migraties</h3>${pending?'<ul>'+pending+'</ul>':'<p>Geen.</p>'}${button}
+ <p class="muted">Op staging worden openstaande migraties automatisch uitgevoerd bij de nachtelijke taak. Op productie alleen na een bewuste actie van de hoofdbeheerder.</p></section>`;
+}

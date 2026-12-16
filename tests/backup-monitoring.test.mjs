@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {initDb,pbSnapshot,pbBackupInspect,pbBackupWarning} from '../worker.js';
 import {runSystemChecks,systemStatus} from '../system-status.js';
 test('R2 round-trip, manifest integrity, missing/corrupt objects and warning deduplication',{timeout:60000},async t=>{
- const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['BACKUPS','DOCUMENTS']});
+ const mf=createMiniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['BACKUPS','DOCUMENTS']});
  try{
  const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS'),env={DB,BACKUPS,DOCUMENTS,PB_TEST_MODE:true,TEST_OUTBOX:{record:async()=>({ok:true,simulated:true})}};
  await initDb(DB);await DB.prepare('INSERT INTO planner_data(key,value,version) VALUES(?,?,1)').bind('tasks','["Fictief proces"]').run();

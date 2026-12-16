@@ -59,7 +59,7 @@ Alleen als Cloudflare-secret instellen, nooit committen.
 
 ## Database
 
-D1 met 51 tabellen. Ze worden bij de eerste aanvraag aangemaakt en gemigreerd (`initDb` in `worker.js`), met `CREATE TABLE IF NOT EXISTS` en `INSERT OR IGNORE`. Planningsgegevens staan als JSON in `planner_data` (sleutels als `people`, `minimum`, `session/<datum>_<dienst>`), met een versienummer voor conflictcontrole. Afgesloten diensten staan in `pb_shift_locks`. Rechten staan in `pb_role_rights` en `pb_right_exceptions`.
+D1 met 75 tabellen (zie [DATABASE.md](DATABASE.md), automatisch gegenereerd). Ze worden bij de eerste aanvraag aangemaakt en aangevuld (`initDb` in `worker.js` en de modules), met `CREATE TABLE IF NOT EXISTS` en `INSERT OR IGNORE`. Genummerde migraties en schemacontrole: [MIGRATIES.md](MIGRATIES.md). Volledige architectuur: [ARCHITECTUUR.md](ARCHITECTUUR.md); API: [API.md](API.md). Planningsgegevens staan als JSON in `planner_data` (sleutels als `people`, `minimum`, `session/<datum>_<dienst>`), met een versienummer voor conflictcontrole. Afgesloten diensten staan in `pb_shift_locks`. Rechten staan in `pb_role_rights` en `pb_right_exceptions`.
 
 Integriteitscontrole: `PRAGMA quick_check` en `PRAGMA foreign_key_check`, plus de query in [P0-MASTER-CHECKLIST.md](P0-MASTER-CHECKLIST.md).
 

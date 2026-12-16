@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import worker,{initDb,pbSnapshot} from '../worker.js';
 
 // Execute the actual embedded renderer with a minimal text-only document.
@@ -26,7 +26,7 @@ test('Only a confirmed D1 and R2 pair shows a green verification',()=>{
  assert.notEqual(render({status:'verified',externalStatus:'verified',external:false}).state,'verified');
 });
 test('Authenticated verification displays document coverage and detects a lost file',{timeout:60000},async()=>{
- const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
+ const mf=createMiniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
  try{
   const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS');
   const env={DB,BACKUPS,DOCUMENTS,PB_TEST_MODE:true,LOGIN_PIN:'987654',SESSION_SECRET:'isolated-dialog-test-no-production-credentials',TEST_OUTBOX:{record:async()=>({ok:true})}};
