@@ -65,3 +65,13 @@ P2, P4 en P5 · 466 Node-tests en twee D1-tests geslaagd. De gesloten dienst is 
 Voer node scripts/qa/sync-usage.mjs uit. Eén fictieve supervisor, vier medewerkers, 150 dienstregistraties, één opwarmverzoek en drie gelijke paren. Een volledige opvraag gaf 61.424 bytes en 265 teruggeleverde records via 22 first/all-aanroepen. Dezelfde ongewijzigde situatie met X-PB-Sync gaf 18 bytes en 100 records via 12 aanroepen. De controle van de sessie en rechten blijft actief. Dit meet teruggestuurde records en onbewerkte JSON in de lokale test. Cloudflare telt gelezen rijen anders. Een uitspraak over de accountlimiet vereist een vergelijkbare periode na publicatie.
 
 P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests controleren de rechten in de planningshandleiding en de verwijzingen van de vier handleidingen. De jaarproef controleert 31 december, een andere operator, intrekking van beide kijkrechten en dubbele namen. Lokale Chromium-proef op 390 en 1440 px met fictief operatoraccount. De 7,5 uur waren ook zichtbaar in Mijn jaaroverzicht. Daarna gewijzigd en verwijderd in de lokale database.
+
+## P1.9 · Oorzaak bij tekort
+
+473 Node-tests en twee D1-tests geslaagd (Node 22 lokaal; CI gebruikt Node 24). Twee nieuwe pariteitstests: oorzaak bij afwezigheid, bij ontbrekende kwalificatie en bij een tekort zonder vrije gekwalificeerden, en aanwezigheid van het veld in alle tekorten. Server en browser geven dezelfde uitkomst. Geen browserproef op 390 en 1440 px uitgevoerd voor deze wijziging.
+
+### Praktijktest vereist
+
+1. Zet in een fictieve dienst alle zelfstandig gekwalificeerde operators voor een werkzaamheid op ziek. Het tekort moet vermelden hoeveel gekwalificeerden afwezig zijn.
+2. Verwijder voor een werkzaamheid alle zelfstandige kwalificaties. Verwacht: niemand is zelfstandig gekwalificeerd.
+3. Genereer een nieuwe prognose en controleer dat de oorzaak ook in de afdruk staat.
