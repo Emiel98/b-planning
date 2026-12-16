@@ -146,3 +146,10 @@ Chromium (node tests/qa-browser.mjs --process), 1440 px: menu-item aanwezig, sta
 ### Praktijktest vereist
 
 Laad het startproces op staging en vul de ontbrekende waarden met jullie werkelijke gegevens (autoclaaf invoer/uitvoer en batchduur per installatie, vloeibare invoer per bigbag, batchduur mengtank, jackering, personeelsuren per stap). Bereken een bekende order en vergelijk batches, machine-uren en personeelsuren met de praktijk.
+## P1.7 · Gedeeltelijke beschikbaarheid
+
+Drie nieuwe pariteitstests (browser en server gelijk): vijf soorten gedeeltelijke beschikbaarheid met exact de resterende uren; te laat 2 uur geeft 3 uur Centrifuges en 1,5 uur Mengtanks waardoor niets meer ontbreekt; afwezigheid zonder uren gemeld; geen kloktijden in voorstellen. Planningproef in Chromium op 390 en 1440 px geslaagd.
+
+### Praktijktest vereist
+
+Registreer in een fictieve dienst bij één operator "Te laat" met 2 uur en genereer de planning. De resterende uren moeten na de eigen werkzaamheid naar een ander onvervuld proces gaan. Zet daarna "Te laat" zonder uren: de planning noemt de medewerker met de vraag de uren in te vullen.
