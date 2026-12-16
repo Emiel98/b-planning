@@ -148,6 +148,11 @@ html[data-theme=dark] #report-print{--report-ink:#dce9e6;--report-accent:#6fd6c2
 html[data-theme=dark] .pb-date-sep,html[data-theme=dark] [class*=date] span{color:#9db3ae}
 /* Aanraakdoelen ≥ 24×24 px (WCAG 2.2 AA 2.5.8) voor losstaande links, uitklapkoppen en keuzevakjes */
 summary{min-height:24px}
+/* iPhone liggend: inhoud en vaste balken niet onder de camera-uitsparing (veilige schermruimte links/rechts). Op andere toestellen is env() 0. */
+@media (orientation:landscape){body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}.pb-bottom-nav{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}}
+/* Eén zichtbare focusindicator voor toetsenbordgebruikers (WCAG 2.4.7/2.4.11). */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #16756b;outline-offset:2px}
+html[data-theme=dark] :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline-color:#7fd3c3}
 dd>a:not(.btn),article>a[href]:not(.btn),li>a[href]:only-child:not(.btn){display:inline-block;min-height:24px;line-height:24px}
 @media (pointer:coarse){input[type=checkbox],input[type=radio]{min-width:24px;min-height:24px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

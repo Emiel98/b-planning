@@ -293,10 +293,13 @@ function pbParseDeviceInfo(userAgent=''){
  if(samsung)model='Samsung '+samsung[1].toUpperCase();else if(pixel)model=pixel[1].trim();else if(/iphone/.test(low))model='iPhone';else if(/ipad/.test(low))model='iPad';else if(/macintosh/.test(low))model='Mac';else if(/windows/.test(low))model='Windows-pc';
  return {device_name:model||({Smartphone:'Smartphone',Tablet:'Tablet',Computer:'Computer'}[type]),device_type:type,os,browser,user_agent:ua};
 }
+// Laatst-gezien per apparaat: hoogstens eens per 5 minuten schrijven (of bij een andere browser), niet bij iedere
+// aanvraag. Iedere poll van een open scherm schreef anders een D1-rij (P7.7).
 async function pbTouchDeviceMetadata(db,deviceId,request){
  const info=pbParseDeviceInfo(request.headers.get('User-Agent')||'');
  await db.prepare(`INSERT INTO pb_device_metadata(device_id,device_name,device_type,os,browser,user_agent,last_seen_at) VALUES(?,?,?,?,?,?,?)
- ON CONFLICT(device_id) DO UPDATE SET device_name=CASE WHEN pb_device_metadata.custom_name IS NULL OR pb_device_metadata.custom_name='' THEN excluded.device_name ELSE pb_device_metadata.device_name END,device_type=excluded.device_type,os=excluded.os,browser=excluded.browser,user_agent=excluded.user_agent,last_seen_at=excluded.last_seen_at`)
+ ON CONFLICT(device_id) DO UPDATE SET device_name=CASE WHEN pb_device_metadata.custom_name IS NULL OR pb_device_metadata.custom_name='' THEN excluded.device_name ELSE pb_device_metadata.device_name END,device_type=excluded.device_type,os=excluded.os,browser=excluded.browser,user_agent=excluded.user_agent,last_seen_at=excluded.last_seen_at
+ WHERE pb_device_metadata.last_seen_at IS NULL OR pb_device_metadata.last_seen_at<=excluded.last_seen_at-300000 OR pb_device_metadata.user_agent IS NOT excluded.user_agent`)
  .bind(deviceId,info.device_name,info.device_type,info.os,info.browser,info.user_agent,Date.now()).run();
 }
 async function pbRevokeDevice(db,id){
