@@ -21,7 +21,7 @@ Alleen-lezen opgehaald via de GitHub-API en de Cloudflare-API (account van de ei
 | Klasse | Aantal | Actie |
 |---|---|---|
 | `main`, `staging` | 2 | Behouden |
-| Volledig in staging opgenomen feature-/fix-/integratie-/docsbranches | 114 | **Groen** – verwijderd met herstelreferentie ([logboek](opschoning/branches-verwijderd-2026-12-16.md)) |
+| Volledig in staging opgenomen feature-/fix-/integratie-/docsbranches | 114 | **Groen** – verwijdering voorbereid (script + herstelreferentie; uitvoeren door eigenaar) ([logboek](opschoning/branches-verwijderd-2026-12-16.md)) |
 | `release/*`, `backup/*`, `development` (wel opgenomen) | 16 | **Oranje** – behouden als rollback-/historische referentie |
 | Branches met niet-geïntegreerde commits (o.a. `android-release-1.2/1.3`, `android-v1.1`, `native-push-production`, `feature/report-validation-hardening`, `fix/*-main`) | 23 | **Oranje** – behouden; inhoud moet per branch beoordeeld worden |
 

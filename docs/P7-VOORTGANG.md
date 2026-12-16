@@ -39,15 +39,17 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P7.9 | Functionele eindcontrole | Niet gestart | – | Aan het einde |
 | P7.10 | Productievoorbereiding (geen merge) | Niet gestart | – | Aan het einde |
 | P7.11 | Designsysteem, donkere modus, WCAG | Niet gestart | – | – |
-| P7.12 | GitHub-inventaris en opschoning | In uitvoering | Inventaris + branchlogboek | 114 geïntegreerde branches verwijderen |
+| P7.12 | GitHub-inventaris en opschoning | Geblokkeerd (verwijderen) | Inventaris, branchlogboek, script met droogloop (113 veilig) | Eigenaar voert script uit; proxy weigert verwijderen |
 | P7.13 | Cloudflare-inventaris en opschoning | In uitvoering | Inventaris | Rode acties ter toestemming |
-| P7.16 | Centraal instellingenbeheer | Niet gestart | – | – |
-| P7.22 | Centraal beheerdersdashboard | Niet gestart | – | – |
+| P7.16 | Centraal instellingenbeheer | Automatisch getest | app-settings.js, docs/BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md, 10 tests + browser-QA | Instellingen die nu alleen via hun eigen scherm te wijzigen zijn, rechtstreeks bewerkbaar maken; designsysteem toepassen |
+| P7.22 | Centraal beheerdersdashboard | Automatisch getest | admin-dashboard.js, tests, browser-QA 390/1440 | Testcentrum-koppeling (na P7.3); optioneel alleen-lezen GitHub/Cloudflare-token (toestemming) |
 | P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml | Architectuur-, API-, migratiedocs |
 
 ## Logboek
 
 - 2026-12-16 12:40 – P7 gelezen. Inventarisatie GitHub en Cloudflare (alleen-lezen). Dependabot (PR's naar staging, geen auto-merge) toegevoegd. Branchopschoning voorbereid met herstelreferentie.
+
+- 2026-12-16 13:05 – Beheerdersdashboard en Applicatie-instellingen gebouwd (PR volgt). Branchverwijdering bleek geblokkeerd door de proxy van deze omgeving; script voor de eigenaar toegevoegd. Bevinding: er bestaat al een *Supervisor-testcentrum* (`testcentrum.*`-rechten, banner op staging) – P7.3 bouwt daarop voort.
 
 ## Hervatten
 

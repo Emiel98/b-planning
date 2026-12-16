@@ -22,7 +22,7 @@ test('Persoonlijke instellingen zijn rechtgebonden; operators behouden Meldingen
  const restricted=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>false});
  assert(!restricted('viewer').includes('Instellingen'));
  assert(h.includes("pbAdminNavigation(view==='shift-history'?'controle':view)"));
- assert(h.includes("['beheer','Beheer & beveiliging','shield',['notifications',...Object.keys(PB_MANAGEMENT_PATHS)"));
+ assert(h.includes("['beheer','Beheer & beveiliging','shield',['admin-dashboard','app-settings','notifications',...Object.keys(PB_MANAGEMENT_PATHS)"));
  assert(!h.includes('Algemene instellingen'));
  assert(!s.includes("instellingen:'Algemene instellingen'"));
  assert(h.includes("if(key==='instellingen')return 'instellingen'"));
