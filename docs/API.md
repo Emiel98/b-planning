@@ -471,7 +471,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON
 - Wijzigt gegevens: nee (niet in de directe code gevonden)
 - Foutmeldingen: —
-- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-integration.test.mjs`, `cron-d1-usage.test.mjs`, `delta-sync.test.mjs`, `forecast-api.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `production-plan.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `route-access-matrix.test.mjs`, `security-runtime.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `temporary-functions.test.mjs`
+- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-integration.test.mjs`, `cron-d1-usage.test.mjs`, `delta-sync.test.mjs`, `forecast-api.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `production-plan.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `route-access-matrix.test.mjs`, `security-runtime.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `system-status.test.mjs`, `temporary-functions.test.mjs`
 
 ### `/api/business-restore`
 

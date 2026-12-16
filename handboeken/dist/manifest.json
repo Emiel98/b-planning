@@ -67,7 +67,7 @@
     {
      "id": "testcentrum-alleen-testomgeving",
      "title": "Testcentrum (alleen testomgeving)",
-     "hash": "cdc47428d9485c87"
+     "hash": "4dea627e955a6629"
     },
     {
      "id": "veelgestelde-vragen",
@@ -82,12 +82,12 @@
    ],
    "pdf": {
     "file": "hoofdbeheerder.pdf",
-    "sha256": "2654a9999b8b9854a863b617edbc8c4e95730cd363b4f81eb938e490cc1aa2cf",
-    "size": 2255598
+    "sha256": "0f073f6eb1f69200f7bda485d296f4c7217236d6f52199198696eff215e920a4",
+    "size": 2252499
    },
    "content": {
     "file": "hoofdbeheerder.json",
-    "sha256": "d857e6deb708ec52a7bded729c189040e69c2315690e856fce93c3c56dc9d559"
+    "sha256": "6111f3a454886e7a7db63789e6ac6dc5db3af1081f1fe97589f7b82c2709befb"
    },
    "images": [
     {
@@ -164,15 +164,15 @@
     },
     {
      "file": "ow-testcentrum-desktop.jpg",
-     "sha256": "cfd42104d254c49872c8f3cd607bfb6e8762833155eb18205b363b231ddf995c"
+     "sha256": "dfae62a18c64bdf6cae75d40f9cf8f90f8ff3d51fe5a08efe974a1be511b4fad"
     },
     {
      "file": "ow-wijzigingslog-desktop.jpg",
      "sha256": "35718ebfa02e01122e92bcc9c05b54fbd66e6a1f8f8f9f2c33facdb0cd2b8896"
     }
    ],
-   "sourceHash": "42d202741e8d7cd9e227230f",
-   "printHash": "37e23a644102a0652c9291f622d1e3d894aa065153797faef53e2f8097041d46",
+   "sourceHash": "22191dfa98b0040b5dd564ac",
+   "printHash": "2ea17084afdb8d3500eb1064e17433d9958ed51859fa7a521365f5351173c036",
    "checks": {
     "errors": [],
     "warnings": []
