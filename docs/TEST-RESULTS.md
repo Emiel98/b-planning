@@ -114,6 +114,13 @@ Zet voor twee gekwalificeerde operators dezelfde werkzaamheid op Liever niet. Ge
 
 487 Node-tests en twee D1-tests geslaagd. Nieuwe tests: tweede verzoek leest pb_role_rights niet opnieuw; toekennen, intrekken en verwijderen van een rolrecht werken direct in dezelfde actieve sessie; een update zonder echte wijziging laat de revisie ongemoeid. De bestaande synchronisatietest controleert nu de rechten via revisie of directe lezing.
 
+## P3 · Handmatige correctie
+
+488 Node-tests en twee D1-tests geslaagd. Nieuwe API-test: correctie geweigerd zonder grens, grens alleen door hoofdbeheerder (supervisor 403, 51% 400), boven de marge 400, zonder reden 400, onbekende processtap 400; geldige correctie bewaart berekende waarde en reden en gaat naar de bootstrap; supervisor zonder recht 403 maar gewoon toepassen 200; grens blijft bij machinebeheer; 0 schakelt uit. Chromium op 1440 px: grens instellen, correctie zonder reden geweigerd, met reden opgeslagen en zichtbaar na heropenen; op 390 px zonder grens geen correctieveld.
+
+### Praktijktest vereist
+
+Zet als hoofdbeheerder een grens van bijvoorbeeld 10%. Geef één supervisor het recht planning.productie_correctie. Bereken een bekende order, corrigeer één processtap binnen de grens met een reden en controleer de dagplanning en een nieuwe prognose.
 ## P5 · Synchronisatie inactief scherm
 
 491 Node-tests geslaagd. Twee nieuwe tests voor de wachttijd (pas geladen, inactief, na een minuut, menu open, na invoer) en de plaats van de controle vóór het verzoek. 82 schermen en de synchronisatieproef tussen twee browsercontexten in Chromium geslaagd.

@@ -106,6 +106,20 @@ Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.m
 
 **Resultaat lokaal:** een synchronisatie- of statusverzoek van ongeveer 99 naar 7 gelezen rijen.
 
+## P6 · Handleidingen per rol · Automatisch getest
+
+Branch feature/p6-role-manuals. Nieuw: docs/HANDLEIDING-OPERATOR.md, docs/HANDLEIDING-SUPERVISOR.md (supervisor en 2e man), docs/HANDLEIDING-HOOFDBEHEERDER.md, scripts/role-menus.mjs en tests/role-manuals.test.mjs. Het menu dat iedere rol standaard ziet, wordt gegenereerd uit de echte navigatiecode en de standaardrechten. Een test faalt als het menu verandert zonder dat de handleiding is bijgewerkt. README en GEBRUIK.md verwijzen naar de handleidingen. Geen wijziging aan applicatiecode.
+
+## P3 · Handmatige correctie binnen grenzen · Automatisch getest
+
+Branch feature/p3-manual-correction. Wijzigt production-plan.js, production-ui.js, worker.js (nieuw recht), tests/production-plan.test.mjs, scripts/qa/production-browser.py en docs/ROLLEN-EN-RECHTEN.md.
+
+- De hoofdbeheerder stelt in **Machines beheren → Handmatige correctie van personeelsuren** een maximale afwijking in (0–50%, standaard 0 = uit).
+- Wie mag corrigeren, regelt het nieuwe recht **planning.productie_correctie** ("Productieberekening handmatig corrigeren binnen de ingestelde grens"). Het staat standaard bij geen enkele rol.
+- In de productieplanning verschijnt na Berekenen **Handmatig corrigeren**: per processtap de uren, alleen binnen de grens, met verplichte reden. De server controleert grens, recht en reden opnieuw.
+- De gecorrigeerde uren gaan naar de personeelsplanning en prognose. De berekende waarde, de reden, de naam en het tijdstip blijven bewaard en zijn zichtbaar bij de opgeslagen dag ("Handmatig gecorrigeerd door …", "berekend … u").
+- Toepassen zonder correctie werkt ongewijzigd. Machinebeheer en productprofielen behouden de ingestelde grens.
+- Alleen staging (productieplanning bestaat niet op productie).
 ## P5 · Synchronisatie bij een inactief scherm · Automatisch getest
 
 Branch fix/p5-idle-sync-backoff. Wijzigt worker.js (browsercode); nieuw tests/sync-idle.test.mjs. Een geopend scherm zonder invoer gedurende vijf minuten controleert nog één keer per minuut op wijzigingen in plaats van elke 15 seconden. Iedere controle blijft sessie en actuele rechten controleren. Bij invoer geldt direct weer de normale frequentie; een geopend menu controleert altijd. Verborgen tabbladen synchroniseerden al niet. Doel: na iedere wijziging laden passieve schermen de volledige planning hooguit één keer per minuut, in plaats van tot vier keer.
