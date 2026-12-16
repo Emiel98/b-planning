@@ -43,8 +43,9 @@ test('definitieve menustructuur Beheer & beveiliging (P7 §3)',()=>{
 test('geen onnodig grote bestanden in de repository',()=>{
  const files=execFileSync('git',['ls-files'],{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
  // worker.js bevat de volledige browserapp; grens met ruim 20% marge boven de huidige omvang (1,26 MB).
+ // Handboek-PDF's bevatten schermafdrukken (maximaal 6 MB per handboek); schermafdrukken zelf maximaal 500 kB.
  const limits={'worker.js':1600000},big=[];
- for(const f of files){let size;try{size=statSync(new URL(f,root)).size;}catch{continue;}const limit=limits[f]??1000000;if(size>limit)big.push(f+' ('+size+' bytes > '+limit+')');}
+ for(const f of files){let size;try{size=statSync(new URL(f,root)).size;}catch{continue;}const limit=limits[f]??(/^handboeken\/dist\/[a-z-]+\.pdf$/.test(f)?6000000:/^handboeken\/dist\/img\//.test(f)?500000:1000000);if(size>limit)big.push(f+' ('+size+' bytes > '+limit+')');}
  assert.deepEqual(big,[],'Splits het bestand op of leg een bewuste uitzondering vast.');
 });
 

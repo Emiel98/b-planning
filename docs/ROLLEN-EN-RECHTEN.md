@@ -8,7 +8,7 @@ Automatisch gegenereerd met `node scripts/rights-doc.mjs` uit de standaardrechte
 - De operationele planningsfunctie (supervisor, 2e man, operator in de planning) is gescheiden van accountrechten. Automatische vervanging van een supervisor geeft geen extra accountrechten.
 - De tabel toont de standaard bij installatie. In een bestaande database kunnen eerder gemaakte keuzes afwijken.
 
-Totaal: 138 rechten.
+Totaal: 139 rechten.
 
 
 ## Audit
@@ -89,6 +89,12 @@ Totaal: 138 rechten.
 | `extern_overwerk.toevoegen` | Extern overwerk registreren | ja | — | — |
 | `extern_overwerk.verwijderen` | Extern overwerk verwijderen | ja | — | — |
 | `extern_overwerk.wijzigen` | Extern overwerk wijzigen | ja | — | — |
+
+## handboeken
+
+| Recht | Omschrijving | Supervisor | 2e man | Operator |
+|---|---|:-:|:-:|:-:|
+| `handboeken.beheren` | Handboeken controleren en publiceren (handbooks.js) | — | — | — |
 
 ## Instellingen
 

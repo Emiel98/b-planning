@@ -2,6 +2,27 @@
 
 > Automatisch gegenereerd uit `release.js` door `node scripts/release-notes.mjs`. Historische versies blijven staan. Zie [VERSIEBEHEER.md](VERSIEBEHEER.md) voor het versieschema en het releasebewijs.
 
+## 49.8.0 · 2026-12-16 · staging · functie
+
+**Voor medewerkers**
+
+- Professionele handboeken per rol (hoofdbeheerder, supervisor, 2e man, operator, intelligente personeelsplanning, procesbeheer, technisch beheer) met schermafdrukken, als PDF en online te lezen en te doorzoeken in het Documentencentrum.
+- Versiegeschiedenis toont nu de actuele versies met wat er voor medewerkers is veranderd.
+
+**Technisch**
+
+- handbooks.js: controle en publicatie door de hoofdbeheerder, rechten per rol (ook voor directe links en de document-API), zoeken, hoofdstuknavigatie, controle van gepubliceerde bestanden.
+- Handboekpakket als beschermde statische asset (HANDBOOKS, run_worker_first); bouw met scripts/handboeken (Chromium-PDF met bladwijzers, controles op menu, schermafdrukken, verwijzingen).
+- Categorie Handboeken in het Documentencentrum; uploaden, archiveren en verwijderen daar geblokkeerd.
+- Versiegeschiedenis gekoppeld aan release.js.
+
+**Databasemigraties:** geen
+
+**Bekende beperkingen**
+
+- Handboeken worden pas zichtbaar na publicatie door de hoofdbeheerder in Handboeken beheren.
+- Schermafdrukken komen uit de testomgeving met fictieve gegevens.
+
 ## 49.7.0 · 2026-12-16 · staging · onderhoud
 
 **Voor medewerkers**
