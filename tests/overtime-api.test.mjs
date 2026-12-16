@@ -112,3 +112,31 @@ test('own overtime needs current read access and a linked employee',fixture(asyn
  for(const response of [await own(),await own('POST',null,entry)])assert.ok([401,403].includes(response.status));
  assert.deepEqual(await list(),[]);
 }));
+
+test('year totals follow the linked employee, start year and current personal view grants',fixture(async(a,write)=>{
+ const {uid,grant,own}=await operatorScope(a);
+ const get=async(year=2026)=>a.request('/my-year?year='+year,{cookie:a.cookies.operator});
+ await grant('toevoegen');
+ assert.equal((await own('POST',null,{...entry,date:'2026-12-31'})).status,200);
+ assert.equal((await write('POST',{...entry,personId:'person-3'})).status,200);
+ assert.match(await(await get()).text(),/>Extern overwerk<\/td><td[^>]*>7,5 uur</);
+ assert.match(await(await get(2027)).text(),/>Extern overwerk<\/td><td[^>]*>0 uur</);
+ const deny=key=>a.DB.prepare('INSERT OR REPLACE INTO pb_right_exceptions VALUES(?,?,0,NULL)').bind(uid,key).run();
+ await deny('extern_overwerk.eigen_bekijken');
+ const page=await(await get()).text();
+ assert.match(page,/>Gewerkte uren<\/td>/);
+ assert.doesNotMatch(page,/>Extern overwerk<\/td>/);
+ await deny('uren.eigen_bekijken');
+ assert.equal((await get()).status,403);
+ const notifications=await(await a.request('/notifications',{cookie:a.cookies.operator})).text();
+ assert.doesNotMatch(notifications,/href="\/my-year"/);
+}));
+
+test('personal year totals never combine two employees with matching names',fixture(async a=>{
+ const people=structuredClone(a.state.people);
+ people[3].name=people[2].name;
+ await a.DB.prepare("UPDATE planner_data SET value=? WHERE key='people'").bind(JSON.stringify(people)).run();
+ const r=await a.request('/my-year?year=2026',{cookie:a.cookies.operator});
+ assert.equal(r.status,409);
+ assert.match((await r.json()).error,/medewerkerskoppeling/);
+}));

@@ -33,6 +33,6 @@ Bij verlies van de hele D1-database of de back-upcatalogus is de beheerknop niet
 
 ## Technische controle met fictieve gegevens
 
-Voer vanuit de projectmap met de geïnstalleerde testafhankelijkheden `node --test tests/business-restore.test.mjs` uit. Gebruik voor de lokale browserproef `node tests/qa-browser.mjs --recovery` met Python Playwright, Chromium en zo nodig `PB_CHROMIUM` ingesteld op het programma. Voor de afzonderlijke taakproef staat `node tests/qa-cron.mjs` op de documentatiebranch. Deze maakt een tijdelijke Miniflare-omgeving met lokale D1 en R2 aan.
+Voer vanuit de projectmap met de geïnstalleerde testafhankelijkheden `node --test tests/business-restore.test.mjs` uit. Gebruik voor de lokale browserproef `node tests/qa-browser.mjs --recovery` met Python Playwright, Chromium en zo nodig `PB_CHROMIUM` ingesteld op het programma. Voor de afzonderlijke taakproef staat `node tests/qa-cron.mjs` in de repository. Deze maakt een tijdelijke Miniflare-omgeving met lokale D1 en R2 aan.
 
 [Geïsoleerde Cloudflare-proef van 12 december 2026](evidence/2026-12-12-business-drill.json)

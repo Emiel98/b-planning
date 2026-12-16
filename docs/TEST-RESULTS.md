@@ -50,3 +50,18 @@ P4 eigen overwerk · 463 Node-tests en 2 Python-tests geslaagd. Persoonsfilter, 
 Lokaal op 650bcb4 met fictieve gegevens. node tests/qa-cron.mjs maakte twee geldige kopieën met een document, simuleerde tweemaal hetzelfde ontbrekende document en registreerde één waarschuwing. De laatste geldige externe kopie bleef verifieerbaar. 17 lokale kopieën na de fout, 14 na de geslaagde herhaling. node tests/qa-browser.mjs --recovery doorliep het herstel in Chromium op 390 en 1440 px. Simulatie bewijst geen aflevering bij echte ontvangers.
 
 P2, P4 en P5 · 466 Node-tests en twee D1-tests geslaagd. De gesloten dienst is met zijn vergrendeling, gegevensversies en mailinstellingen vergeleken vóór en na aanvullen in lokale Miniflare. Nieuwe tests voor weigeringen, verstrijken van bevoegdheden, het simulatieboek en de Android-associatie. Na indeling van de nieuwe groep slaagt ook de ingebouwde controle van de rechtenmatrix.
+
+#128 · Actions 49692470965 en 49692677335 geslaagd. Aanvullend op de code van de PR zijn lokaal vier browserproeven met fictieve gegevens geslaagd.
+
+| Proef | Uitkomst |
+|---|---|
+| --planning | Op 390 en 1440 px een periode van 30 dagen met 12 vrije dagen, vervanging, opleiding, gedeeltelijke beschikbaarheid en heropening |
+| --forecast-pdf | Genereren en afdrukken 200. Staand 4 pagina’s en liggend 5. Geen browserfouten |
+| --reports-pdf | 20 rapportkeuzes in beide standen, waaronder cyclus, management, medewerkeruren en anoniem. Geen browserfouten |
+| --print-access | Op 390 en 1440 px afdrukken geblokkeerd bij gesimuleerde weigering en precies één afdruk na toestemming van de lokale server |
+
+### P5 en P6 · Herhaalbare lokale meting
+
+Voer node scripts/qa/sync-usage.mjs uit. Eén fictieve supervisor, vier medewerkers, 150 dienstregistraties, één opwarmverzoek en drie gelijke paren. Een volledige opvraag gaf 61.424 bytes en 265 teruggeleverde records via 22 first/all-aanroepen. Dezelfde ongewijzigde situatie met X-PB-Sync gaf 18 bytes en 100 records via 12 aanroepen. De controle van de sessie en rechten blijft actief. Dit meet teruggestuurde records en onbewerkte JSON in de lokale test. Cloudflare telt gelezen rijen anders. Een uitspraak over de accountlimiet vereist een vergelijkbare periode na publicatie.
+
+P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests controleren de rechten in de planningshandleiding en de verwijzingen van de vier handleidingen. De jaarproef controleert 31 december, een andere operator, intrekking van beide kijkrechten en dubbele namen. Lokale Chromium-proef op 390 en 1440 px met fictief operatoraccount. De 7,5 uur waren ook zichtbaar in Mijn jaaroverzicht. Daarna gewijzigd en verwijderd in de lokale database.

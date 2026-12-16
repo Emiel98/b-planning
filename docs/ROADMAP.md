@@ -13,4 +13,8 @@ Onderstaande statussen gaan over de hele fase. Zie [voortgang](PROGRESS.md), [te
 | P3 | In ontwikkeling | Configureerbare procesketen, afhankelijkheden, capaciteit, storingen en correcties toetsen aan een bekende order |
 | P4 | In ontwikkeling | Eigen overwerk en rapportage vergelijken, afsluiten, gelijktijdige wijzigingen, verlof, meldingen, rapporten en technische historie |
 | P5 | In ontwikkeling | D1-metingen herhalen, mobiele navigatie, APK, iOS, biometrie en aflevering op toestellen |
-| P6 | In ontwikkeling | Rolhandleidingen, integriteit, herstelproef, configuratiecontrole en eindacceptatie |
+| P6 | Praktijktest vereist | Beoordeel de handleidingen met de ploeg, voer de resterende acceptatieproeven uit en registreer de uitkomst |
+
+## Voor de volgende controle
+
+Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNING.md), [technische handleiding](BEHEER.md) en [acceptatietabel](ACCEPTATIE.md). Vul de tabel aan met praktijkbewijs per apparaat en rol. Er is geen vrijgave voor productie.
