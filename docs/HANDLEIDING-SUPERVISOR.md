@@ -73,6 +73,10 @@ Bekijken, genereren en afdrukken zijn drie afzonderlijke rechten.
 
 Instellingen die de planner beïnvloeden (functiegrenzen, combineerbaarheid, leidinggevende uren, bezettingsplafonds) wijzig je alleen als de hoofdbeheerder je dat recht heeft gegeven.
 
+## Procesplanning en storingen
+
+**Werkzaamheden → Procesbeheer** of de knop **Procesplanning voor deze dag** in de intelligente planning. Op **Dagorder** vul je per product de route en hoeveelheid in, eventueel optionele stappen overslaan en beschikbare voorraad. **Berekenen** toont per stap batches, machine-uren, personeelsuren, knelpunt en doorlooptijd, en welke gegevens nog ontbreken. **Toepassen op personeelsplanning** (supervisor) zet de personeelsuren in de planning van die dag; genereer daarna planning of prognose opnieuw. Bij **Installaties** meld je een **storing** met reden en eventueel einddatum, en hef je die weer op. De processtappen zelf, routes, producten en eenheden beheert de hoofdbeheerder. Zie [PROCESBEHEER.md](PROCESBEHEER.md).
+
 ## Diensttaken en checklists
 
 **Planning → Dienstchecklists** en de diensttaken bij de dienst. Staan er na de ingestelde tijd nog taken open, dan krijgen supervisor en 2e man een herinnering in Meldingen en als pushmelding.

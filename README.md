@@ -14,7 +14,8 @@ Personeelsplanning voor Ploeg B als één Cloudflare Worker met D1 en R2. Produc
 | Technische handleiding | [docs/TECHNISCH.md](docs/TECHNISCH.md) |
 | Technisch beheer en noodherstel | [docs/BEHEER.md](docs/BEHEER.md) |
 | Back-up en bedrijfsherstel | [docs/BEDRIJFSHERSTEL.md](docs/BEDRIJFSHERSTEL.md) |
-| Acceptatietests | [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md) |
+| Acceptatietests en praktijktesten | [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md), [docs/PRAKTIJKTESTEN.md](docs/PRAKTIJKTESTEN.md) |
+| Eindoverzicht P1–P6 | [docs/EINDOVERZICHT.md](docs/EINDOVERZICHT.md) |
 | Releases en beveiliging | [SECURITY-OPERATIONS.md](SECURITY-OPERATIONS.md), [STAGING.md](STAGING.md) |
 | E-mail | [GOOGLE-MAIL.md](GOOGLE-MAIL.md) (Resend wordt niet meer gebruikt) |
 | Voortgang en open punten | [docs/ROADMAP.md](docs/ROADMAP.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |

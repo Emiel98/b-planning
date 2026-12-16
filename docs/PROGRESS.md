@@ -148,3 +148,7 @@ Gevonden en opgelost tijdens de browserproef: een stap waarvan de werkzaamheid n
 Branch feature/p1-partial-availability. Wijzigt worker.js (planner in browser en server, identiek) en tests/forecast-server-parity.test.mjs.
 
 Getoetst: verlof via de vakantieplanner, ziekte met uren, te laat met gemiste uren, alleen beschikbare uren en een beschikbaarheidstijdvak leveren precies de resterende uren als voorlopige inzet (ter bevestiging). Toegevoegd: (1) resterende deeltijduren gaan na de eigen werkzaamheid naar het volgende onvervulde proces in volgorde van prioriteit, in plaats van op een al gedekte werkzaamheid te blijven staan; vaste, volledige, vastgezette en begeleide inzet blijven ongemoeid; (2) een afwezigheid of te laat zonder aantal uren wordt nu als waarschuwing genoemd in plaats van de medewerker stil weg te laten. Voorstellen bevatten nergens begin- of eindtijden.
+
+## Eindcontrole 16 december 2026
+
+Alle oorspronkelijke opdrachtpunten opnieuw nagelopen; resultaat per punt in [EINDOVERZICHT.md](EINDOVERZICHT.md). Fysieke en praktijkproeven staan apart in [PRAKTIJKTESTEN.md](PRAKTIJKTESTEN.md). Eerstvolgende stap: praktijktesten T1–T3 en R1 door de ploeg, daarna toestemming voor een aparte productie-integratie.
