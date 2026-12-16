@@ -39,3 +39,11 @@ bc14192d65aa23780edc4a189b3f098c6ea3a264 wijzigt worker.js en dezelfde drie plan
 ## P4 · Automatisch getest
 
 2432bdc878c4603597b4a3120100d761417cef00 · worker.js en tests/overtime-api.test.mjs. Mijn extern overwerk toont een maandfilter en netto-uren. De eigen route vereist een actieve koppeling en extern_overwerk.eigen_bekijken. De nieuwe bevoegdheden voor eigen_toevoegen, eigen_wijzigen en eigen_verwijderen staan standaard uit voor medewerkers. Test twee gelijktijdige gebruikers en controleer het jaaroverzicht.
+
+## P4 · Gepubliceerd op staging
+
+[PR #127](https://github.com/emiellotharverhagen-cpu/b-planning/pull/127) · 402c250 · merge 650bcb43d62654bdbde9ace2063777bb64a7dbf9. Rechtstreekse toegang via [Mijn extern overwerk](https://ploeg-b-planning-test.planningb.workers.dev/?view=extern-overwerk) voor gekoppelde operators. Vergelijk de registratie met het eigen jaaroverzicht en het rapport van de beheerder.
+
+## P2, P4 en P5 · Automatisch getest
+
+a9e33d887c2b9ba9cdd4831e6f0209036e4780aa · staging-worker.js, worker.js, tests/staging-access.test.mjs en tests/staging-integration.test.mjs. De oude herstelfunctie kon de oefenplanning en alle vergrendelingen wissen. Vervangen door aanvullen van ontbrekende gegevens, zonder bestaande mailinstellingen aan te passen. Het testcentrum controleert de actuele sessie via access-status en heeft afzonderlijke bevoegdheden voor scenario’s, simulatie en inzage in de historie. De testhost verwijst niet meer naar productiecertificaten voor Android. Controleer de lege associatielijst op staging. Zie STAGING.md en AGENTS.md.
