@@ -79,3 +79,14 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 ## P6 · Rechtenoverzicht
 
 475 Node-tests geslaagd. Nieuwe tests: het overzicht is gelijk aan de gegenereerde matrix, elk recht heeft een omschrijving, en planning.leidinggevende_instellingen, planning.combineerbaarheid, planning.functiebeperkingen, planning.bezettingsbeleid en operators.verwijderen staan standaard bij geen enkele rol. Documentatie bevat geen praktijktest.
+
+## P1.10 · Prognosehistorie
+
+477 Node-tests geslaagd. Nieuwe API-tests: twee versies bewaard en in volgorde, oudere versie heropenen, afdrukken van een oudere versie, 404 bij onbekend en 400 bij ongeldig ID, operator geweigerd (403), maximaal 20 na 23 keer genereren, en overname van een bestaande prognose van vóór deze functie. Lokaal Chromium (node tests/qa-browser.mjs --planning) op 1440 px: nieuwe prognose genereren, eerdere 30-daagse versie openen, alleen-lezenmelding, geen genereerknop, geen horizontaal scrollen en terug naar de actuele versie. Bestaande planningproef op 390 en 1440 px blijft slagen.
+
+### Praktijktest vereist
+
+1. Genereer als supervisor twee prognoses met een verschillende periode.
+2. Open Personeelsprognose → Eerdere prognoses en kies de oudste. Verwacht: melding "Eerdere prognose, alleen inzien" en de oude periode.
+3. Kies PDF / afdrukken. De afdruk toont de oudere versie.
+4. Kies Terug naar actuele prognose.
