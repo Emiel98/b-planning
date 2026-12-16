@@ -25,3 +25,17 @@
 #127 · Cloudflare rapporteert succes op 650bcb43d62654bdbde9ace2063777bb64a7dbf9 met 100% verkeer. Test-D1 en beide testbuckets bevestigd. Health en login 200, anonieme bootstrap en access-status 401.
 
 #128 · Cloudflare bevestigt c314fb5727c8bb918ce6052dcee018bdd3eff844, 100% op de testversie, beide testbuckets en test-D1. Health en login 200. Bootstrap en access-status zonder sessie 401. De publieke associatielijst op de testhost is leeg.
+
+## 16 december 2026 · vervolg
+
+| PR | Merge | Workers Builds | Status |
+|---|---|---|---|
+| #129 | e9de0fc | geslaagd | Gepubliceerd op staging |
+| #131 | 3fd18e6 | geslaagd | Gepubliceerd op staging |
+| #132 | 6d94b48 | geslaagd | Gepubliceerd op staging (alleen documentatie) |
+| #133 | a4136df | geslaagd | Gepubliceerd op staging |
+| #134 | 666f050 | geslaagd | Gepubliceerd op staging |
+
+Gecontroleerd via de GitHub-checks op de merge-SHA: Workers Builds ploeg-b-planning-test, check en test-dependency-audit geslaagd. Health, login en anonieme weigering op de live testsite zijn in deze sessie **niet** gecontroleerd: de uitvoeringsomgeving heeft geen netwerktoegang tot ploeg-b-planning-test.planningb.workers.dev. De anonieme weigering van alle API-routes is wel lokaal getest (tests/route-access-matrix.test.mjs). Main en productie zijn niet gewijzigd.
+
+Lokale browserproeven op a4136df (Chromium 158, fictieve gegevens, 390 en 1440 px): 82 schermen zonder JavaScript-fouten of horizontale overloop en synchronisatie geslaagd; productieplanning, afdrukrechten en bedrijfsherstel geslaagd; planningproef inclusief prognosehistorie geslaagd.
