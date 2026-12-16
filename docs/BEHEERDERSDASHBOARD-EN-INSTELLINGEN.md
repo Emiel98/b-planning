@@ -48,3 +48,17 @@ Een wijziging via het instellingenbeheer vraagt daarnaast het recht van de inste
 
 - `tests/admin-settings.test.mjs`: 10 tests op toegang, CSRF, indeling, waarschuwingsstatus, geschiedenis, herstel, versieconflict, import en export.
 - Browser: `PB_CHROMIUM=… node tests/qa-browser.mjs --admin` op 390 en 1440 px, met screenshots in `/tmp/pb-qa-admin`.
+
+## Alleen-lezen koppeling GitHub en Cloudflare instellen
+
+De tokens staan uitsluitend als **Worker-secret** op `ploeg-b-planning-test`; nooit in code, browser of API-antwoorden. Gebruik aparte tokens met alleen leesrechten.
+
+1. **GitHub**: github.com → Settings → Developer settings → *Fine-grained tokens* → Generate.
+   Repository access: *Only select repositories* → `b-planning`. Permissions (Repository): Metadata **Read**, Contents **Read**, Actions **Read**, Pull requests **Read**, Dependabot alerts **Read**. Niets met Write.
+2. **Cloudflare**: dash.cloudflare.com → My Profile → API Tokens → Create Custom Token.
+   Permissions: Account · *Workers Scripts* **Read**, Account · *D1* **Read**, Account · *Account Analytics* **Read**. Account Resources: alleen uw account. Geen Edit-rechten.
+3. Cloudflare → Workers & Pages → `ploeg-b-planning-test` → Settings → Variables and Secrets → Add → type **Secret**:
+   `GITHUB_STATUS_TOKEN` en `CF_STATUS_TOKEN`. (`CF_ACCOUNT_ID` staat al als gewone variabele in `wrangler.jsonc`.)
+4. Beheerdersdashboard → GitHub en Cloudflare → *Nu vernieuwen*.
+
+De app maakt per 10 minuten hooguit één ronde van 6 GitHub- en 5 Cloudflare-aanvragen, en alleen wanneer iemand het dashboard opent.
