@@ -8,7 +8,7 @@ Automatisch gegenereerd met `node scripts/rights-doc.mjs` uit de standaardrechte
 - De operationele planningsfunctie (supervisor, 2e man, operator in de planning) is gescheiden van accountrechten. Automatische vervanging van een supervisor geeft geen extra accountrechten.
 - De tabel toont de standaard bij installatie. In een bestaande database kunnen eerder gemaakte keuzes afwijken.
 
-Totaal: 116 rechten.
+Totaal: 130 rechten.
 
 
 ## Audit
@@ -146,6 +146,25 @@ Totaal: 116 rechten.
 | `planning.toepassen` | Intelligent planningsvoorstel overnemen | ja | ja | — |
 | `planning.voorkeur_intrekken` | Voorkeursvolgorde en tijdelijke voorkeur verwijderen | — | — | — |
 | `planning.voorkeurbeleid` | Voorkeursvolgorde en tijdelijke voorkeur instellen | — | — | — |
+
+## Productieplanning
+
+| Recht | Omschrijving | Supervisor | 2e man | Operator |
+|---|---|:-:|:-:|:-:|
+| `productie.eenheden_beheren` | Eenheden en omzettingen toevoegen en wijzigen | — | — | — |
+| `productie.eenheden_verwijderen` | Eenheden en omzettingen verwijderen | — | — | — |
+| `productie.installaties_beheren` | Installaties toevoegen, wijzigen en koppelen | — | — | — |
+| `productie.installaties_verwijderen` | Installaties verwijderen | — | — | — |
+| `productie.orders_berekenen` | Productieorders berekenen | ja | ja | — |
+| `productie.orders_toepassen` | Productieorders toepassen op de personeelsplanning | ja | — | — |
+| `productie.proces_bekijken` | Procesbeheer bekijken | ja | ja | — |
+| `productie.producten_beheren` | Producten toevoegen en wijzigen | — | — | — |
+| `productie.producten_verwijderen` | Producten verwijderen | — | — | — |
+| `productie.routes_beheren` | Productieroutes toevoegen en wijzigen | — | — | — |
+| `productie.routes_verwijderen` | Productieroutes verwijderen | — | — | — |
+| `productie.stappen_beheren` | Processtappen toevoegen, wijzigen en ordenen | — | — | — |
+| `productie.stappen_verwijderen` | Processtappen verwijderen | — | — | — |
+| `productie.storingen` | Storing en beschikbaarheid van installaties melden | ja | ja | — |
 
 ## Rapportages
 

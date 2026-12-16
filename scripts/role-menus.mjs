@@ -15,11 +15,13 @@ const script=code.replace(pick('const pbNavGroups='),page.slice(groupsStart,grou
 export const ROLES=[['supervisor','Supervisor'],['second','2e man'],['operator','Operator']];
 export async function roleMenus(){
  const a=await app(),out={};
+ // Process management is part of the documented menu wherever it is switched on (staging and, after approval, production).
+ a.env.PB_PROCESS_ENABLED='1';
  try{
   for(const [role] of ROLES){
    const data=await(await a.request('/api/bootstrap',{cookie:a.cookies[role]})).json();
    const permissions=new Set(data.user.permissions);
-   const ctx={USER_ROLE:data.role,PB_OWNER:false,pbMay:k=>permissions.has(k),icon:()=>''};
+   const ctx={USER_ROLE:data.role,PB_OWNER:false,pbMay:k=>permissions.has(k),icon:()=>'',state:data.state};
    const {nav,pbNavGroups,pbCanOpen,pbViewerNavigation}=vm.runInNewContext(script,ctx);
    const label=new Map(nav.map(n=>[n[0],n[1]]));
    const lines=[];
