@@ -54,6 +54,7 @@ export async function collectDashboard(env,{systemStatus,checkStaleAfter,identit
   q("SELECT ts,actor,verb,target FROM pb_change_log ORDER BY id DESC LIMIT 5"),
   processIssues?processIssues().catch(()=>null):null,
  ]);
+ const testing=env.PB_TEST_MODE===true?{results:await q("SELECT test_id,status,ts FROM pb_test_results ORDER BY ts DESC,id DESC"),runs:await q('SELECT ts,passed,failed FROM pb_test_runs ORDER BY ts DESC LIMIT 1')}:null;
  const n=v=>v==null?null:Number(v);
  const states=new Map((alertState||[]).map(a=>[a.id,a]));
  // Centraal waarschuwingenoverzicht: bestaande bronnen, ontdubbeld op vaste sleutel.
@@ -81,9 +82,10 @@ export async function collectDashboard(env,{systemStatus,checkStaleAfter,identit
   temporary:temp?{active:n(temp[0]?.active),soon:n(temp[0]?.soon||0)}:null,exceptions:exceptions?{active:n(exceptions[0]?.n),soon:n(exceptions[0]?.soon||0)}:null,
   rightsRecent:rightsRecent||[],authFail:authFail?{ips:n(authFail[0]?.ips),attempts:n(authFail[0]?.attempts)}:null,
   backups:backups?{count:n(b0.n),auto:b0.auto??null,manual:b0.manual??null,last:b0.last??null}:null,dbSize:sizeProbe,changes:changes||[],
-  alerts,layout:normalizeLayout(layout?.[0]?.value),processIssueCount:process?process.length:null,external};
+  alerts,layout:normalizeLayout(layout?.[0]?.value),processIssueCount:process?process.length:null,external,testing:summarizeTesting(testing)};
 }
 
+function summarizeTesting(t){if(!t)return null;const latest=new Map();for(const r of t.results||[])if(!latest.has(r.test_id))latest.set(r.test_id,r);const c={Geslaagd:0,Mislukt:0,Geblokkeerd:0};for(const r of latest.values())if(c[r.status]!=null)c[r.status]++;return {recorded:latest.size,...c,last:Math.max(0,...(t.results||[]).map(r=>r.ts),...(t.runs||[]).map(r=>r.ts))||null,run:t.runs?.[0]||null};}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',dateStyle:'medium',timeStyle:'short'}):'Onbekend';
 const num=v=>v==null?'<span class="pb-dash-unknown">Onbekend</span>':esc(Number(v).toLocaleString('nl-NL'));
@@ -104,7 +106,7 @@ export function renderDashboard(d,{can=()=>false,message=''}={}){
   operations:()=>`<div class="pb-dash-tiles">${tile('Onvolledige procesconfiguratie',num(d.processIssueCount),'/?view=procesbeheer')}${tile('Niet-verzonden rapportages',num(d.alerts.filter(a=>a.id.startsWith('rep:')).length),'/report-mail')}</div>${d.changes.length?`<h3 style="margin-top:14px">Laatste wijzigingen</h3><ul>${d.changes.map(c=>`<li>${esc(when(c.ts))} · ${esc(c.actor)} · ${esc(c.verb)} ${esc(c.target)}</li>`).join('')}</ul><p><a href="/changes">Volledig wijzigingslogboek</a></p>`:''}<p class="pb-dash-fresh">Openstaande en niet-afgesloten diensten staan in Planning → Controle.</p>`,
   external:()=>externalSection(d.external,can),
   maintenance:()=>`<p>Automatische controles: systeemcontroles (elke 5 min, zware controles elke 6 uur), nachtelijk herstelpunt 02:00 UTC, Dependabot (wekelijks/maandelijks, PR's naar staging), CI bij iedere PR. Het onderhoudsplan staat in docs/ONDERHOUD.md.</p><div class="pb-dash-links"><a href="/system-status">Systeemstatus</a><a href="/app-settings?cat=onderhoud">Onderhoudsinstellingen</a><a href="${REPO}/pulls?q=is%3Apr+is%3Aopen+label%3Aafhankelijkheden" target="_blank" rel="noopener">Openstaande updates</a></div>`,
-  tests:()=>d.environment==='staging'?`<p>Het Testcentrum is nog niet beschikbaar. Er worden geen testresultaten getoond die niet werkelijk zijn uitgevoerd. De openstaande praktijktesten staan in docs/PRAKTIJKTESTEN.md.</p>`:'<p>Het Testcentrum bestaat alleen op staging.</p>',
+  tests:()=>d.environment!=='staging'?'<p>Het Testcentrum bestaat alleen op staging.</p>':!d.testing?'<p>Testgegevens niet beschikbaar.</p>':`<div class="pb-dash-tiles">${tile('Praktijktesten geslaagd',num(d.testing.Geslaagd),'/test-centre')}${tile('Mislukt',num(d.testing.Mislukt),'/test-centre')}${tile('Geblokkeerd',num(d.testing.Geblokkeerd),'/test-centre')}${tile('Nog uit te voeren',num(22-d.testing.recorded),'/test-centre','van 22 praktijktesten')}${tile('Automatische controles',d.testing.run?esc(d.testing.run.passed+'/'+(d.testing.run.passed+d.testing.run.failed)):'<span class="pb-dash-unknown">Nog niet uitgevoerd</span>','/test-centre')}${tile('Laatste testactiviteit',esc(when(d.testing.last)),'/test-centre')}</div><p class="pb-dash-fresh">Alleen werkelijk uitgevoerde controles en vastgelegde resultaten. <a href="/test-centre">Testcentrum openen</a></p>`,
   actions:()=>`<div class="pb-dash-links"><a href="/app-settings">Applicatie-instellingen</a><a href="/accounts">Medewerkersaccounts</a><a href="/roles">Rollen &amp; rechten</a><a href="/security?section=devices">Gekoppelde apparaten</a><a href="/system-status">Systeemstatus</a><a href="/backups">Herstelpunten</a><a href="/changes">Wijzigingslogboek</a><a href="/report-mail">Automatische rapportages</a><a href="/?view=documentencentrum">Documentencentrum</a><a href="/?view=versiegeschiedenis">Versiegeschiedenis</a></div><p class="pb-dash-fresh">Handmatig herstelpunt maken en systeemcontroles uitvoeren gebeurt op de schermen Herstelpunten en Systeemstatus, met hun eigen bevestiging.</p>`,
  };
  const sec=id=>{const title=SECTIONS.find(s=>s[0]===id)[1];return `<details class="pb-dash-sec" id="dash-${id}" ${d.layout.collapsed.includes(id)&&!(id==='alerts'&&crit)?'':'open'}><summary>${esc(title)}${id==='alerts'?` <span class="pb-dash-pill ${crit?'err':d.alerts.length?'unk':'ok'}">${crit?crit+' kritiek':d.alerts.length+' open'}</span>`:''}</summary><div class="pb-dash-body">${sections[id]()}</div></details>`;};
