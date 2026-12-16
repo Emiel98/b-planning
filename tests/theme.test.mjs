@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {darkColor,darkThemeCss,injectTheme,THEME_HEAD_SCRIPT} from '../theme.js';
+import {generate} from '../scripts/build-theme.mjs';
+import {DARK_THEME_CSS} from '../theme-dark.generated.js';
+
+test('donkere stijl is actueel gegenereerd uit alle stylesheets',()=>{
+ assert.equal(readFileSync(new URL('../theme-dark.generated.js',import.meta.url),'utf8'),generate(),'voer node scripts/build-theme.mjs uit');
+});
+test('kleurafleiding: lichte vlakken worden donker, donkere tekst licht, accenten blijven',()=>{
+ const l=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)*0.299+((n>>8)&255)*0.587+(n&255)*0.114)/255;};
+ assert.ok(l(darkColor('#ffffff','bg'))<0.15);assert.ok(l(darkColor('#f4f7f6','bg'))<0.15);
+ assert.ok(l(darkColor('#183b3e','fg'))>0.7);
+ assert.equal(darkColor('#16756b','bg'),null,'verzadigde knopkleur blijft');
+ assert.equal(darkColor('#ffffff','fg'),null,'witte tekst op knoppen blijft');
+ assert.match(darkColor('rgba(255,255,255,.5)','bg'),/^rgba\(/);
+});
+test('CSS-omzetting behoudt @media en richt zich alleen op de donkere stijl',()=>{
+ const css=darkThemeCss('.a{background:#fff;color:#183b3e;padding:4px}@media(max-width:600px){.b{border:1px solid #e1e9e5}}.c{background:url(x.png)}');
+ assert.match(css,/html\[data-theme=dark\] \.a\{background:#[0-9a-f]{6};color:#[0-9a-f]{6}\}/);
+ assert.match(css,/@media\(max-width:600px\)\{html\[data-theme=dark\] \.b\{border:1px solid #[0-9a-f]{6}\}\}/);
+ assert.doesNotMatch(css,/padding|url\(/);
+});
+test('ieder HTML-antwoord krijgt het thema vroeg in <head>, één keer',()=>{
+ const html=injectTheme('<html><head><title>x</title></head><body></body></html>',DARK_THEME_CSS);
+ assert.ok(html.indexOf(THEME_HEAD_SCRIPT)<html.indexOf('</head>'));assert.equal(injectTheme(html,DARK_THEME_CSS),html);
+ assert.match(THEME_HEAD_SCRIPT,/pb_theme/);assert.match(THEME_HEAD_SCRIPT,/prefers-color-scheme/);
+});
+test('app heeft themakeuze per apparaat en een menuzoekveld',()=>{
+ const s=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
+ for(const v of ['data-theme-choice=\\"light\\"','data-theme-choice=\\"dark\\"','data-theme-choice=\\"system\\"','id=\\"pbMenuSearch\\"','Geen menuonderdeel gevonden.'])assert.ok(s.includes(v),v);
+ assert.ok(s.includes('html=injectTheme(html,DARK_THEME_CSS)'));
+});
