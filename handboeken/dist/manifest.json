@@ -37,7 +37,7 @@
     {
      "id": "medewerkersaccounts",
      "title": "Medewerkersaccounts",
-     "hash": "42437a211a3bb0e6"
+     "hash": "c7a6af484bdd9b50"
     },
     {
      "id": "rollen-en-rechten",
@@ -82,14 +82,22 @@
    ],
    "pdf": {
     "file": "hoofdbeheerder.pdf",
-    "sha256": "e2dec9f37ce52c26a08de89eb6b561ccd53875eb4df45e70cfcd5e22ba3e8603",
-    "size": 2057288
+    "sha256": "2654a9999b8b9854a863b617edbc8c4e95730cd363b4f81eb938e490cc1aa2cf",
+    "size": 2255598
    },
    "content": {
     "file": "hoofdbeheerder.json",
-    "sha256": "c6e79966e5cab0b77622981eb205f7e9dfd941471205d5ec22270959df3c38db"
+    "sha256": "d857e6deb708ec52a7bded729c189040e69c2315690e856fce93c3c56dc9d559"
    },
    "images": [
+    {
+     "file": "ow-account-detail-desktop.jpg",
+     "sha256": "8a34ad42d0824c0255c31e637ef663ae41d9564cb5877720141a88eed135967f"
+    },
+    {
+     "file": "ow-account-detail-mobiel.jpg",
+     "sha256": "62d455f72aed9e9c58eb22010ae839a0c97408efd1b63d5086ff248d745d48d8"
+    },
     {
      "file": "ow-accounts-desktop.jpg",
      "sha256": "4434b3b1c979600edd86a17da9874c6eac87138417f381256e36e5061ca942f6"
@@ -163,8 +171,8 @@
      "sha256": "35718ebfa02e01122e92bcc9c05b54fbd66e6a1f8f8f9f2c33facdb0cd2b8896"
     }
    ],
-   "sourceHash": "5847d9dca67ba5f9a59811c1",
-   "printHash": "d554214a274864324959d9deeb9694d009cd51fde4ef77a67a7ee01255e3ee54",
+   "sourceHash": "42d202741e8d7cd9e227230f",
+   "printHash": "37e23a644102a0652c9291f622d1e3d894aa065153797faef53e2f8097041d46",
    "checks": {
     "errors": [],
     "warnings": []

@@ -127,6 +127,7 @@ Per account zie je: rol, status, geactiveerd, sessies, apparaten en de laatste a
 
 | Knop | Wat het doet |
 |---|---|
+| Details en rechten | Opent de persoonlijke accountpagina (zie hieronder). |
 | Rol opslaan | Wijzigt de rol. De nieuwe rechten gelden direct, ook in open sessies. |
 | Tijdelijke functies & bevoegdheden | Opent Rollen & rechten voor deze medewerker |
 | Nieuwe activatiecode | Maakt een nieuwe activatiecode, bijvoorbeeld bij een vergeten pincode. De bestaande koppelingen vervallen; de medewerker activeert opnieuw en kiest een nieuwe pincode. |
@@ -135,6 +136,23 @@ Per account zie je: rol, status, geactiveerd, sessies, apparaten en de laatste a
 | Account verwijderen | Verwijdert het account. De registraties van de medewerker blijven bestaan. |
 
 > **Let op:** Voorkom twee accounts voor dezelfde persoon en twee medewerkers met dezelfde naam. Het jaaroverzicht weigert dan om uren op te tellen.
+
+### Persoonlijke accountpagina: wie mag wat, en waarom
+
+**Waar:** [[Beheer & beveiliging > Medewerkersaccounts]] → **Details en rechten** bij een account.
+
+![[ow-account-detail|De accountpagina: (1) aantal effectieve bevoegdheden, (2) alle bevoegdheden met de reden, (3) zoeken en filteren]]
+
+Op één pagina zie je per account de rol, de status, een eventuele tijdelijke functie, het aantal actieve sessies, de gekoppelde apparaten en de laatste aanmelding.
+
+Onder **Effectieve bevoegdheden en waarom (2)** staat elke bevoegdheid per categorie, met wat er nu geldt en waarom. Mogelijke redenen:
+
+- *Standaard voor de rol …*: de bevoegdheid hoort bij de rol (Rollen & rechten).
+- *Via tijdelijke functie …*: een lopende tijdelijke functie geeft de bevoegdheid.
+- *Persoonlijke uitzondering: toegekend* of *ingetrokken*, eventueel met einddatum.
+- *Niet in de rol …*: de bevoegdheid geldt niet.
+
+Met **Zoeken** en **Tonen (3)** filter je, bijvoorbeeld op *Alleen uitzonderingen en tijdelijke*. Wijzigen doe je in Rollen & rechten of bij Medewerkersaccounts. Op deze pagina staan nooit pincodes of activatiecodes.
 
 ## Rollen & rechten
 
