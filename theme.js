@@ -35,17 +35,20 @@ export function darkColor(value,role){
  }else{
   if(l<0.55&&s>0.25)return null;                // verzadigde accenten (knoppen, labels) blijven
   if(l<0.3){l=Math.max(0.06,l*0.55);}           // donkere navigatievlakken nog iets dieper
-  else{l=0.085+(1-l)*0.42;s=Math.min(s*0.7,0.32);}
+  else{l=0.085+(1-l)*0.42;s=Math.min(s*0.7,0.32);if(s<0.08){h=187/360;s=0.23;}} // neutraal wit → merkoppervlak in plaats van grijs
  }
  return out(fromHsl({h,s,l}),c.a);
 }
 
 const COLOR_PROPS={'background':'bg','background-color':'bg','color':'fg','fill':'fg','stroke':'fg','border':'border','border-color':'border','border-top':'border','border-bottom':'border','border-left':'border','border-right':'border','border-top-color':'border','border-bottom-color':'border','border-left-color':'border','border-right-color':'border','outline':'border','outline-color':'border','box-shadow':'shadow','caret-color':'fg','accent-color':null,'text-decoration-color':'fg'};
+const VAR_FG={'var(--teal)':'#4fc2ad','var(--lime)':'#b3d69a','var(--teal,#28615f)':'#4fc2ad'};
 const COLOR_RE=/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b/g;
 
 function convertDecl(prop,value){
  const role=COLOR_PROPS[prop];if(role===undefined||role===null)return null;
  if(role==='shadow')return /none/.test(value)?null:value.replace(COLOR_RE,()=> 'rgba(0,0,0,.45)');
+ // Merkkleuren als tekstkleur: --teal en --lime zijn in donker vlakkleuren; als tekst een lichtere variant.
+ if(role==='fg'&&VAR_FG[value.replace(/\s+/g,'')])return VAR_FG[value.replace(/\s+/g,'')];
  if(/url\(|var\(/.test(value))return null;
  let changed=false;const v=value.replace(COLOR_RE,m=>{const d=darkColor(m,role);if(d&&d!==m){changed=true;return d;}return m;});
  return changed?v:null;
@@ -70,16 +73,44 @@ export function darkThemeCss(css){
   const decls=[];
   for(const part of body.split(';')){const k=part.indexOf(':');if(k<0)continue;const prop=part.slice(0,k).trim().toLowerCase();let value=part.slice(k+1).trim();const imp=/!important$/i.test(value);value=value.replace(/!important$/i,'').trim();const v=convertDecl(prop,value);if(v)decls.push(prop+':'+v+(imp?'!important':''));}
   if(!decls.length)return;
+  // Selectors met resten van JavaScript (aanhalingstekens, ${…}) zouden in de browser alle volgende regels laten wegvallen.
+  if(/['"`$]|\\/.test(selector.replace(/\[[^\]]*\]/g,'')))return;
   const sel=selector.split(',').map(s=>s.trim()).filter(Boolean).map(s=>/^(html|:root)\b/.test(s)?s.replace(/^(html|:root)/,'html[data-theme=dark]'):s.startsWith('body')?'html[data-theme=dark] '+s:/^::?backdrop|^\*/.test(s)?'html[data-theme=dark] '+s:'html[data-theme=dark] '+s).join(',');
   const key=wrap;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(sel+'{'+decls.join(';')+'}');
  });
  return [...groups].map(([wrap,rules])=>wrap?wrap+'{'+rules.join('')+'}':rules.join('')).join('\n');
 }
 
+// WCAG-contrast voor de lichte stijl: tekstkleuren die op een licht oppervlak onder 4,5:1 uitkomen, worden met
+// behoud van tint precies zo ver verdonkerd dat ze 4,6:1 halen tegen het donkerste gangbare getinte oppervlak (#e6ede8).
+const lum=({r,g,b})=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);};
+export function contrastRatio(a,b){const x=lum(parseColor(a)),y=lum(parseColor(b));return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+export function lightTextColor(value){
+ const c=parseColor(value);if(!c||(c.a!==undefined&&c.a<1))return null;let {h,s,l}=toHsl(c);
+ if(l>=0.62||l<0.2)return null;                       // lichte tekst hoort op donkere vlakken; zeer donker is al goed
+ if(contrastRatio(value,'#143d40')>=3)return null;     // bedoeld voor donkere merkvlakken (navigatie, kop)
+ const surface='#e6ede8';if(contrastRatio(value,surface)>=4.5)return null;
+ while(l>0.05&&contrastRatio(out(fromHsl({h,s,l})),surface)<4.6)l-=0.01;
+ return out(fromHsl({h,s,l}));
+}
+export function lightContrastCss(css){
+ const rules=[];
+ walk(css,(wrap,selector,body)=>{
+  if(wrap&&!/^@media\s*\((max|min)-width/.test(wrap))return;
+  if(/['"`$]|\\/.test(selector.replace(/\[[^\]]*\]/g,'')))return;
+  for(const part of body.split(';')){const k=part.indexOf(':');if(k<0)continue;if(part.slice(0,k).trim().toLowerCase()!=='color')continue;
+   let value=part.slice(k+1).trim();const imp=/!important$/i.test(value);value=value.replace(/!important$/i,'').trim();
+   if(!/^#[0-9a-fA-F]{3,6}$/.test(value))continue;const v=lightTextColor(value);if(!v)continue;
+   const sel=selector.split(',').map(x=>x.trim()).filter(Boolean).filter(x=>!/^(html|:root|body)\b/.test(x)).map(x=>'html:not([data-theme=dark]) '+x).join(',');
+   if(sel)rules.push((wrap?wrap+'{':'')+sel+'{color:'+v+(imp?'!important':'')+'}'+(wrap?'}':''));}
+ });
+ return rules.join('\n');
+}
+
 // Basislaag: ontwerptokens en onderdelen die met inline-stijl of zonder klasse zijn opgebouwd.
 export const THEME_BASE_CSS=`
-:root{--pb-radius-s:8px;--pb-radius-m:12px;--pb-radius-l:17px;--pb-space-1:4px;--pb-space-2:8px;--pb-space-3:12px;--pb-space-4:16px;--pb-space-5:24px;--pb-focus:#16756b;--pb-surface:#ffffff;--pb-surface-2:#f4f7f6;--pb-text:#183b3e;--pb-text-muted:#6b7e7c;--pb-border:#e1e9e5;--pb-accent:#16756b;--pb-danger:#9c4943;--pb-warning:#92601b;--pb-success:#235d39;color-scheme:light}
-html[data-theme=dark]{--ink:#dce9e6;--teal:#1d7a6e;--nav:#0a1415;--bg:#0e1718;--line:#253638;--muted:#9db3ae;--white:#152224;--soft:#1b2d2b;--lime:#3c5a32;--pb-surface:#152224;--pb-surface-2:#1a2a2c;--pb-text:#dce9e6;--pb-text-muted:#9db3ae;--pb-border:#253638;--pb-accent:#4fc2ad;--pb-focus:#6fd6c2;color-scheme:dark}
+:root{--pb-radius-s:8px;--pb-radius-m:12px;--pb-radius-l:17px;--pb-space-1:4px;--pb-space-2:8px;--pb-space-3:12px;--pb-space-4:16px;--pb-space-5:24px;--pb-focus:#16756b;--pb-surface:#ffffff;--pb-surface-2:#f4f7f6;--pb-text:#183b3e;--pb-text-muted:#566966;--pb-border:#e1e9e5;--pb-accent:#16756b;--pb-danger:#9c4943;--pb-warning:#92601b;--pb-success:#235d39;color-scheme:light}
+html[data-theme=dark]{--ink:#dce9e6;--teal:#1d7a6e;--nav:#0a1415;--bg:#0e1718;--line:#253638;--muted:#9db3ae;--white:#152224;--soft:#1b2d2b;--lime:#3c5a32;--pb-surface:#152224;--pb-surface-2:#1a2a2c;--card:#152224;--surface:#152224;--pb-field-bg:#101c1e;--pb-text:#dce9e6;--pb-text-muted:#9db3ae;--pb-border:#253638;--pb-accent:#4fc2ad;--pb-focus:#6fd6c2;color-scheme:dark}
 html[data-theme=dark] body{background:#0e1718;color:#dce9e6}
 html[data-theme=dark] [style*="background:white"],html[data-theme=dark] [style*="background: white"],html[data-theme=dark] [style*="background:#fff"],html[data-theme=dark] [style*="background:#ffffff"]{background:#152224!important}
 html[data-theme=dark] [style*="color:#183b3e"],html[data-theme=dark] [style*="color: #183b3e"],html[data-theme=dark] [style*="color:#143d40"]{color:#dce9e6!important}
@@ -105,13 +136,20 @@ html:not([data-theme=dark]) .rowavatar{color:#45604e}
 html:not([data-theme=dark]) .tag{color:#466350}html:not([data-theme=dark]) .tag.warn{color:#7a4f12}
 html:not([data-theme=dark]) .help,html:not([data-theme=dark]) .muted{color:#566966}
 html:not([data-theme=dark]) [style*="color:#b6c6ba"]{color:#768983!important}
+html:not([data-theme=dark]) .hero p,html:not([data-theme=dark]) .pb-centre-hero>p{color:#c3d6cf}
+html:not([data-theme=dark]) .print-subtitle,html:not([data-theme=dark]) .statprint-note,html:not([data-theme=dark]) .pq-level.unset{color:#566966}
 :has(> .pb-date-part) > span{color:#6b7e7a}
 html[data-theme=dark] :has(> .pb-date-part) > span{color:#9db3ae}
 html[data-theme=dark] .aside-link,html[data-theme=dark] a.pb-set-cat:hover{color:#6fd6c2}
 /* Donkere stijl: onderdelen waarvan voor- en achtergrond beide uit merk-kleuren komen */
 html[data-theme=dark] .avatar,html[data-theme=dark] .account-avatar,html[data-theme=dark] .rowavatar,html[data-theme=dark] .pb-monogram{background:#2c5a50;color:#eaf6e3}
 html[data-theme=dark] .btn:not(.secondary):not(.quiet){background:#1d7a6e;color:#fff}
+html[data-theme=dark] #report-print{--report-ink:#dce9e6;--report-accent:#6fd6c2;--report-border:#2a3c3e}
 html[data-theme=dark] .pb-date-sep,html[data-theme=dark] [class*=date] span{color:#9db3ae}
+/* Aanraakdoelen ≥ 24×24 px (WCAG 2.2 AA 2.5.8) voor losstaande links, uitklapkoppen en keuzevakjes */
+summary{min-height:24px}
+dd>a:not(.btn),article>a[href]:not(.btn),li>a[href]:only-child:not(.btn){display:inline-block;min-height:24px;line-height:24px}
+@media (pointer:coarse){input[type=checkbox],input[type=radio]{min-width:24px;min-height:24px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 `;
 
@@ -120,11 +158,11 @@ html[data-theme=dark] .pb-date-sep,html[data-theme=dark] [class*=date] span{colo
 // Een test controleert dat het gegenereerde bestand actueel is.
 export function collectCss(sources){
  const out=[];
- for(const src of sources){for(const m of String(src).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi))out.push(m[1].replace(/\$\{[^}]*\}/g,''));}
+ for(const src of sources){for(const m of String(src).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi))out.push(m[1].replace(/\$\{[^}]*\}/g,'').replace(/['"]\s*\+\s*['"]/g,'').replace(/\\n/g,'\n'));}
  return out.join('\n');
 }
 export function buildThemeBlock(css){
- return THEME_BASE_CSS+darkThemeCss(css);
+ return THEME_BASE_CSS+darkThemeCss(css)+'\n'+lightContrastCss(css);
 }
 export function injectTheme(html,darkCss){
  const s=String(html);if(s.includes('id="pb-theme"')||!/<\/head>/i.test(s))return s;

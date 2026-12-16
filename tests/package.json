@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "miniflare": "4.20260730.0"
   },

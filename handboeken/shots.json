@@ -13,7 +13,7 @@
   {"id":"op-instellingen","role":"operator","widths":[390],"steps":[{"view":"instellingen"}]},
   {"id":"op-vergrendelen","role":"operator","widths":[1280],"steps":[{"view":"viewer"}],"highlight":[{"sel":".quick-lock","n":1},{"sel":".account-avatar","n":2}],"clip":".topbar"},
 
-  {"id":"sv-dashboard","role":"supervisor","steps":[{"view":"supervisor-dashboard"}],"highlight":[{"text":"Personeelsprognose","sel":"h2","n":1},{"text":"Actiecentrum","sel":"h2","n":2},{"text":"Dashboard aanpassen","n":3}],"mobileHighlight":[]},
+  {"id":"sv-dashboard","role":"supervisor","steps":[{"view":"supervisor-dashboard"}],"highlight":[{"text":"Bezetting van deze dienst","sel":"h2","n":1},{"text":"Procesbezetting","sel":"h2","n":2},{"text":"Productie en installaties","sel":"h2","n":3}],"mobileHighlight":[]},
   {"id":"sv-dienst","role":"supervisor","steps":[{"view":"dienst"},{"date":["#app input[type=date]","{lastWork}"]}],"highlight":[{"text":"Nu","n":1},{"text":"Dagrapportage","n":2},{"text":"Dienstcontrole","n":3}],"mobileHighlight":[{"text":"Nu","n":1}]},
   {"id":"sv-dienst-invoer","role":"supervisor","steps":[{"view":"dienst"},{"date":["#app input[type=date]","{lastWork}"]},{"eval":"document.querySelector('#employee-list .employee-fold').open=true"},{"pause":300}],"clip":".card:has(#employee-list)","mobileClip":"#employee-list .employee-fold","highlight":[{"text":"Planning genereren","n":1},{"sel":"#employee-list .employee-fold-summary","n":2}],"mobileHighlight":[]},
   {"id":"sv-controle","role":"supervisor","steps":[{"view":"controle"}],"highlight":[{"text":"Open dienst","n":1},{"text":"Wat moet er nog gebeuren?","n":2}],"mobileHighlight":[]},

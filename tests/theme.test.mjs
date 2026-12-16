@@ -42,3 +42,12 @@ test('CSP-hash van het themascript in het testcentrum is actueel',async()=>{
  const h=createHash('sha256').update(inner).digest('base64');
  assert.ok(readFileSync(new URL('../staging-worker.js',import.meta.url),'utf8').includes("'sha256-"+h+"'"),'werk THEME_SCRIPT_HASH bij in staging-worker.js');
 });
+
+test('gegenereerde donkere stijl bevat geen JavaScript-resten die de CSS-parser zouden breken',async()=>{
+ const {DARK_THEME_CSS}=await import('../theme-dark.generated.js');
+ const outsideAttr=DARK_THEME_CSS.replace(/\[[^\]]*\]/g,'').replace(/url\([^)]*\)/g,'').replace(/content:"[^"]*"/g,'');
+ assert.doesNotMatch(outsideAttr,/'\s*\+|\+\s*'|\$\{|`/,'JavaScript-concatenatie in CSS');
+ assert.equal((outsideAttr.match(/'/g)||[]).length%2,0,'Onevenwichtige aanhalingstekens');
+ let depth=0;for(const ch of DARK_THEME_CSS){if(ch==='{')depth++;if(ch==='}')depth--;assert.ok(depth>=0,'Accolades kloppen niet');}
+ assert.equal(depth,0);
+});

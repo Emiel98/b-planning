@@ -84,7 +84,7 @@ Totaal: **132 routes** (4 alleen op staging).
 | `/api/session-idle` | JSON-API van de planner | GET | — |  |  | `worker.js` |
 | `/api/shift-draft-review/*` | Beoordeling conceptregistraties | GET | `dienst.definitief_afsluiten` | ja | ja | `worker.js` |
 | `/api/shift-draft/*` | Conceptregistraties per dienst | PUT | `dienst.bewerken`, `dienst.historisch_wijzigen` |  |  | `worker.js` |
-| `/api/supervisor-dashboard` | JSON-API van de planner | GET | `diensttaken.all_view`, `documenten.leesstatus`, `supervisor.dashboard` |  |  | `worker.js` |
+| `/api/supervisor-dashboard` | JSON-API van de planner | GET | `diensttaken.all_view`, `documenten.leesstatus`, `productie.proces_bekijken`, `supervisor.dashboard` |  |  | `worker.js` |
 | `/api/system-status` | JSON-API van de planner | — | `systeemstatus.bekijken` |  |  | `worker.js` |
 | `/api/tasks/rename` | JSON-API van de planner | POST | `werkzaamheden.hernoemen` |  |  | `worker.js` |
 | `/api/vacations` | Vakanties en afwezigheid | DELETE, POST | — |  | ja | `worker.js` |
@@ -713,7 +713,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: —
 - Wijzigt gegevens: nee (niet in de directe code gevonden)
 - Foutmeldingen: —
-- Tests: `process-api.test.mjs`, `staging-integration.test.mjs`
+- Tests: `dashboard-summary.test.mjs`, `process-api.test.mjs`, `staging-integration.test.mjs`
 
 ### `/api/production-plan`
 
@@ -895,7 +895,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 
 - Functie: JSON-API van de planner
 - Methoden: GET
-- Bevoegdheid: `diensttaken.all_view`, `documenten.leesstatus`, `supervisor.dashboard`
+- Bevoegdheid: `diensttaken.all_view`, `documenten.leesstatus`, `productie.proces_bekijken`, `supervisor.dashboard`
 - Invoer: `date`
 - Uitvoer: JSON
 - Wijzigt gegevens: nee (niet in de directe code gevonden)

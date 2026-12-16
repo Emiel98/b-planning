@@ -110,7 +110,8 @@ export function collect(){
 }
 
 if(import.meta.url===`file://${process.argv[1]}`){
- const check=process.argv.includes('--check'),books=collect();
+ const check=process.argv.includes('--check'),force=process.argv.includes('--force'),books=collect();
+ const previous=existsSync(new URL('manifest.json',DIST))?JSON.parse(readFileSync(new URL('manifest.json',DIST),'utf8')).handbooks||[]:[];
  const errs=books.flatMap(b=>b.errors.map(e=>b.id+': '+e));
  if(errs.length){console.error(errs.join('\n'));process.exit(1);}
  if(check){console.log('Handboeken in orde ('+books.length+').');process.exit(0);}
@@ -118,15 +119,23 @@ if(import.meta.url===`file://${process.argv[1]}`){
  for(const b of books){
   const content={id:b.id,title:b.meta.title,version:b.meta.version,chapters:b.chapters.map(({id,title,html})=>({id,title,html}))};
   const cbytes=Buffer.from(JSON.stringify(content));writeFileSync(new URL(b.id+'.json',DIST),cbytes);
-  const htmlPath=new URL(b.id+'.print.html',DIST);writeFileSync(htmlPath,printHtml(b.meta,b.chapters));
-  const r=spawnSync('python3',['scripts/handboeken/pdf.py',htmlPath.pathname,new URL(b.id+'.pdf',DIST).pathname,b.meta.title],{stdio:'inherit'});
-  if(r.status!==0)process.exit(r.status||1);
-  const {unlinkSync}=await import('node:fs');unlinkSync(htmlPath);
+  // Chromium-PDF's zijn niet byte-identiek reproduceerbaar. Een ongewijzigd handboek houdt daarom zijn bestaande PDF
+  // (zelfde afdruk-HTML en dezelfde afbeeldingen), zodat de repository niet bij iedere bouw groeit (TS-15)
+  // en de hoofdbeheerder alleen echt gewijzigde handboeken opnieuw hoeft te publiceren. --force maakt alles opnieuw.
+  const prev=previous.find(x=>x.id===b.id),pdfPath=new URL(b.id+'.pdf',DIST),printed=printHtml(b.meta,b.chapters),printHash=sha(printed);
+  const images=b.images.map(f=>({file:f,sha256:sha(readFileSync(new URL(f,IMG)))})),sameImages=JSON.stringify(prev?.images)===JSON.stringify(images);
+  const reuse=!force&&prev&&sameImages&&(prev.printHash?prev.printHash===printHash:prev.content?.sha256===sha(cbytes))&&existsSync(pdfPath)&&sha(readFileSync(pdfPath))===prev.pdf?.sha256;
+  if(!reuse){
+   const htmlPath=new URL(b.id+'.print.html',DIST);writeFileSync(htmlPath,printed);
+   const r=spawnSync('python3',['scripts/handboeken/pdf.py',htmlPath.pathname,pdfPath.pathname,b.meta.title],{stdio:'inherit'});
+   if(r.status!==0)process.exit(r.status||1);
+   const {unlinkSync}=await import('node:fs');unlinkSync(htmlPath);
+  }
   const pdf=readFileSync(new URL(b.id+'.pdf',DIST));
   manifest.handbooks.push({id:b.id,title:b.meta.title,subtitle:b.meta.subtitle,version:b.meta.version,published:b.meta.published,updated:b.meta.updated,audience:b.meta.audience,confidential:b.meta.confidential,order:b.meta.order,
    chapters:b.chapters.map(c=>({id:c.id,title:c.title,hash:c.hash})),pdf:{file:b.id+'.pdf',sha256:sha(pdf),size:pdf.length},content:{file:b.id+'.json',sha256:sha(cbytes)},
-   images:b.images.map(f=>({file:f,sha256:sha(readFileSync(new URL(f,IMG)))})),sourceHash:b.sourceHash,checks:{errors:[],warnings:b.warnings}});
-  console.log(b.id+': '+b.chapters.length+' hoofdstukken, '+b.images.length+' afbeeldingen, PDF '+Math.round(pdf.length/1024)+' kB');
+   images,sourceHash:b.sourceHash,printHash,checks:{errors:[],warnings:b.warnings}});
+  console.log(b.id+': '+b.chapters.length+' hoofdstukken, '+b.images.length+' afbeeldingen, PDF '+Math.round(pdf.length/1024)+' kB'+(reuse?' (ongewijzigd)':''));
  }
  writeFileSync(new URL('manifest.json',DIST),JSON.stringify(manifest,null,1)+'\n');
  // Afbeeldingen die geen enkel handboek gebruikt, horen niet in het pakket.

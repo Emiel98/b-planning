@@ -163,7 +163,8 @@
      "sha256": "35718ebfa02e01122e92bcc9c05b54fbd66e6a1f8f8f9f2c33facdb0cd2b8896"
     }
    ],
-   "sourceHash": "98f0a7313f9e34f010059f42",
+   "sourceHash": "5847d9dca67ba5f9a59811c1",
+   "printHash": "d554214a274864324959d9deeb9694d009cd51fde4ef77a67a7ee01255e3ee54",
    "checks": {
     "errors": [],
     "warnings": []
@@ -282,7 +283,8 @@
      "sha256": "e8574239e728a0b66a3303cddad46b2034c29bd7311320e6f5c003f3a8756b15"
     }
    ],
-   "sourceHash": "39508d279457ed603a13499b",
+   "sourceHash": "1f6e570952fe30f2be23139d",
+   "printHash": "4ead8df17ceed7522951374da61befdf1869a80b501681cd4fe16ce9f7024438",
    "checks": {
     "errors": [],
     "warnings": []
@@ -473,7 +475,8 @@
      "sha256": "75a990d08f4ba40d262215df7aa1d7a1498c1a8be2ed4ec0da371f2bfaec38db"
     }
    ],
-   "sourceHash": "9601c0e34ef4aff062a4adcf",
+   "sourceHash": "e2ec1549f3ef00700e031939",
+   "printHash": "5a146e84773c5fd1e00b7bb9f1d7fb1b1118b29d73667e303ac363090b3462b9",
    "checks": {
     "errors": [],
     "warnings": []
@@ -595,7 +598,8 @@
      "sha256": "6e7913d73dbb0ca976abe3eeb52a1e1baf4cee3251656606ec8e62ec879abafb"
     }
    ],
-   "sourceHash": "9ea742adc6f143323774e275",
+   "sourceHash": "cbdded25c550ccc067dbe5ae",
+   "printHash": "fa265029f4f34e6629022e0f1a0459e102e340a614b70d8a475f262269e587a6",
    "checks": {
     "errors": [],
     "warnings": []
@@ -622,7 +626,7 @@
     {
      "id": "je-dag-beginnen-het-supervisor-dashboard",
      "title": "Je dag beginnen: het supervisor-dashboard",
-     "hash": "2c04a2a58ea3b54d"
+     "hash": "c30e59da3332bf6d"
     },
     {
      "id": "mijn-dienst-registreren",
@@ -702,12 +706,12 @@
    ],
    "pdf": {
     "file": "supervisor.pdf",
-    "sha256": "4228f4bc3c5205dfaa79bd32d37e9fe8b6ec22147000b7e34675c3de4e62a8d0",
-    "size": 3648340
+    "sha256": "54fdbcb4f2bc5e38f23575065de0665e7897de403362024b6a45700f99d4b819",
+    "size": 3644717
    },
    "content": {
     "file": "supervisor.json",
-    "sha256": "2476b2cc8ca5b005af70b03a6d82548be6bae208c0222d0426eac8e92d5c5bb7"
+    "sha256": "c342af265741c16e37f53bbb45f66ad93007054bb7cf66ace17e78b293b6f580"
    },
    "images": [
     {
@@ -732,11 +736,11 @@
     },
     {
      "file": "sv-dashboard-desktop.jpg",
-     "sha256": "65b280178d2b282bf91b913602296de6637ac193e2754b3ae4910cda207587ee"
+     "sha256": "7386b8307a407ffe18fedf30944b635b0d48fe2c8e56584dbe90048314135c76"
     },
     {
      "file": "sv-dashboard-mobiel.jpg",
-     "sha256": "be9945a8c2846a8bba8161d98daa9a2b368fedc7c9972d9c1776e8aff971cc29"
+     "sha256": "99ba259a94588c9c9f7f42c29af2c989a6a5beb5dc2e9de98200a8d3123b2781"
     },
     {
      "file": "sv-dienst-desktop.jpg",
@@ -859,7 +863,8 @@
      "sha256": "069869e535341a27415f8cd6de216cf7e7630e79f9f5e3bac9d028dc66a6b3dd"
     }
    ],
-   "sourceHash": "3a96a992ec1608ecb20e6b5d",
+   "sourceHash": "dce873d5b58aa049319f5321",
+   "printHash": "d7e3e3950fb1d7c038d4d67533fe42e047825883bbbdcb233de8bf82bc697d2a",
    "checks": {
     "errors": [],
     "warnings": []
@@ -958,7 +963,8 @@
      "sha256": "469581767c75e100ed99e1e342b955227af3012907131f637f5cf9db0597492d"
     }
    ],
-   "sourceHash": "1235e5ee5a4e5a3442e93e30",
+   "sourceHash": "743e0629611adc9996930088",
+   "printHash": "c652fe27415d441f5319c935e5d9458121956f72b89ed9dd9c82fbb46f933af3",
    "checks": {
     "errors": [],
     "warnings": []
@@ -1061,7 +1067,8 @@
      "sha256": "57e0b5710ddb6aa76a36e05dd537d5c38b33ffd09596d98e86ab7f0737a30662"
     }
    ],
-   "sourceHash": "b48b8c012b478b131ab137bc",
+   "sourceHash": "2e1a7a53457afbc032cd96a1",
+   "printHash": "2317f499ec8cbc8f8f9c7ce45030003d3db63df349752df6854699a996a95ae3",
    "checks": {
     "errors": [],
     "warnings": []
