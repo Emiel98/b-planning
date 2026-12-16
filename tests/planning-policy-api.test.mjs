@@ -111,3 +111,17 @@ test('Preference and qualification deletion grants are independent in an active 
   await write('supervisor',[],200);
  }finally{await a.close()}
 });
+
+test('"liever niet" (rank 0) is accepted as a permanent preference and needs the preference right',async()=>{
+ const a=await app();
+ try{
+  const {request,cookies,DB}=a,q={name:'Test Supervisor',task:'Mengtanks',level:'Zelfstandig'};
+  const write=async(role,rows,status)=>{const version=await DB.prepare("SELECT version FROM planner_data WHERE key='qualifications'").first('version');const r=await request('/api/qualifications',{cookie:cookies[role],method:'PUT',json:rows,headers:{'If-Match':String(version)}});assert.equal(r.status,status,await r.text());};
+  await write('owner',[q],200);
+  await write('owner',[{...q,preferenceRank:0,level:'In opleiding'}],400);
+  await write('supervisor',[{...q,preferenceRank:0}],403);
+  await write('owner',[{...q,preferenceRank:0}],200);
+  assert.equal(JSON.parse((await DB.prepare("SELECT value FROM planner_data WHERE key='qualifications'").first()).value)[0].preferenceRank,0);
+  await write('owner',[{...q,preferenceRank:-1}],400);
+ }finally{await a.close()}
+});
