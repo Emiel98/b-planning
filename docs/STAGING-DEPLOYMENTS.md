@@ -39,3 +39,16 @@
 Gecontroleerd via de GitHub-checks op de merge-SHA: Workers Builds ploeg-b-planning-test, check en test-dependency-audit geslaagd. Health, login en anonieme weigering op de live testsite zijn in deze sessie **niet** gecontroleerd: de uitvoeringsomgeving heeft geen netwerktoegang tot ploeg-b-planning-test.planningb.workers.dev. De anonieme weigering van alle API-routes is wel lokaal getest (tests/route-access-matrix.test.mjs). Main en productie zijn niet gewijzigd.
 
 Lokale browserproeven op a4136df (Chromium 158, fictieve gegevens, 390 en 1440 px): 82 schermen zonder JavaScript-fouten of horizontale overloop en synchronisatie geslaagd; productieplanning, afdrukrechten en bedrijfsherstel geslaagd; planningproef inclusief prognosehistorie geslaagd.
+
+## 16 december 2026 · tweede ronde
+
+| PR | Onderdeel | Merge |
+|---|---|---|
+| #136 | P5 D1-leesverbruik vijfminutencron | ce044da |
+| #137 | P1.6 Liever niet met afwisseling | 48e1077 |
+| #138 | P5 rolrechten via revisie | 6f4ad6a |
+| #139 | P6 handleidingen per rol | a4208be |
+| #140 | P3 handmatige correctie binnen grens | 31fcaff |
+| #141 | P5 inactief scherm synchroniseert eens per minuut | 3fbbefe |
+
+Per PR zijn vóór samenvoegen de GitHub-checks (check en test-dependency-audit) op de PR-commit geslaagd, en waar een PR achterliep op staging is staging eerst samengevoegd en de volledige testreeks opnieuw lokaal uitgevoerd. Workers Builds op de merge-commits is geslaagd voor #136 t/m #141. De live testsite is vanuit deze omgeving niet bereikbaar. Main en productie zijn niet gewijzigd.
