@@ -74,7 +74,14 @@ Een streepje (—) betekent onbekend of geen toegang. Het is dus niet hetzelfde 
 
 ![[sv-dienst-invoer|Bezetting & werkzaamheden: (1) planning genereren, (2) een operator openklappen]]
 
-Per operator staat een kaart. Klap een kaart open **(2)** om te registreren:
+Per operator staat een kaart. Ook ingeklapt zie je in één oogopslag:
+
+- de leidinggevende functie van die dag (**Supervisor** of **2e man**, donker label);
+- de status: groen *Aanwezig*, geel *Gedeeltelijk* of *Nog invullen*, rood bij volledige afwezigheid (met de reden);
+- de werkzaamheden met hun uren, in de kleur van de werkzaamheid;
+- of alle uren zijn verdeeld: *Uren verantwoord*, *… u niet verdeeld* of *… u te veel*.
+
+Klap een kaart open **(2)** om te registreren:
 
 1. **Operator** en **Aanwezig (u)**: het aantal uur dat de operator er was.
 2. **Aanwezigheidsstatus**: Aanwezig, Ziek, Verlof, Overig afwezig, NOKD, Te laat, Opleiding of Andere ploeg.

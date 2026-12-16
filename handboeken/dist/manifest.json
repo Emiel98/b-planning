@@ -250,8 +250,8 @@
    ],
    "pdf": {
     "file": "intelligente-planning.pdf",
-    "sha256": "2cdc7d628ed837c4c9806cec0df68f6514956dfd2846eb4bde26b1d87dfab1be",
-    "size": 1094823
+    "sha256": "4b8758efaf457ba62b066112b971cfb905ecc296ac3dd2eab6cd947da22b5e7a",
+    "size": 1104702
    },
    "content": {
     "file": "intelligente-planning.json",
@@ -272,15 +272,15 @@
     },
     {
      "file": "ip-planning-desktop.jpg",
-     "sha256": "182a9a9a0dc09e077153edecbf1439c1b0aeb4e5da823a2a6d28c24634b24fda"
+     "sha256": "331c7f760ccd17de11e1a1292379da8e2f234f7712b3cf1ba02d4620715f9d9d"
     },
     {
      "file": "ip-planning-detail-desktop.jpg",
-     "sha256": "3ca5326f9d07633553e72a34eea1c63a10c6ad12a15066aec6797daab1ab5518"
+     "sha256": "ffcb3069b33a3258c4fcb56b644f464812250282978265c9f36fe0e787abbef0"
     },
     {
      "file": "ip-planning-mobiel.jpg",
-     "sha256": "f941d8ade5b7dac4c6c396fb0b943bf0a8fbe015e764dcc280b44fa7509040ac"
+     "sha256": "d1d61a2204d1a3f5e364748da482a8f49648fadbc5211bdcc1375d9f5645e6be"
     },
     {
      "file": "ip-prognose-desktop.jpg",
@@ -291,7 +291,7 @@
      "sha256": "e8574239e728a0b66a3303cddad46b2034c29bd7311320e6f5c003f3a8756b15"
     }
    ],
-   "sourceHash": "1f6e570952fe30f2be23139d",
+   "sourceHash": "57d2c4149447ca09e52356d3",
    "printHash": "4ead8df17ceed7522951374da61befdf1869a80b501681cd4fe16ce9f7024438",
    "checks": {
     "errors": [],
@@ -639,7 +639,7 @@
     {
      "id": "mijn-dienst-registreren",
      "title": "Mijn dienst: registreren",
-     "hash": "bcd3e87485b1e153"
+     "hash": "3385a1be140f94e2"
     },
     {
      "id": "dienstcontrole-en-definitief-afsluiten",
@@ -714,12 +714,12 @@
    ],
    "pdf": {
     "file": "supervisor.pdf",
-    "sha256": "54fdbcb4f2bc5e38f23575065de0665e7897de403362024b6a45700f99d4b819",
-    "size": 3644717
+    "sha256": "75a4f6278688870e3148494f4d35f8470e53da0c5984f2b5f06890b87414a9ec",
+    "size": 3696937
    },
    "content": {
     "file": "supervisor.json",
-    "sha256": "c342af265741c16e37f53bbb45f66ad93007054bb7cf66ace17e78b293b6f580"
+    "sha256": "ecf148e5451b31e75bb910ae7f8875eab1edf845d3c6d00de98f4525e2a5f2dd"
    },
    "images": [
     {
@@ -756,11 +756,11 @@
     },
     {
      "file": "sv-dienst-invoer-desktop.jpg",
-     "sha256": "a606c6cc8ab48eceef16d966f3f2f87159fd8f91593865c89b4fe511c52e2879"
+     "sha256": "9b791acc514f55e5c2353d37a9518410f4782c85187ac25ad740a45c368bfc5b"
     },
     {
      "file": "sv-dienst-invoer-mobiel.jpg",
-     "sha256": "c7b124c863d8bf433d2aa8fc27ec835f892575563969d6c7df47a2190d521dce"
+     "sha256": "683e4177183fd61656ead06a172d70dd6f27adf67e3e62fc5169830c1697b55b"
     },
     {
      "file": "sv-dienst-mobiel.jpg",
@@ -871,8 +871,8 @@
      "sha256": "069869e535341a27415f8cd6de216cf7e7630e79f9f5e3bac9d028dc66a6b3dd"
     }
    ],
-   "sourceHash": "dce873d5b58aa049319f5321",
-   "printHash": "d7e3e3950fb1d7c038d4d67533fe42e047825883bbbdcb233de8bf82bc697d2a",
+   "sourceHash": "22c5e45f5437ed493c5c603f",
+   "printHash": "b7cdbc052bdd7c6339b4027330a11b090ceb344f962ad2a65b1c8042d8ac84d4",
    "checks": {
     "errors": [],
     "warnings": []
