@@ -123,3 +123,15 @@ Branch feature/p3-manual-correction. Wijzigt production-plan.js, production-ui.j
 ## P5 · Synchronisatie bij een inactief scherm · Automatisch getest
 
 Branch fix/p5-idle-sync-backoff. Wijzigt worker.js (browsercode); nieuw tests/sync-idle.test.mjs. Een geopend scherm zonder invoer gedurende vijf minuten controleert nog één keer per minuut op wijzigingen in plaats van elke 15 seconden. Iedere controle blijft sessie en actuele rechten controleren. Bij invoer geldt direct weer de normale frequentie; een geopend menu controleert altijd. Verborgen tabbladen synchroniseerden al niet. Doel: na iedere wijziging laden passieve schermen de volledige planning hooguit één keer per minuut, in plaats van tot vier keer.
+
+## P5 · Deltasynchronisatie · Automatisch getest
+
+Branch feature/p5-delta-sync. Wijzigt worker.js (server en browser), backup-archive.js; nieuw tests/delta-sync.test.mjs, scripts/qa/delta-usage.mjs, scripts/qa/delta-browser.py (node tests/qa-browser.mjs --delta).
+
+- Iedere schrijfactie op planner_data legt via triggers de gewijzigde sleutel vast in pb_sync_log. Wijzigingen in accounts, tijdelijke functies, dienstvergrendelingen, menuvolgorde en extern overwerk leggen '*' vast (volledige verversing), diensttaken 'duty' (aantallen open taken).
+- Een volledige bootstrap geeft naast syncToken ook syncSeq en syncBase (hash van sessie, account, rol, rechten, tijdelijke functie en dag). Bij de volgende controle stuurt de browser die mee. Klopt de basis en is het logboek compleet, dan antwoordt de server met alleen de gewijzigde sleutels.
+- De delta wordt berekend door dezelfde functie als de volledige bootstrap (pbClientBootstrap), op een toestand met alleen de gewijzigde sleutels plus medewerkers en diensttijden. Rechtenfiltering, verborgen verlofredenen, beperkte dienstinzage en de persoonlijke weergave van operators zijn daardoor gelijk.
+- Volledige verversing bij: andere sessie, rol, rechten of dag; wijziging van medewerkers of diensttijden; '*'; onbekende sleutel; meer dan 150 wijzigingen; of als het logboek is ingekort. De dagelijkse taak bewaart de laatste 5000 regels. Het logboek wordt niet in back-ups opgenomen.
+- Rechten- en sessiecontrole blijven bij ieder verzoek volledig; het bestaande "unchanged"-antwoord blijft.
+
+**Meting (lokaal, 300 fictieve diensten, na één gewijzigde dienst):** supervisor 324 → 22 gelezen rijen en 114.646 → 2.770 bytes; operator 324 → 22 rijen en 178.464 → 908 bytes. Herhalen: node scripts/qa/delta-usage.mjs.

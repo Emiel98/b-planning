@@ -128,3 +128,11 @@ Zet als hoofdbeheerder een grens van bijvoorbeeld 10%. Geef één supervisor het
 ### Praktijktest vereist
 
 Open de planning op twee toestellen. Laat het tweede vijf minuten ongemoeid en wijzig dan iets op het eerste. Binnen ongeveer een minuut moet het tweede toestel de wijziging tonen; na een tik op het scherm binnen 15 seconden.
+
+## P5 · Deltasynchronisatie
+
+497 Node-tests geslaagd. Gelijkheidstest voor hoofdbeheerder, supervisor, 2e man en operator: na iedere soort wijziging (dienst wijzigen, toevoegen, verwijderen; kwalificaties; verlof; werkzaamheden en minimale bezetting; checklist; nieuwe diensttaak) is de samengevoegde delta, met de mergecode van de browser zelf, exact gelijk aan een nieuwe volledige bootstrap, inclusief versies. Terugval naar volledig bij medewerkers, diensttijden, vergrendeling, accountwijziging, onbekende sleutel, vreemde basis, basis van een andere sessie en ingekort logboek. Een operator krijgt via de delta geen dienstnotities en alleen de eigen rij in het persoonlijke overzicht. Chromium op 1440 en 390 px: wijziging in sessie A komt als delta (circa 3,4 kB) bij sessie B aan, staat en versie bijgewerkt.
+
+### Praktijktest vereist
+
+Open de planning op twee toestellen en wijzig een dienst op het ene. Het andere toont de wijziging binnen 15 seconden (bij inactiviteit binnen een minuut). Vergelijk daarna in Cloudflare D1 Metrics het leesverbruik per dag.
