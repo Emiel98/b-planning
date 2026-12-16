@@ -75,3 +75,7 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 1. Zet in een fictieve dienst alle zelfstandig gekwalificeerde operators voor een werkzaamheid op ziek. Het tekort moet vermelden hoeveel gekwalificeerden afwezig zijn.
 2. Verwijder voor een werkzaamheid alle zelfstandige kwalificaties. Verwacht: niemand is zelfstandig gekwalificeerd.
 3. Genereer een nieuwe prognose en controleer dat de oorzaak ook in de afdruk staat.
+
+## P6 · Rechtenoverzicht
+
+475 Node-tests geslaagd. Nieuwe tests: het overzicht is gelijk aan de gegenereerde matrix, elk recht heeft een omschrijving, en planning.leidinggevende_instellingen, planning.combineerbaarheid, planning.functiebeperkingen, planning.bezettingsbeleid en operators.verwijderen staan standaard bij geen enkele rol. Documentatie bevat geen praktijktest.

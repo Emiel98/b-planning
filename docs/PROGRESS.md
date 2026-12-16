@@ -61,3 +61,7 @@ De [handleidingen voor operator, supervisor en hoofdbeheerder](GEBRUIK.md), [pla
 ## P1.9 · Oorzaak bij personeelstekort · Automatisch getest
 
 Branch feature/p1-shortage-causes. Wijzigt worker.js (planner in browser en server) en tests/forecast-server-parity.test.mjs. Bij een tekort toont dagplanning, personeelsprognose en afdruk nu ook waarom: niemand zelfstandig gekwalificeerd, gekwalificeerden afwezig of beperkt beschikbaar, zonder bevestigde aanwezigheid, uitgesloten door functiegrens, al ingezet bij andere werkzaamheden of tijdelijk uitgeschakeld met reden. Het is uitleg en verandert geen toewijzing, uren of rechten. Te vinden onder Intelligente personeelsplanning bij een dag met status Tekort, en in nieuw gegenereerde prognoses. Reeds opgeslagen prognoses tonen de oorzaak pas na opnieuw genereren. Geen nieuwe bevoegdheid nodig.
+
+## P6 · Handleidingen en rechtenoverzicht · Automatisch getest
+
+Branch feature/p6-docs-rights. Nieuw: docs/ROLLEN-EN-RECHTEN.md (gegenereerd met scripts/rights-doc.mjs uit de standaardrechten van een lege D1, 115 rechten), docs/PRODUCTIEPLANNING.md, docs/TECHNISCH.md en tests/rights-doc.test.mjs. README.md heeft een actueel overzicht met verwijzingen; de oude versiesecties blijven als historie. De test faalt als een rechtenwijziging niet in het overzicht is bijgewerkt, en controleert dat gevoelige planningsinstellingen en operators verwijderen standaard alleen bij de hoofdbeheerder liggen.
