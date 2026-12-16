@@ -176,3 +176,32 @@ test('a permanent "liever niet" keeps a colleague first and rotates unwanted wor
  const plan=compare(s,'range',day,7).plans[0];
  assert.match(JSON.stringify(plan),/liever niet · ingezet omdat de bezetting dit vereist/);
 });
+
+// P1.7 · Partial availability. Fictitious staff A–D, all independently qualified for two processes.
+const partialBase=()=>({settings:{morning:'06:00',afternoon:'14:00',night:'22:00'},tasks:['Centrifuges','Mengtanks','Pauze','Schoonmaak'],taskDefaults:[{task:'Pauze',hours:0.5},{task:'Schoonmaak',hours:1}],people:['A','B','C','D'].map(n=>({id:n.toLowerCase(),name:n,active:true})),sessions:{},vacations:[],qualifications:['A','B','C','D'].flatMap(name=>[{name,task:'Centrifuges',level:'Zelfstandig'},{name,task:'Mengtanks',level:'Zelfstandig'}]),minimum:[{task:'Centrifuges',morning:2,afternoon:2,night:2,priority:1},{task:'Mengtanks',morning:1,afternoon:1,night:1,priority:2}]});
+const partialDay='2026-11-10',prow=(name,o)=>({name,attendance:8,absenceType:'geen',absenceHours:'',task:'',hours:'',...o});
+const partialPlan=mut=>{const s=partialBase();mut(s);return compare(s,'range',partialDay,7).plans[0];};
+const hoursOf=(plan,name)=>plan.hourPlan.rows.find(r=>r.name===name)?.tasks.reduce((n,t)=>n+t.hours,0);
+test('P1.7: leave, sickness, late arrival, available hours and a time window give exactly the remaining hours',()=>{
+ const cases=[
+  [s=>{s.vacations=[{id:'v',personId:'a',start:partialDay,end:partialDay,hours:4}];},4],
+  [s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{attendance:5,absenceType:'ziek',absenceHours:3})]};},5],
+  [s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{attendance:6,absenceType:'telaat',absenceHours:2})]};},6],
+  [s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{attendance:6})]};},6],
+  [s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{attendance:4,availabilityStart:'10:00',availabilityEnd:'14:00'})]};},4]
+ ];
+ for(const [mut,expected] of cases){const plan=partialPlan(mut);assert.deepEqual(plan.partial,['A']);assert.equal(hoursOf(plan,'A'),expected);assert.equal(plan.hourPlan.rows.find(r=>r.name==='A').reviewOnly,true);}
+});
+test('P1.7: remaining part-time hours fill the next gap instead of piling onto a covered task',()=>{
+ const plan=partialPlan(s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{attendance:6,absenceType:'telaat',absenceHours:2})]};});
+ const a=plan.hourPlan.rows.find(r=>r.name==='A');
+ assert.deepEqual(a.tasks.map(t=>[t.task,t.hours]),[['Centrifuges',3],['Mengtanks',1.5],['Pauze',0.5],['Schoonmaak',1]]);
+ assert.equal(plan.hourPlan.balance.missing,0);
+});
+test('P1.7: an absence without hours is named, and proposals never carry clock times',()=>{
+ const plan=partialPlan(s=>{s.sessions[partialDay+'_0']={date:partialDay,shift:0,rows:[prow('A',{absenceType:'telaat',absenceHours:''}),prow('B',{attendance:4,availabilityStart:'10:00',availabilityEnd:'14:00'})]};});
+ assert.ok(plan.hourPlan.warnings.some(w=>w.startsWith('A: afwezigheid of te laat zonder aantal uren')));
+ assert.ok(!plan.hourPlan.rows.some(r=>r.name==='A'));
+ for(const r of plan.hourPlan.rows)assert.deepEqual(Object.keys(r).filter(k=>/start|end|time|window/i.test(k)),[],r.name);
+ assert.doesNotMatch(JSON.stringify(plan.hourPlan.rows),/\d\d:\d\d/);
+});

@@ -135,3 +135,9 @@ Branch feature/p5-delta-sync. Wijzigt worker.js (server en browser), backup-arch
 - Rechten- en sessiecontrole blijven bij ieder verzoek volledig; het bestaande "unchanged"-antwoord blijft.
 
 **Meting (lokaal, 300 fictieve diensten, na één gewijzigde dienst):** supervisor 324 → 22 gelezen rijen en 114.646 → 2.770 bytes; operator 324 → 22 rijen en 178.464 → 908 bytes. Herhalen: node scripts/qa/delta-usage.mjs.
+
+## P1.7 · Gedeeltelijke beschikbaarheid · Automatisch getest
+
+Branch feature/p1-partial-availability. Wijzigt worker.js (planner in browser en server, identiek) en tests/forecast-server-parity.test.mjs.
+
+Getoetst: verlof via de vakantieplanner, ziekte met uren, te laat met gemiste uren, alleen beschikbare uren en een beschikbaarheidstijdvak leveren precies de resterende uren als voorlopige inzet (ter bevestiging). Toegevoegd: (1) resterende deeltijduren gaan na de eigen werkzaamheid naar het volgende onvervulde proces in volgorde van prioriteit, in plaats van op een al gedekte werkzaamheid te blijven staan; vaste, volledige, vastgezette en begeleide inzet blijven ongemoeid; (2) een afwezigheid of te laat zonder aantal uren wordt nu als waarschuwing genoemd in plaats van de medewerker stil weg te laten. Voorstellen bevatten nergens begin- of eindtijden.

@@ -136,3 +136,11 @@ Open de planning op twee toestellen. Laat het tweede vijf minuten ongemoeid en w
 ### Praktijktest vereist
 
 Open de planning op twee toestellen en wijzig een dienst op het ene. Het andere toont de wijziging binnen 15 seconden (bij inactiviteit binnen een minuut). Vergelijk daarna in Cloudflare D1 Metrics het leesverbruik per dag.
+
+## P1.7 · Gedeeltelijke beschikbaarheid
+
+Drie nieuwe pariteitstests (browser en server gelijk): vijf soorten gedeeltelijke beschikbaarheid met exact de resterende uren; te laat 2 uur geeft 3 uur Centrifuges en 1,5 uur Mengtanks waardoor niets meer ontbreekt; afwezigheid zonder uren gemeld; geen kloktijden in voorstellen. Planningproef in Chromium op 390 en 1440 px geslaagd.
+
+### Praktijktest vereist
+
+Registreer in een fictieve dienst bij één operator "Te laat" met 2 uur en genereer de planning. De resterende uren moeten na de eigen werkzaamheid naar een ander onvervuld proces gaan. Zet daarna "Te laat" zonder uren: de planning noemt de medewerker met de vraag de uren in te vullen.
