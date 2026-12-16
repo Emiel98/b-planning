@@ -643,7 +643,9 @@ const PB_EXTRA_RIGHTS=[...PB_DUTY_RIGHTS,...DOCUMENT_RIGHTS,
  // Beheerdersdashboard en centraal instellingenbeheer (admin-dashboard.js, app-settings.js). Standaard alleen de hoofdbeheerder.
  ['beheer.dashboard','Beheerdersdashboard bekijken',[]],
  ['instellingen.centraal_bekijken','Centraal instellingenbeheer bekijken',[]],
- ['instellingen.centraal_herstellen','Instellingen terugzetten naar standaard- of eerdere waarde',[]],
+ ['instellingen.centraal_wijzigen','Instellingen rechtstreeks wijzigen in het centrale instellingenbeheer',[]],
+ ['instellingen.centraal_herstellen','Instellingen terugzetten naar de standaardwaarde',[]],
+ ['instellingen.eerdere_herstellen','Instellingen terugzetten naar een eerdere waarde',[]],
  ['instellingen.geschiedenis','Wijzigingsgeschiedenis van instellingen bekijken',[]],
  ['instellingen.exporteren','Niet-vertrouwelijke instellingen exporteren',[]],
  ['instellingen.importeren','Instellingen importeren na voorbeeld en bevestiging',[]]
@@ -2875,13 +2877,25 @@ export default {async fetch(request,env,ctx){
     return null;
    };
    const reason=String(form.get('reason')||'').trim().slice(0,200);
+   if(path==='/app-settings/save'){
+    if(!permit('instellingen.centraal_wijzigen'))return respond({error:'Geen recht om instellingen te wijzigen.'},403);
+    const entry=PB_SETTINGS_REGISTRY.find(e=>e.id===String(form.get('setting')||'')&&['settings','leadership','idle'].includes(e.kind));
+    if(!entry)return show({error:'Onbekende of niet rechtstreeks te wijzigen instelling.'});
+    if(form.get('confirm')!=='1')return show({error:'Bevestig de wijziging met het vinkje.',open:entry.id});
+    if(entry.warn&&!reason)return show({error:'Geef een reden: deze instelling heeft grote gevolgen.',open:entry.id});
+    const raw=String(form.get('value')??'').trim();
+    const value=entry.kind==='idle'?Number(raw):entry.field==='autoReplace'?(raw==='true'?true:raw==='false'?false:raw):entry.kind==='leadership'?(raw===''?NaN:Number(raw.replace(',','.'))):raw;
+    const problem=await apply([[entry,value]],reason,'instellingenbeheer');
+    if(problem)return show({error:problem+' Pas de waarde aan en probeer opnieuw.',open:entry.id});
+    return Response.redirect(url.origin+'/app-settings?saved=1&open='+encodeURIComponent(entry.id),303);
+   }
    if(path==='/app-settings/restore'){
-    if(!permit('instellingen.centraal_herstellen'))return respond({error:'Geen recht om instellingen terug te zetten.'},403);
     if(form.get('confirm')!=='1')return show({error:'Bevestig de wijziging met het vinkje.'});
     const entry=PB_SETTINGS_REGISTRY.find(e=>e.id===String(form.get('setting')||'')&&['settings','leadership','idle'].includes(e.kind));
     if(!entry)return show({error:'Onbekende instelling.'});
     const target=String(form.get('target')||'');let value;
-    if(target==='default')value=entry.default;
+    if(target==='default'){if(!permit('instellingen.centraal_herstellen'))return respond({error:'Geen recht om naar de standaardwaarde terug te zetten.'},403);value=entry.default;}
+    else if(!permit('instellingen.eerdere_herstellen'))return respond({error:'Geen recht om een eerdere waarde terug te zetten.'},403);
     else{const m=/^history:(\d{1,12})$/.exec(target),h=m&&data.history.find(x=>String(x.id)===m[1]&&x.setting===entry.id);if(!h||h.old_value==null)return show({error:'Deze eerdere waarde is niet (meer) beschikbaar.'});value=JSON.parse(h.old_value);}
     const problem=await apply([[entry,value]],reason,target==='default'?'standaard hersteld':'eerdere waarde hersteld');
     if(problem)return show({error:problem,open:entry.id});
