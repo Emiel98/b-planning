@@ -96,6 +96,19 @@ Branch fix/p5-cron-d1-reads. Wijzigt worker.js, system-status.js, tests/backup-m
 ## P1.6 · Vaste voorkeur "Liever niet" · Automatisch getest
 
 Branch feature/p1-avoid-preference. Wijzigt worker.js (browser, server en validatie), tests/forecast-server-parity, tests/planning-policy-api en scripts/qa/planning-browser.py. Tot nu toe kon "liever vermijden" alleen tijdelijk. Kwalificaties → Per operator → Voorkeursvolgorde biedt nu ook een vaste keuze **Liever niet**. De planner zet die medewerker alleen op die werkzaamheid als de bezetting het vereist. Als meerdere medewerkers liever niet op dezelfde werkzaamheid staan, krijgt degene die er de afgelopen 30 dagen het minst op stond hem. Dat voorkomt dat steeds dezelfde persoon het ongewenste werk krijgt. De uitleg bij de toewijzing vermeldt "liever niet · ingezet omdat de bezetting dit vereist". Instellen vereist planning.voorkeurbeleid, verwijderen planning.voorkeur_intrekken, zoals bij de andere voorkeuren. Alleen bij zelfstandige kwalificaties. Een vaste werkzaamheid (rol van de medewerker) gaat nog altijd voor.
+## P5 · Rolrechten per verzoek · Automatisch getest
+
+Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.mjs; nieuw tests/rights-cache.test.mjs en scripts/qa/poll-usage.mjs.
+
+**Oorzaak.** Ieder aangemeld verzoek las alle ingeschakelde rechten van de rol uit pb_role_rights, ongeveer 93 rijen. Een geopend scherm doet elke 15 seconden drie zulke verzoeken (synchronisatie, mobiele navigatie, controle op tijdelijke toegang), ook zonder activiteit. Dat is ongeveer 72.000 gelezen rijen per uur per open scherm.
+
+**Wijziging.** De rolrechten worden per Worker-instantie bewaard achter een revisie in de nieuwe tabel pb_rights_revision. Triggers op pb_role_rights wijzigen die revisie bij iedere echte wijziging (toevoegen, verwijderen, aan of uit). Elk verzoek leest de revisie (één rij) en alleen bij een wijziging opnieuw de rechten. Een gewijzigd rolrecht geldt dus nog steeds direct bij het volgende verzoek van iedere actieve sessie, op iedere instantie. Persoonlijke uitzonderingen, tijdelijke functies en vervaldatums worden zoals voorheen per verzoek gelezen. Als de revisie niet leesbaar is, worden de rechten direct gelezen zoals voorheen.
+
+**Resultaat lokaal:** een synchronisatie- of statusverzoek van ongeveer 99 naar 7 gelezen rijen.
+
+## P6 · Handleidingen per rol · Automatisch getest
+
+Branch feature/p6-role-manuals. Nieuw: docs/HANDLEIDING-OPERATOR.md, docs/HANDLEIDING-SUPERVISOR.md (supervisor en 2e man), docs/HANDLEIDING-HOOFDBEHEERDER.md, scripts/role-menus.mjs en tests/role-manuals.test.mjs. Het menu dat iedere rol standaard ziet, wordt gegenereerd uit de echte navigatiecode en de standaardrechten. Een test faalt als het menu verandert zonder dat de handleiding is bijgewerkt. README en GEBRUIK.md verwijzen naar de handleidingen. Geen wijziging aan applicatiecode.
 
 ## P3 · Handmatige correctie binnen grenzen · Automatisch getest
 

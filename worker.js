@@ -700,14 +700,38 @@ async function pbCurrentRights(db,session){
  const temporary=await pbTemporaryActive(db,session.userId);
  session.temporaryFunction=temporary?{role:temporary.role,mode:temporary.mode,endsAt:temporary.endsAt,dutyDate:temporary.dutyDate}:null;
  const role=temporary?.mode==='full'?temporary.role:pbNormalizeStaffRole(session.staffRole||session.role);
- const rows=(await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(role).all()).results;
- const effective=new Set(rows.map(x=>x.permission));
+ const effective=await pbRoleRights(db,role);
  if(temporary?.mode==='selected'){
-  const allowed=new Set((await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(temporary.role).all()).results.map(x=>x.permission));
+  const allowed=await pbRoleRights(db,temporary.role);
   let chosen=[];try{chosen=JSON.parse(temporary.permissions);}catch{}
   if(Array.isArray(chosen))for(const key of chosen)if(allowed.has(key)&&PB_RIGHTS.some(([k])=>k===key))effective.add(key);
  }
  await pbLogExpiredRights(db);const exceptions=(await db.prepare('SELECT permission,enabled FROM pb_right_exceptions WHERE user_id=? AND (expires IS NULL OR expires>?)').bind(session.userId,Date.now()).all()).results;for(const e of exceptions){if(!PB_RIGHTS.some(([k])=>k===e.permission))continue;if(e.enabled===1)effective.add(e.permission);else if(e.enabled===0)effective.delete(e.permission);}return effective;
+}
+// Role rights change rarely but were read in full (about a hundred rows) on every request, several times
+// per minute per open screen. A trigger-maintained revision lets a request confirm freshness with one row.
+// Any change to pb_role_rights alters the revision, so a change still applies to the next request everywhere.
+const pbRoleRightsCache=new WeakMap();
+async function pbRoleRightsRevision(db){
+ await pbOnce(db,'rights-revision-v1',()=>db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS pb_rights_revision(id INTEGER PRIMARY KEY,stamp TEXT NOT NULL)'),
+  db.prepare('INSERT OR IGNORE INTO pb_rights_revision VALUES(1,hex(randomblob(16)))'),
+  db.prepare('CREATE TRIGGER IF NOT EXISTS pb_rights_rev_insert AFTER INSERT ON pb_role_rights BEGIN UPDATE pb_rights_revision SET stamp=hex(randomblob(16)) WHERE id=1; END'),
+  db.prepare('CREATE TRIGGER IF NOT EXISTS pb_rights_rev_delete AFTER DELETE ON pb_role_rights BEGIN UPDATE pb_rights_revision SET stamp=hex(randomblob(16)) WHERE id=1; END'),
+  db.prepare('CREATE TRIGGER IF NOT EXISTS pb_rights_rev_update AFTER UPDATE ON pb_role_rights WHEN OLD.enabled IS NOT NEW.enabled OR OLD.role IS NOT NEW.role OR OLD.permission IS NOT NEW.permission BEGIN UPDATE pb_rights_revision SET stamp=hex(randomblob(16)) WHERE id=1; END')
+ ]));
+ return (await db.prepare('SELECT stamp FROM pb_rights_revision WHERE id=1').first())?.stamp||null;
+}
+async function pbRoleRights(db,role){
+ // Read the revision before the rights: a concurrent change can only make the cached copy newer, never older.
+ // Without a readable revision (or in isolated unit contexts) fall back to a direct read, as before.
+ let stamp=null;try{stamp=await pbRoleRightsRevision(db);}catch{stamp=null;}
+ let cache=pbRoleRightsCache.get(db);if(!cache){cache=new Map();pbRoleRightsCache.set(db,cache);}
+ const hit=cache.get(role);
+ if(stamp&&hit?.stamp===stamp)return new Set(hit.rights);
+ const rights=(await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(role).all()).results.map(x=>x.permission);
+ if(stamp)cache.set(role,{stamp,rights});
+ return new Set(rights);
 }
 function pbChangedPlanningRights(key,before,after){const id=r=>key==='minimum'?JSON.stringify([r.task]):JSON.stringify([r.name,r.task]);const groups=key==='minimum'?{'operators.minimum':['morning','afternoon','night'],'operators.gewenst':['morningDesired','afternoonDesired','nightDesired'],'operators.prioriteit':['priority'],'planning.intelligente_procesuren':['planMode','planHours','planUpper'],'planning.functiebeperkingen':['supervisorLimit','secondLimit','operatorLimit'],'planning.combineerbaarheid':['parallelTask','parallelTasks']}:{'werkzaamheden.voorkeuren':['preferred'],'werkzaamheden.kwalificaties':null};const maps=[before,after].map(rows=>new Map(rows.map(r=>[id(r),r])));const rights=new Set();if(maps[0].size!==before.length||maps[1].size!==after.length)for(const right of Object.keys(groups))rights.add(right);for(const k of new Set([...maps[0].keys(),...maps[1].keys()])){const a=maps[0].get(k)||{},b=maps[1].get(k)||{};if(key==='qualifications'){if(!maps[0].has(k)||!maps[1].has(k))rights.add('werkzaamheden.kwalificaties');for(const field of ['preferenceRank','preferenceWindow'])if(JSON.stringify(a[field])!==JSON.stringify(b[field]))rights.add(b[field]===undefined?'planning.voorkeur_intrekken':'planning.voorkeurbeleid');}if(key==='minimum'){if(a.maxStaff!==b.maxStaff||a.limitDesired!==b.limitDesired)rights.add('planning.bezettingsbeleid');if(JSON.stringify(a.staffWindow)!==JSON.stringify(b.staffWindow))rights.add(b.staffWindow?'planning.bezettingsbeleid':'planning.bezetting_intrekken');}for(const [right,fields] of Object.entries(groups)){const keys=fields||[...new Set([...Object.keys(a),...Object.keys(b)])].filter(f=>!['preferred','name','task','preferenceRank','preferenceWindow'].includes(f));if(keys.some(f=>(f==='parallelTasks'?JSON.stringify(a[f])!==JSON.stringify(b[f]):(f==='preferred'?!!a[f]:a[f]??'')!==(f==='preferred'?!!b[f]:b[f]??''))))rights.add(right);}}return [...rights];}
 function pbSettingsChangeAllowed(before,after,permit){const keys=new Set([...Object.keys(before||{}),...Object.keys(after||{})]);for(const k of keys){const a=before?.[k],b=after?.[k];const equal=k==='leadership'?(a===undefined&&b===undefined||a&&b&&a.targetHours===b.targetHours&&a.minimumHours===b.minimumHours&&a.autoReplace===b.autoReplace):JSON.stringify(a)===JSON.stringify(b);if(!equal&&!permit(k==='leadership'?'planning.leidinggevende_instellingen':'instellingen.bewerken'))return false;}return true;}

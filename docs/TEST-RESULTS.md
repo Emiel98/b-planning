@@ -110,6 +110,9 @@ Nieuwe pariteitstest: een collega gaat voor; bij twee keer "liever niet" beslist
 ### Praktijktest vereist
 
 Zet voor twee gekwalificeerde operators dezelfde werkzaamheid op Liever niet. Genereer de planning voor een paar opeenvolgende diensten en neem ze over. De werkzaamheid moet afwisselend bij beiden terechtkomen als er niemand anders beschikbaar is.
+## P5 · Rolrechten
+
+487 Node-tests en twee D1-tests geslaagd. Nieuwe tests: tweede verzoek leest pb_role_rights niet opnieuw; toekennen, intrekken en verwijderen van een rolrecht werken direct in dezelfde actieve sessie; een update zonder echte wijziging laat de revisie ongemoeid. De bestaande synchronisatietest controleert nu de rechten via revisie of directe lezing.
 
 ## P3 · Handmatige correctie
 
