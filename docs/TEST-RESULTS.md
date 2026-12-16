@@ -18,3 +18,13 @@ Cloudflare D1 Analytics voor uitsluitend ploeg-b-planning-test, 10 t/m 15 decemb
 De oude leegtecontrole las 31 rijen, SELECT 1 met LIMIT 1 las er één. De client controleert iedere 15 seconden wanneer synchronisatie veilig is. Bij continu gebruik maximaal 240 periodieke verzoeken per uur per tabblad, plus gebeurtenissen. Test lokaal met twee sessies. Controleer een ongewijzigde respons, wijzig daarna een instelling in de andere sessie en controleer de volledige respons. Intrekken van rechten moet onmiddellijk doorwerken op de API. Geen testwaarden invoeren in productie.
 
 3c4150e · Beide nieuwe API-tests, 105 gerichte tests en twee Python D1-tests geslaagd. Chromium 156 controleerde 41 schermen per breedte op 390 en 1440 px, zonder gemelde browserfouten. Lokale Miniflare-proef bij een insert met één schrijvende trigger gaf meta.changes 2. De versiecontroles gebruiken daarom de direct geretourneerde sleutels.
+
+#122 · 448/448 Node-tests en 2/2 Python D1-tests geslaagd. GitHub Actions 49687512655 en 49687741910 geslaagd.
+
+## P1.3 · 15990d0
+
+87 gerichte tests geslaagd, inclusief gelijkheid van dagplanning en serverprognose, verval na einddatum, dienstfilter, uitgesloten en bestaande inzet, ordervraag en afzonderlijke rechten. Twee Python D1-tests geslaagd.
+
+### Praktijktest vereist
+
+Ga naar Minimale bezetting en open een proces. Kies maximum twee en vink de gewenste bezetting als grens aan. Controleer of bij één gewenst hoogstens één persoon wordt voorgesteld. Kies een tijdelijke afwijking voor één ochtend en vul een reden in. Vergelijk met de dag erna. Bij uitschakeling mag geen automatische toewijzing volgen. Vergelijk de open orderuren. Bestaande registraties blijven intact. Gebruik planning.bezettingsbeleid voor wijzigen en planning.bezetting_intrekken voor vervroegd intrekken. Beide zijn standaard alleen voor de hoofdbeheerder.
