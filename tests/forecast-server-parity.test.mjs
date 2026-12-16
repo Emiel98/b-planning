@@ -100,3 +100,13 @@ test('leadership cannot be silently removed by repair, missing task or role limi
  p=compare(s,'range','2026-11-10',7).plans[0];
  assert.ok(p.hourPlan.errors.some(e=>e.includes('werkzaamheid Leiding')));
 });
+
+test('Order shortage uses reserve once with identical browser and server limits',()=>{
+ const s=structuredClone(fixture);
+ s.minimum[0].operatorLimit='shortage';
+ s.productionDays={'2026-11-10':{needs:{Centrifuges:2.25},warnings:[]}};
+ const h=compare(s,'range','2026-11-10',7).plans[0].hourPlan;
+ assert.equal(h.coverage[0].creditedHours,2.25);
+ assert.equal(h.balance.missing,0);
+ assert.equal(h.errors.length,0);
+});
