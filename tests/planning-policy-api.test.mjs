@@ -34,6 +34,20 @@ test('Owner delegates planning policy fields separately; existing sessions canno
   }
   assert.ok((await read('supervisor')).user.permissions.includes('planning.intelligente_procesuren'));
   await check('supervisor',{planHours:3},200);
+  const w={start:'2026-12-01',end:'2026-12-03',shift:'morning',off:false,min:1,desired:2,reason:'Fictieve storing'};
+  await check('supervisor',{maxStaff:2},403);
+  await check('supervisor',{staffWindow:w},403);
+  await check('owner',{maxStaff:1},400);
+  await check('owner',{staffWindow:{...w,end:'2026-11-31'}},400);
+  await check('owner',{staffWindow:{...w,reason:' '}},400);
+  await grant('planning.bezettingsbeleid','allow');
+  await check('supervisor',{maxStaff:2,limitDesired:true,staffWindow:w},200);
+  await check('supervisor',{},403,['staffWindow']);
+  await grant('planning.bezettingsbeleid','deny');
+  await grant('planning.bezetting_intrekken','allow');
+  await check('supervisor',{maxStaff:4},403);
+  await check('supervisor',{},200,['staffWindow']);
+  await check('owner',{},200,['maxStaff','limitDesired']);
   await check('supervisor',{operatorLimit:'shortage'},403);
   await check('supervisor',{parallelTasks:['Autoclaven']},403);
   await check('owner',{parallelTasks:['Autoclaven','Autoclaven']},400);

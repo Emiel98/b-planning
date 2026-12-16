@@ -110,3 +110,11 @@ test('Order shortage uses reserve once with identical browser and server limits'
  assert.equal(h.balance.missing,0);
  assert.equal(h.errors.length,0);
 });
+
+test('Dated staffing in the forecast expires without changing the saved baseline',()=>{
+ const s=structuredClone(fixture);
+ Object.assign(s.minimum[0],{maxStaff:2,staffWindow:{start:'2026-11-10',end:'2026-11-10',shift:'morning',min:0,desired:0,off:true,reason:'Fictief'}});
+ const [first,second]=compare(s,'range','2026-11-10',7).plans;
+ assert.equal(first.hourPlan.coverage.length,0);
+ assert.equal(second.hourPlan.coverage.length,1);
+});

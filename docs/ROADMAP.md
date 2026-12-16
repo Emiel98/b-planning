@@ -5,7 +5,7 @@ Onderstaande statussen gaan over de hele fase. Zie [voortgang](PROGRESS.md), [te
 | Fase | Status | Volgende acceptatiepunten |
 |---|---|---|
 | P1.1 en P1.2 | Praktijktest vereist | Vervanging, deelverlof, terugkeer, inzet bij tekort en combinaties met Leiding per dienst |
-| P1.3 | In ontwikkeling | Bezettingsplafond, overschrijdingsbeleid, tijdelijke afwijkingen en uitval met reden |
+| P1.3 | Gebouwd | Praktijktoets met uitval, tijdelijke normen en meerdere diensten |
 | P1.4–P1.5 | In ontwikkeling | Minimum en urenbereik, doortesten van alle combinaties met begeleiding |
 | P1.6–P1.9 | In ontwikkeling | Tijdelijke voorkeuren, verdeling bij uitval, verplichte pauze en schoonmaak, bevestigde deeltijd |
 | P1.10 | Praktijktest vereist | Heropen opgeslagen prognose, controleer rechten en beide afdrukstanden |

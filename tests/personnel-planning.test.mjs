@@ -647,3 +647,31 @@ test('Matrix keeps operational leadership with the shift lead and never adds pro
  assert.equal(h.balance.available,16);
  for(const r of h.rows)assert.equal(r.tasks.reduce((n,x)=>n+x.hours,0),8);
 });
+
+test('Staffing cap counts distinct workers, including pins, existing work and reserves',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,maxStaff:1}]});
+ const plan=(groups=null,pins=[])=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01',groups,{pins}));
+ const assigned=h=>h.rows.filter(r=>r.tasks.some(t=>t.task==='X'));
+ assert.equal(assigned(plan()).length,1);
+ assert.equal(assigned(plan(null,[{name:'B',task:'X',hours:2}]))[0].name,'B');
+ assert.equal(assigned(plan([{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:2}]}])).length,0);
+ c.state.minimum=[{task:'X',morning:1,morningDesired:1,limitDesired:true,operatorLimit:'shortage'}];
+ assert.equal(assigned(plan()).length,1);
+ c.state.minimum[0].limitDesired=false;
+ assert.equal(assigned(plan()).length,2);
+});
+test('Window is inclusive, shift specific and preserves source norms and unmet production demand',()=>{
+ const w={start:'2026-12-01',end:'2026-12-02',shift:'morning',off:true,min:0,desired:0,reason:'Fictieve storing'};
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,staffWindow:w}]});
+ const h=d=>c.pbPersonnelHourPlans(c.pbPersonnelPlan(d));
+ assert.equal(h(w.start).coverage.length,0);
+ assert.ok(h(w.end).warnings.some(t=>t.includes(w.reason)));
+ assert.equal(h('2026-12-03').coverage.length,1);
+ w.shift='night';assert.equal(h(w.start).coverage.length,1);
+ w.shift='all';w.off=false;w.min=w.desired=2;
+ assert.equal(h(w.start).coverage[0].requiredHours,16);
+ w.off=true;w.min=w.desired=0;
+ c.state.productionDays={[w.start]:{needs:{X:3},warnings:[]}};
+ assert.equal(h(w.start).coverage[0].missingHours,3);
+ assert.equal(c.state.minimum[0].morning,1);
+});
