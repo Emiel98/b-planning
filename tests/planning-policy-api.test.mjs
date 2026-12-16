@@ -83,3 +83,31 @@ test('Owner delegates planning policy fields separately; existing sessions canno
   await check('operator',{supervisorLimit:4},403);
  }finally{await a.close();}
 });
+
+test('Preference and qualification deletion grants are independent in an active supervisor session',async()=>{
+ const a=await app();
+ try{
+  const {request,cookies,DB}=a;
+  const q={name:'Test Supervisor',task:'Mengtanks',level:'Zelfstandig'};
+  const write=async(role,rows,status)=>{
+   const version=await DB.prepare("SELECT version FROM planner_data WHERE key='qualifications'").first('version');
+   const r=await request('/api/qualifications',{cookie:cookies[role],method:'PUT',json:rows,headers:{'If-Match':String(version)}});
+   assert.equal(r.status,status,await r.text());
+  };
+  const id=await DB.prepare("SELECT id FROM user_accounts WHERE person_id='person-0'").first('id');
+  const grant=async permission=>assert.equal((await request('/roles/exception',{method:'POST',cookie:cookies.owner,form:{user_id:id,permission,mode:'allow',expires:''}})).status,200);
+  await write('owner',[q],200);
+  await write('owner',[{...q,preferenceRank:6}],400);
+  await write('owner',[{...q,preferenceRank:1,level:'In opleiding'}],400);
+  const ranked={...q,preferenceRank:1,preferenceWindow:{start:'2026-12-01',end:'2026-12-02',rank:0}};
+  await write('supervisor',[ranked],403);
+  await grant('planning.voorkeurbeleid');
+  await write('supervisor',[ranked],200);
+  await write('supervisor',[q],403);
+  await grant('planning.voorkeur_intrekken');
+  await write('supervisor',[q],200);
+  await write('supervisor',[],403);
+  await grant('werkzaamheden.kwalificaties_verwijderen');
+  await write('supervisor',[],200);
+ }finally{await a.close()}
+});
