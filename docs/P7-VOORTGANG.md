@@ -42,7 +42,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P7.12 | GitHub-inventaris en opschoning | Wacht op één klik eigenaar | Inventaris, logboek, script + workflow *Branch-opschoning* (droogloop 113 veilig) | Geen GitHub-connector beschikbaar die branches mag verwijderen; de sessie-proxy weigert dit. Eigenaar start de workflow. |
 | P7.13 | Cloudflare-inventaris en opschoning | Uitgevoerd (met toestemming) | 7 D1, 3 R2, 2 Workers verwijderd na geverifieerde export en hersteltest; logboek | Checkpoint-test-Worker blijft (oranje) |
 | P7.16 | Centraal instellingenbeheer | Rechtstreeks bewerken toegevoegd · Praktijktest vereist | app-settings.js, docs/BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md, 10 tests + browser-QA | Instellingen die nu alleen via hun eigen scherm te wijzigen zijn, rechtstreeks bewerkbaar maken; designsysteem toepassen |
-| P7.22 | Centraal beheerdersdashboard | Gepubliceerd op staging · Praktijktest vereist | admin-dashboard.js, tests, browser-QA 390/1440 | Testcentrum-koppeling (na P7.3); optioneel alleen-lezen GitHub/Cloudflare-token (toestemming) |
+| P7.22 | Centraal beheerdersdashboard | Alle in-app bronnen gekoppeld · Praktijktest vereist | admin-dashboard.js, tests, browser-QA 390/1440 | Live GitHub/Cloudflare-gegevens actief zodra de eigenaar de twee alleen-lezen tokens instelt |
 | P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml, ONDERHOUD.md, AGENTS.md uitgebreid (PR #149) | Architectuur-, database-/API-documentatie, migratienummering, herstelscenario's GitHub/Cloudflare-uitval |
 
 ## Logboek

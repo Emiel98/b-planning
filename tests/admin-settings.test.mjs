@@ -56,10 +56,11 @@ test('beheerdersdashboard: alleen hoofdbeheerder standaard, toont onbekend eerli
  const res=await a.request('/admin-dashboard',{cookie:a.cookies.owner});assert.equal(res.status,200);
  const html=await res.text();
  for(const part of ['Applicatiestatus','Centraal waarschuwingenoverzicht','Accounts en beveiliging','Database en opslag','GitHub en Cloudflare','Snelle beheeracties'])assert.ok(html.includes(part),part);
+ for(const part of ['Applicatie bereikbaar: ja','Laatste systeemcontrole','Niet-afgesloten diensten','Open checklisttaken','Laatste geslaagde herstelproef','Actieve medewerkers','Handmatig herstelpunt maken','Systeemcontrole uitvoeren','Testcentrum'])assert.ok(html.includes(part),part);
  assert.doesNotMatch(html,/pin_hash|activation_hash|token_hash/);
  assert.ok(html.includes('Testcentrum is nog niet beschikbaar')||html.includes('alleen op staging'));
  const api=await(await a.request('/api/admin-dashboard',{cookie:a.cookies.owner})).json();
- assert.equal(typeof api.accounts.active,'number');assert.ok(Array.isArray(api.alerts));
+ assert.equal(typeof api.accounts.active,'number');assert.equal(typeof api.activePeople,'number');assert.equal(typeof api.unclosedShifts,'number');assert.ok(Array.isArray(api.alerts));
  assert.equal(JSON.stringify(api).includes('pin_hash'),false);
  await grant(a,'beheer.dashboard');
  assert.equal((await a.request('/admin-dashboard',{cookie:a.cookies.supervisor})).status,200,'fijnmazig recht geeft toegang');

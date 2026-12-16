@@ -2828,7 +2828,7 @@ export default {async fetch(request,env,ctx){
     if(path==='/admin-dashboard/alert'){
      if(!owner)return respond({error:'Alleen de hoofdbeheerder wijzigt de status van waarschuwingen.'},403);
      const id=String(form.get('id')||''),status=String(form.get('status')||'');
-     if(!/^(check|stale|err|sec|rep|backup):[A-Za-z0-9:_.-]{1,80}$/.test(id)||!ALERT_STATES.includes(status))return respond({error:'Ongeldige melding of status.'},400);
+     if(!/^(check|stale|err|sec|rep|backup|gh|ops):[A-Za-z0-9:_.-]{1,80}$/.test(id)||!ALERT_STATES.includes(status))return respond({error:'Ongeldige melding of status.'},400);
      await dashboardSchema(env.DB);
      await env.DB.prepare('INSERT INTO pb_admin_alert_state(id,status,updated,actor) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,updated=excluded.updated,actor=excluded.actor').bind(id,status,Date.now(),String(identity.name||'Hoofdbeheerder').slice(0,100)).run();
      if(status==='Opgelost'&&id.startsWith('err:'))await env.DB.prepare('UPDATE pb_system_errors SET resolved_at=? WHERE id=? AND resolved_at IS NULL').bind(Date.now(),id.slice(4)).run();

@@ -13,9 +13,10 @@ const fakeFetch=calls=>async(url,init={})=>{calls.push({url:String(url),method:i
   if(u.pathname.endsWith('/actions/runs'))return json({workflow_runs:[{name:'System tests',conclusion:'failure',head_branch:'staging',updated_at:new Date().toISOString(),html_url:'https://github.com/x'},{name:'System tests',conclusion:'success',head_branch:'staging',updated_at:'2026-12-16T11:00:00Z',html_url:'https://github.com/y'}]});
   if(u.pathname.endsWith('/pulls'))return json([{number:1,title:'Bump x',draft:false,user:{login:'dependabot[bot]'},html_url:'https://github.com/p/1'}]);
   if(u.pathname.endsWith('/dependabot/alerts'))return new Response('{}',{status:403});
+  if(u.pathname.endsWith('/check-runs'))return json({check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success',completed_at:'2026-12-16T12:06:00Z',html_url:'https://github.com/b'},{name:'check',conclusion:'success'}]});
  }
  if(u.hostname==='api.cloudflare.com'){
-  if(u.pathname.endsWith('/graphql'))return json({data:{viewer:{accounts:[{d1:[{sum:{rowsRead:430,rowsWritten:9},dimensions:{databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}}],workers:[{sum:{requests:300,errors:1},dimensions:{scriptName:'ploeg-b-planning-test'}}]}]}}});
+  if(u.pathname.endsWith('/graphql'))return json({data:{viewer:{accounts:[{daily:[{sum:{rowsRead:31000,rowsWritten:90},dimensions:{date:'2026-12-15',databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}},{sum:{rowsRead:430,rowsWritten:9},dimensions:{date:'2026-12-16',databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}}],r2:[{max:{payloadSize:2097152,objectCount:12},dimensions:{bucketName:'ploeg-b-backups-test'}}],d1:[{sum:{rowsRead:430,rowsWritten:9},dimensions:{databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}}],workers:[{sum:{requests:300,errors:1},dimensions:{scriptName:'ploeg-b-planning-test'}}]}]}}});
   if(u.pathname.includes('/deployments'))return json({result:{deployments:[{created_on:'2026-12-16T12:06:54Z',versions:[{version_id:'0ad9c937-999c'}],author_email:'eigenaar@example.invalid'}]}});
   if(u.pathname.includes('/d1/database/'))return json({result:{file_size:12922880,num_tables:60}});
  }
@@ -35,7 +36,8 @@ test('alleen-lezen aanvragen naar de juiste hosts, token niet in het resultaat, 
  const text=JSON.stringify(r);assert.doesNotMatch(text,/FICTIEF_geheim|eigenaar@example/);
  assert.equal(r.github.staging.sha,'abcdef1');assert.equal(r.github.diff.stagingAhead,42);assert.equal(r.github.failedRuns.length,1);
  assert.equal(r.github.dependabotAlerts,null,'403 = geen leesrecht, geen verzonnen aantal');assert.equal(r.github.openPulls[0].dependabot,true);
- assert.equal(r.cloudflare.staging.usage.rowsRead,430);assert.equal(r.cloudflare.production.usage.requests,0);assert.equal(r.cloudflare.staging.database.sizeBytes,12922880);
+ assert.equal(r.cloudflare.staging.usage.rowsRead,430);assert.equal(r.cloudflare.staging.daily.length,2);assert.equal(r.cloudflare.staging.r2.objects,12);assert.equal(r.cloudflare.production.r2.bytes,0);
+ assert.equal(r.github.stagingChecks.build.conclusion,'success');assert.equal(r.cloudflare.production.usage.requests,0);assert.equal(r.cloudflare.staging.database.sizeBytes,12922880);
  const n=calls.length;const again=await externalStatus(env,{fetcher:fakeFetch(calls),now:1_000_000+EXTERNAL_TTL-1});
  assert.equal(calls.length,n,'binnen 10 minuten uit cache');assert.equal(again.github.cached,true);
  await externalStatus(env,{fetcher:fakeFetch(calls),now:1_000_000+EXTERNAL_TTL+1});assert.ok(calls.length>n,'daarna opnieuw opgehaald');
