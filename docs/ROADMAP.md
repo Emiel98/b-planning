@@ -24,3 +24,4 @@ Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNI
 | P1.10 historie | Automatisch getest | Prognosehistorie (laatste 20) met inzage en afdruk. Praktijktest vereist |
 | P2 routes | Automatisch getest | Alle API-routes automatisch zonder sessie en als operator getoetst. Positieve dekking per rol blijft praktijktest |
 | P5 D1 cron | Automatisch getest | Cron leest ~40× minder rijen. Meting in Cloudflare na publicatie vereist |
+| P1.6 | Automatisch getest | Vaste voorkeur Liever niet met afwisseling. Praktijktest over meerdere diensten vereist |

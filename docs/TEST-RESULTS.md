@@ -102,3 +102,11 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 ### Praktijktest vereist
 
 Vergelijk in Cloudflare → D1 → Metrics de gelezen rijen per dag van ploeg-b-planning-test vóór en na deze publicatie (minimaal twee volle dagen). Open Systeemstatus: Database-integriteit en R2 tonen hun laatste controle, maximaal zes uur oud, zonder "Verouderde meting". Controles uitvoeren ververst ze direct.
+
+## P1.6 · Liever niet
+
+Nieuwe pariteitstest: een collega gaat voor; bij twee keer "liever niet" beslist de recente inzet, in beide richtingen; uitleg aanwezig. API-test: rang 0 toegestaan met planning.voorkeurbeleid, geweigerd zonder dat recht, bij -1 en bij een niet-zelfstandige kwalificatie. Chromium op 1440 px: Liever niet opslaan en heropenen.
+
+### Praktijktest vereist
+
+Zet voor twee gekwalificeerde operators dezelfde werkzaamheid op Liever niet. Genereer de planning voor een paar opeenvolgende diensten en neem ze over. De werkzaamheid moet afwisselend bij beiden terechtkomen als er niemand anders beschikbaar is.
