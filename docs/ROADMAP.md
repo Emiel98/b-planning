@@ -30,4 +30,5 @@ Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNI
 | P3 correctie | Automatisch getest | Handmatige correctie binnen grens van hoofdbeheerder, apart recht, reden verplicht |
 | P5 sync | Automatisch getest | Inactieve schermen synchroniseren eens per minuut |
 | P5 delta | Automatisch getest | Alleen gewijzigde sleutels na een wijziging; zelfde rechtenfiltering. Meting in Cloudflare na publicatie |
+| P3 procesbeheer | Automatisch getest | Volledig configureerbare keten met startproces van Ploeg B. Ontbrekende bedrijfswaarden invullen en praktijktest met een bekende order |
 | P1.7 | Automatisch getest | Alle vormen van gedeeltelijke beschikbaarheid getoetst; restverdeling over onvervulde processen; melding bij ontbrekende uren |

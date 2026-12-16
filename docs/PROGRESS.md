@@ -136,6 +136,13 @@ Branch feature/p5-delta-sync. Wijzigt worker.js (server en browser), backup-arch
 
 **Meting (lokaal, 300 fictieve diensten, na één gewijzigde dienst):** supervisor 324 → 22 gelezen rijen en 114.646 → 2.770 bytes; operator 324 → 22 rijen en 178.464 → 908 bytes. Herhalen: node scripts/qa/delta-usage.mjs.
 
+## P3 · Configureerbaar procesbeheer · Automatisch getest
+
+Branch feature/p3-process-management. Nieuw: process-plan.js, process-ui.js, docs/PROCESBEHEER.md, tests/process-plan.test.mjs, tests/process-api.test.mjs, scripts/qa/process-browser.py. Wijzigt worker.js (route /api/process, 14 rechten, menu-item Procesbeheer, knop Procesplanning voor deze dag, koppeling met personeelsplanning en prognose, rechtengroep), tests/qa-browser.mjs, scripts/role-menus.mjs en de gegenereerde handleidingen en rechtenoverzicht.
+
+Processtappen (batch, continu, handwerk) met eenheden, invoer en uitvoer per batch of per uur, verlies, voorbereiding, reiniging en personeelsuren; installaties per stap met afwijkende batchgegevens, in/uit gebruik en storingen met reden en einddatum; routes met volgorde, optionele en gelijktijdige stappen; producten met routes; eenheden en omzettingen (ook omgekeerd en via één tussenstap); dagorders met voorraad per stap, terugrekening, batches, machine-uren, knelpunt, doorlooptijd en personeelsuren per werkzaamheid; toepassen op de personeelsplanning; startproces met uitsluitend de door de ploeg opgegeven waarden. Ontbrekende gegevens worden per stap genoemd en blokkeren toepassen. Jackering is in het startproces gesplitst in twee stappen (na mengtanks en direct) omdat de invoer verschilt; beide gebruiken de werkzaamheid Jackering.
+
+Gevonden en opgelost tijdens de browserproef: een stap waarvan de werkzaamheid niet in Werkzaamheden beheren stond, verloor die bij bewerken. Het keuzeveld toont nu de bestaande waarde met de melding "ontbreekt in Werkzaamheden beheren".
 ## P1.7 · Gedeeltelijke beschikbaarheid · Automatisch getest
 
 Branch feature/p1-partial-availability. Wijzigt worker.js (planner in browser en server, identiek) en tests/forecast-server-parity.test.mjs.

@@ -14,7 +14,7 @@ Standaard zichtbaar in het menu (de hoofdbeheerder kan dit per rol of per persoo
 - **Planning**: Ploegenrooster, Vakantieplanner, Dienstcontrole, Dienstchecklists
 - **Personeelsplanning**: Intelligente planning, Personeelsprognose, Operators beheren, Kwalificaties, Minimale bezetting, Medewerkeroverzicht
 - **Uren & overzichten**: Weekoverzicht, Operatoruren, Uren per proces, Statistieken, Rapportages, Extern overwerk, Documentencentrum
-- **Werkzaamheden**: Werkzaamheden beheren, Rekenmodule
+- **Werkzaamheden**: Werkzaamheden beheren, Rekenmodule, Procesbeheer
 - **Beheer & beveiliging**: Meldingen, Wijzigingslogboek, Herstelpunten, Automatische rapportages, Diensttijden, Gegevens & back-up, Versiegeschiedenis
 - **Supervisor-dashboard**
 <!-- /menu:supervisor -->
@@ -27,6 +27,7 @@ Standaard zichtbaar in het menu (de hoofdbeheerder kan dit per rol of per persoo
 - **Planning**: Ploegenrooster, Vakantieplanner, Dienstcontrole, Dienstchecklists
 - **Personeelsplanning**: Intelligente planning, Personeelsprognose, Kwalificaties, Minimale bezetting
 - **Uren & overzichten**: Weekoverzicht, Operatoruren, Uren per proces, Statistieken, Rapportages, Documentencentrum
+- **Werkzaamheden**: Procesbeheer
 - **Beheer & beveiliging**: Meldingen, Automatische rapportages, Diensttijden, Gegevens & back-up, Versiegeschiedenis
 <!-- /menu:second -->
 
