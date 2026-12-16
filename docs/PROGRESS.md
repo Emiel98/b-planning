@@ -105,3 +105,7 @@ Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.m
 **Wijziging.** De rolrechten worden per Worker-instantie bewaard achter een revisie in de nieuwe tabel pb_rights_revision. Triggers op pb_role_rights wijzigen die revisie bij iedere echte wijziging (toevoegen, verwijderen, aan of uit). Elk verzoek leest de revisie (één rij) en alleen bij een wijziging opnieuw de rechten. Een gewijzigd rolrecht geldt dus nog steeds direct bij het volgende verzoek van iedere actieve sessie, op iedere instantie. Persoonlijke uitzonderingen, tijdelijke functies en vervaldatums worden zoals voorheen per verzoek gelezen. Als de revisie niet leesbaar is, worden de rechten direct gelezen zoals voorheen.
 
 **Resultaat lokaal:** een synchronisatie- of statusverzoek van ongeveer 99 naar 7 gelezen rijen.
+
+## P6 · Handleidingen per rol · Automatisch getest
+
+Branch feature/p6-role-manuals. Nieuw: docs/HANDLEIDING-OPERATOR.md, docs/HANDLEIDING-SUPERVISOR.md (supervisor en 2e man), docs/HANDLEIDING-HOOFDBEHEERDER.md, scripts/role-menus.mjs en tests/role-manuals.test.mjs. Het menu dat iedere rol standaard ziet, wordt gegenereerd uit de echte navigatiecode en de standaardrechten. Een test faalt als het menu verandert zonder dat de handleiding is bijgewerkt. README en GEBRUIK.md verwijzen naar de handleidingen. Geen wijziging aan applicatiecode.

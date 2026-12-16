@@ -26,3 +26,4 @@ Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNI
 | P5 D1 cron | Automatisch getest | Cron leest ~40× minder rijen. Meting in Cloudflare na publicatie vereist |
 | P1.6 | Automatisch getest | Vaste voorkeur Liever niet met afwisseling. Praktijktest over meerdere diensten vereist |
 | P5 rechten | Automatisch getest | Rolrechten per verzoek ~93 → 1 rij. Meting in Cloudflare na publicatie vereist |
+| P6 handleidingen | Automatisch getest | Operator-, supervisor- en hoofdbeheerderhandleiding met gegenereerd menu per rol. Inhoudelijke controle door de ploeg vereist |
