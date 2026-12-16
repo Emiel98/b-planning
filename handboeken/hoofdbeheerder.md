@@ -255,7 +255,7 @@ Het [[Testcentrum]] bestaat alleen in de testomgeving en is op productie onberei
 
 - het testdashboard;
 - automatische controles;
-- 22 praktijktesten met instructies, waarin je het werkelijke resultaat en een schermafdruk vastlegt;
+- 22 praktijktesten met instructies. Met **Resultaat vastleggen** bij een proef leg je het werkelijke resultaat, een opmerking en eventueel een schermafdruk vast;
 - storingsscenario's;
 - een generator voor duidelijk fictieve gegevens.
 
