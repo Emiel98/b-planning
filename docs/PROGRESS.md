@@ -27,3 +27,15 @@ Onder Werkzaamheden beheren of Minimale bezetting kiest de bevoegde gebruiker me
 ## P1.5–6 en P2 · Automatisch getest
 
 bc14192d65aa23780edc4a189b3f098c6ea3a264 wijzigt worker.js en dezelfde drie plannertests. Een expliciet geregistreerde leerling of niet-inzetbare medewerker telt ook bij uitgeschakelde kwalificatieplicht niet als zelfstandige capaciteit. Kwalificaties → Per operator → Voorkeursvolgorde geeft één prioriteit en één tijdelijke keuze per zelfstandige kwalificatie. 1 is het hoogst. De bestaande voorkeursster weegt als 3. Liever vermijden is een voorkeur, geen verbod. De vaste keuze keert na de einddatum terug. Controleer verschil tussen rangschikking en de uiteindelijke urenverdeling met de ploeg.
+
+## P1.5–6 en P2 · Gepubliceerd op staging
+
+[PR #125](https://github.com/emiellotharverhagen-cpu/b-planning/pull/125) · merge 4c58f5f133cad5ff99e577949a046767f672441d. Nieuwe bevoegdheden in Rollen & rechten zijn planning.voorkeurbeleid, planning.voorkeur_intrekken en werkzaamheden.kwalificaties_verwijderen. Praktijktest met terugkeer naar vaste voorkeur blijft nodig.
+
+## P3 · Gepubliceerd op staging
+
+[PR #126](https://github.com/emiellotharverhagen-cpu/b-planning/pull/126) · cadab85c5387f3875c39ac60ca4be419189e6f50 · merge 09f2d1fa75f4c35605b4ca368276851ec793dd71. Gewijzigd in production-plan.js, production-ui.js, tests/production-plan.test.mjs en scripts/qa/production-browser.py. Controle op batches per installatie, uitval, doorlooptijd en waarschuwingen. Test via Intelligente personeelsplanning → Productieplanning. Vergelijk met de feitelijke volgorde van een bekende order zonder deze in de testdatabase over te nemen.
+
+## P4 · Automatisch getest
+
+2432bdc878c4603597b4a3120100d761417cef00 · worker.js en tests/overtime-api.test.mjs. Mijn extern overwerk toont een maandfilter en netto-uren. De eigen route vereist een actieve koppeling en extern_overwerk.eigen_bekijken. De nieuwe bevoegdheden voor eigen_toevoegen, eigen_wijzigen en eigen_verwijderen staan standaard uit voor medewerkers. Test twee gelijktijdige gebruikers en controleer het jaaroverzicht.

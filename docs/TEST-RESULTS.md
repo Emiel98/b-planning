@@ -34,3 +34,9 @@ Ga naar Minimale bezetting en open een proces. Kies maximum twee en vink de gewe
 #124 · 454 Node-tests en twee D1-tests geslaagd. Actions 49688755797 en 49689042362. Vijf tests gingen uit van de vroegere standaard schoonmaak van een half uur. Bij acht uur zonder ingestelde standaard resteert nu 6,5 uur na pauze en schoonmaak. De berekeningen zijn hierop aangepast en een aparte test bevestigt zeven procesuren bij expliciet een half uur schoonmaak. Op beide schermbreedtes een bereik van 2,5 tot 4 uur opgeslagen en via de andere editor in een minimum veranderd.
 
 bc14192 · 458 Node-tests en twee D1-tests geslaagd. De knop Voorkeursvolgorde staat op Per operator. Na correctie van de browsernavigatie zijn vaste en tijdelijke voorkeuren opgeslagen en heropend op 390 en 1440 px. De 200 fictieve scenario’s van scripts/qa/forecast-coverage.cjs omvatten 1717 procestoewijzingen waarvan 54 begeleid. Dezelfde actieve supervisorsessie kon zonder toekenning geen rang instellen, verwijderen of kwalificaties wissen. De drie toekenningen zijn afzonderlijk getest.
+
+#125 · Actions 49689830175 en 49690024815 geslaagd.
+
+#126 · 461 Node-tests, waaronder 16 productietests, en twee D1-tests geslaagd. Actions 49690393494 en 49690647317 geslaagd. Chromium op 390 en 1440 px. De test selecteert een werkdag en een vrije dag expliciet zodat de kalenderdatum van de testrun de uitkomst niet bepaalt. Controle op ondeelbare batches, beschikbare installaties en minimale doorlooptijd.
+
+P4 eigen overwerk · 463 Node-tests en 2 Python-tests geslaagd. Persoonsfilter, verval, ontbrekende koppeling, dubbele invoer, herkomst en versieconflict getest. Lokaal Chromium met een gekoppelde fictieve operator op 390 en 1440 px. Directe URL keerde aanvankelijk terug naar Mijn planning. Na herstel op beide breedtes de registratie 22.00–06.00 toegevoegd, van 30 naar 60 minuten pauze gewijzigd en weer verwijderd. Totaal achtereenvolgens 7,5 uur, 7 uur en 0 uur.
