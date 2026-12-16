@@ -4,7 +4,7 @@
 
 Het schema wordt bij het opstarten aangevuld (idempotent). Welke tabellen of kolommen in een database nog ontbreken, staat in **Systeemstatus → Databaseschema** en in het beheerdersdashboard (onderhoud). Zie [MIGRATIES.md](MIGRATIES.md).
 
-Totaal: **75 tabellen**, 22 indexen, 8 triggers. Gevoeligheid is een indicatie voor toegang en export; geheimen staan nooit leesbaar opgeslagen.
+Totaal: **77 tabellen**, 23 indexen, 8 triggers. Gevoeligheid is een indicatie voor toegang en export; geheimen staan nooit leesbaar opgeslagen.
 
 | Tabel | Functie | Gevoelige gegevens | Bron |
 |---|---|---|---|
@@ -32,6 +32,8 @@ Totaal: **75 tabellen**, 22 indexen, 8 triggers. Gevoeligheid is een indicatie v
 | [`pb_external_status`](#pb_external_status) | Cache GitHub/Cloudflare-status (10 min) | — | `external-status.js` |
 | [`pb_forecast_history`](#pb_forecast_history) | Personeelsprognoses (laatste 20) | Persoonsgegevens | `worker.js` |
 | [`pb_forecast_snapshot`](#pb_forecast_snapshot) | Prognosemomentopname | Persoonsgegevens | `worker.js` |
+| [`pb_handbook_history`](#pb_handbook_history) | Publicatiegeschiedenis van handboeken met gewijzigde hoofdstukken | Namen | `handbooks.js` |
+| [`pb_handbooks`](#pb_handbooks) | Gepubliceerde handboekversie per handboek (koppeling met het documentencentrum) | — | `handbooks.js` |
 | [`pb_messages`](#pb_messages) | Berichten aan medewerkers | Persoonsgegevens | `worker.js` |
 | [`pb_mfa`](#pb_mfa) | Tweestapsverificatie hoofdbeheerder | Geheim (versleuteld) | `worker.js` |
 | [`pb_mfa_challenges`](#pb_mfa_challenges) | Tijdelijke 2FA-uitdagingen | Tijdelijk | `worker.js` |
@@ -397,6 +399,35 @@ Prognosemomentopname. Gedefinieerd in `worker.js`.
 | `payload` | TEXT NOT NULL |
 | `generated_at` | INTEGER NOT NULL |
 | `generated_by` | TEXT NOT NULL |
+
+### pb_handbook_history
+
+Publicatiegeschiedenis van handboeken met gewijzigde hoofdstukken. Gedefinieerd in `handbooks.js`.
+
+| Kolom | Type en regels |
+|---|---|
+| `id` | INTEGER PRIMARY KEY AUTOINCREMENT |
+| `handbook` | TEXT NOT NULL |
+| `version` | TEXT NOT NULL |
+| `published_at` | INTEGER NOT NULL |
+| `actor` | TEXT NOT NULL |
+| `changed` | TEXT NOT NULL |
+| `checks` | TEXT NOT NULL |
+
+Indexen: `pb_handbook_history_book` (handbook,published_at)
+
+### pb_handbooks
+
+Gepubliceerde handboekversie per handboek (koppeling met het documentencentrum). Gedefinieerd in `handbooks.js`.
+
+| Kolom | Type en regels |
+|---|---|
+| `id` | TEXT PRIMARY KEY |
+| `document_id` | TEXT NOT NULL |
+| `version` | TEXT NOT NULL |
+| `published_at` | INTEGER NOT NULL |
+| `actor` | TEXT NOT NULL |
+| `manifest` | TEXT NOT NULL |
 
 ### pb_messages
 

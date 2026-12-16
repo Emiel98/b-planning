@@ -2,7 +2,7 @@
 
 > Automatisch gegenereerd uit `tech-debt.js` door `node scripts/tech-debt-doc.mjs`. Wijzig het register in `tech-debt.js`; `tests/tech-debt.test.mjs` faalt als dit document achterloopt. Het beheerdersdashboard (sectie Onderhoud) toont dezelfde aantallen.
 
-Totaal 14 punten: 2 geaccepteerd, 4 open, 5 geblokkeerd, 3 opgelost. Hoge prioriteit en niet opgelost: 1. Wacht op toestemming of handeling van de eigenaar: 5.
+Totaal 15 punten: 3 geaccepteerd, 4 open, 5 geblokkeerd, 3 opgelost. Hoge prioriteit en niet opgelost: 1. Wacht op toestemming of handeling van de eigenaar: 5.
 
 Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hier als *opgelost* staan, zodat de geschiedenis zichtbaar blijft.
 
@@ -30,6 +30,7 @@ Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hi
 | ID | Onderwerp | Onderdeel | Oorzaak | Risico | Gevolgen voor gebruikers | Prioriteit | Voorgestelde oplossing | Afhankelijkheden | Status | Toestemming nodig |
 |---|---|---|---|---|---|---|---|---|---|---|
 | TS-02 | Planner bestaat in browser én server | PAGE_TEMPLATE en pbServerForecast | Prognoses moeten ook zonder browser kunnen worden opgeslagen. | Twee kopieën kunnen uiteenlopen. | Afwijkende prognose tussen scherm en opgeslagen versie. | middel | Pariteitstest forecast-server-parity.test.mjs vergelijkt beide op dezelfde gegevens; wijzig altijd beide. | — | geaccepteerd | Nee |
+| TS-15 | Handboek-PDF's en schermafdrukken staan in de repository | handboeken/dist | Workers Builds levert het pakket mee als beschermde statische asset; zonder extra opslagdienst of token. | De Git-historie groeit met ca. 10–20 MB per volledige vernieuwing. | Geen. | laag | Alleen gewijzigde schermen opnieuw opnemen; bij sterke groei het pakket via een GitHub-release of R2 laten aanleveren (vraagt token of toestemming). | — | geaccepteerd | Nee |
 
 ## Afhankelijk van externe dienst of eigenaar
 

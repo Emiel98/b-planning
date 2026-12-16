@@ -21,7 +21,7 @@ export const TABLE_INFO={
  pb_messages:['Berichten aan medewerkers','Persoonsgegevens'],pb_custom_sends:['Handmatige verzendingen','Persoonsgegevens'],
  pb_push_subscriptions:['Webpush-abonnementen','Apparaatgegevens'],pb_push_deliveries:['Afleverstatus pushmeldingen','Apparaatgegevens'],pb_push_test_throttle:['Begrenzing testmeldingen','—'],pb_native_push:['Android-pushkoppeling','Apparaatgegevens'],
  pb_backups:['Herstelpunten (index)','—'],pb_backup_values:['Inhoud herstelpunten','Persoonsgegevens (kopie)'],pb_restore_runs:['Uitgevoerde herstelproeven','—'],
- pb_documents:['Documentencentrum: documenten','—'],pb_document_versions:['Documentversies (R2-sleutels)','—'],pb_document_reads:['Leesbevestigingen','Persoonsgegevens'],
+ pb_documents:['Documentencentrum: documenten','—'],pb_handbooks:['Gepubliceerde handboekversie per handboek (koppeling met het documentencentrum)','—'],pb_handbook_history:['Publicatiegeschiedenis van handboeken met gewijzigde hoofdstukken','Namen'],pb_document_versions:['Documentversies (R2-sleutels)','—'],pb_document_reads:['Leesbevestigingen','Persoonsgegevens'],
  pb_duty_rules:['Dienstchecklist: regels','—'],pb_duty_tasks:['Dienstchecklist: taken per dienst','Persoonsgegevens'],pb_duty_removed:['Verwijderde checklisttaken','—'],pb_duty_config:['Dienstchecklist: instellingen','—'],pb_duty_reminders:['Verstuurde herinneringen','—'],
  pb_external_overtime:['Extern overwerk','Persoonsgegevens'],pb_forecast_history:['Personeelsprognoses (laatste 20)','Persoonsgegevens'],pb_forecast_snapshot:['Prognosemomentopname','Persoonsgegevens'],
  pb_sync_log:['Deltasynchronisatie: wijzigingslog (triggers)','—'],pb_sync_floor:['Deltasynchronisatie: ondergrens','—'],pb_sync_revision:['Synchronisatierevisie','—'],

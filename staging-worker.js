@@ -16,7 +16,7 @@ export function isolatedEnv(env){
  registerIsolatedSeed(env.DB,buildTestState());
  const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
  // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
- return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,DOCUMENTS:env.STAGING_DOCUMENTS,APP_VERSION:env.APP_VERSION,CF_VERSION_METADATA:env.CF_VERSION_METADATA,
+ return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,DOCUMENTS:env.STAGING_DOCUMENTS,APP_VERSION:env.APP_VERSION,CF_VERSION_METADATA:env.CF_VERSION_METADATA,HANDBOOKS:env.HANDBOOKS,
  GOOGLE_MAIL_URL:'https://simulation.invalid/blocked',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
 }
 async function supplementPlanning(db){

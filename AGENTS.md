@@ -43,7 +43,7 @@ Bouw voort op het bestaande: één Worker, server-gerenderde beheerschermen in e
 
 ## Documentatie bijwerken
 
-Gegenereerde documenten opnieuw maken na een wijziging (tests falen anders): `node scripts/api-doc.mjs`, `node scripts/schema-manifest.mjs`, `node scripts/tech-debt-doc.mjs`, `node scripts/release-notes.mjs`, rechten (zie hierboven). Handgeschreven: ARCHITECTUUR.md, ONTWIKKELAARSHANDLEIDING.md, HERSTELPROCEDURES.md, ONDERHOUD.md, MIGRATIES.md, VERSIEBEHEER.md. Nieuwe routes vallen automatisch onder `tests/route-guard.test.mjs`; een bewust publieke route expliciet toevoegen aan `PUBLIC`.
+Gegenereerde documenten opnieuw maken na een wijziging (tests falen anders): `node scripts/api-doc.mjs`, `node scripts/schema-manifest.mjs`, `node scripts/tech-debt-doc.mjs`, `node scripts/release-notes.mjs`, rechten (zie hierboven). Handboeken: bron in `handboeken/*.md` (zie handboeken/README.md); na een schermwijziging `node scripts/handboeken/capture.mjs <shot>` en daarna `node scripts/handboeken/build.mjs` (beide met PB_CHROMIUM). Handgeschreven: ARCHITECTUUR.md, ONTWIKKELAARSHANDLEIDING.md, HERSTELPROCEDURES.md, ONDERHOUD.md, MIGRATIES.md, VERSIEBEHEER.md. Nieuwe routes vallen automatisch onder `tests/route-guard.test.mjs`; een bewust publieke route expliciet toevoegen aan `PUBLIC`.
 
 ## Veilig opschonen
 

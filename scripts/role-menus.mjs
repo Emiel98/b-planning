@@ -38,7 +38,8 @@ export async function roleMenus(){
  }finally{await a.close();}
  return out;
 }
-const files={supervisor:'docs/HANDLEIDING-SUPERVISOR.md',second:'docs/HANDLEIDING-SUPERVISOR.md',operator:'docs/HANDLEIDING-OPERATOR.md'};
+// Ook de handboeken (handboeken/*.md) bevatten het menu per rol; zo kan een gewijzigd menu niet ongemerkt verouderen.
+export const MENU_FILES=[['supervisor','docs/HANDLEIDING-SUPERVISOR.md'],['second','docs/HANDLEIDING-SUPERVISOR.md'],['operator','docs/HANDLEIDING-OPERATOR.md'],['supervisor','handboeken/supervisor.md'],['second','handboeken/tweede-man.md'],['operator','handboeken/operator.md']];
 export function fill(text,role,block){
  const start='<!-- menu:'+role+' -->',end='<!-- /menu:'+role+' -->';
  const i=text.indexOf(start),j=text.indexOf(end);if(i<0||j<i)throw Error('Markering ontbreekt: '+role);
@@ -46,5 +47,5 @@ export function fill(text,role,block){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const menus=await roleMenus();
- for(const [role,file] of Object.entries(files)){const p=new URL(file,root);writeFileSync(p,fill(readFileSync(p,'utf8'),role,menus[role]));}
+ for(const [role,file] of MENU_FILES){const p=new URL(file,root);writeFileSync(p,fill(readFileSync(p,'utf8'),role,menus[role]));}
 }

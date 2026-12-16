@@ -96,6 +96,7 @@ Alles staat binnen één `try`; de `catch` zet validatiefouten (`httpStatus` 400
 | `backup-archive.js`, `recovery.js` | archieven (formaat 3) en begeleid bedrijfsherstel |
 | `security.js` | TOTP-tweede factor en herstelcodes |
 | `document-centre.js` | documenten in R2 met versies en leesbevestiging |
+| `handbooks.js` | handboeken: controle en publicatie, online lezen, zoeken, toegang per rol (pakket via binding `HANDBOOKS`) |
 | `native-push.js` | Android-push via FCM (alleen met configuratie) |
 | `background-jobs.js` | uitvoering van onafhankelijke cron-taken |
 | `theme.js`, `ios-pwa.js`, `date-fields.js`, `mobile-navigation.js` | vormgeving en mobiele ondersteuning |
@@ -181,7 +182,7 @@ Op staging draait de vijfminutencron alleen de systeemcontroles.
 - **Applicatie-instellingen** (`/app-settings`): de centrale configuratie. Eén register; de opslag blijft bij de bestaande bron.
 - **Systeemstatus** (`/system-status`): technische controles, het foutenlogboek, het databaseschema en de migraties.
 - **Testcentrum** (`/test-centre`): bestaat alleen in `staging-worker.js`.
-- **Documentencentrum**: documenten in R2 met versies en leesbevestigingen (`document-centre.js`).
+- **Documentencentrum**: documenten in R2 met versies en leesbevestigingen (`document-centre.js`). De categorie **Handboeken** wordt gevuld door `handbooks.js`: de bron staat in `handboeken/*.md`, `scripts/handboeken/build.mjs` maakt PDF en online inhoud, het pakket gaat als beschermde statische asset (`assets` met `run_worker_first`, binding `HANDBOOKS`) mee met iedere build en wordt pas zichtbaar na publicatie door de hoofdbeheerder. Versiegeschiedenis leest `release.js`.
 
 ## 13. GitHub-integratie
 
