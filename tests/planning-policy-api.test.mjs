@@ -34,6 +34,13 @@ test('Owner delegates planning policy fields separately; existing sessions canno
   }
   assert.ok((await read('supervisor')).user.permissions.includes('planning.intelligente_procesuren'));
   await check('supervisor',{planHours:3},200);
+  await check('owner',{planMode:'range',planUpper:2},400);
+  await check('owner',{planMode:'range',planUpper:4.123},400);
+  await check('owner',{planMode:'range',planUpper:4},200);
+  await check('operator',{planUpper:5},403);
+  await check('owner',{planMode:'min'},400);
+  await check('owner',{planMode:'min'},200,['planUpper']);
+  await check('owner',{planMode:'fixed'},200);
   const w={start:'2026-12-01',end:'2026-12-03',shift:'morning',off:false,min:1,desired:2,reason:'Fictieve storing'};
   await check('supervisor',{maxStaff:2},403);
   await check('supervisor',{staffWindow:w},403);

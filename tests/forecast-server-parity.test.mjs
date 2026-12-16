@@ -118,3 +118,13 @@ test('Dated staffing in the forecast expires without changing the saved baseline
  assert.equal(first.hourPlan.coverage.length,0);
  assert.equal(second.hourPlan.coverage.length,1);
 });
+
+test('Range and lower bound agree over a seven-day forecast',()=>{
+ const s=structuredClone(fixture);
+ Object.assign(s.minimum[0],{planMode:'range',planHours:2.5,planUpper:4.25});
+ const p=compare(s,'range','2026-11-10',7).plans[0];
+ assert.equal(p.hourPlan.coverage[0].requiredHours,2.5);
+ for(const r of p.hourPlan.rows)for(const t of r.tasks)if(t.task==='Centrifuges')assert.ok(t.hours>=2.5&&t.hours<=4.25);
+ s.minimum[0].planMode='min';delete s.minimum[0].planUpper;
+ compare(s,'range','2026-11-10',7);
+});
