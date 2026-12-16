@@ -704,3 +704,24 @@ test('Range protects per-worker minimum and maximum across pins, orders, shortag
  rule.planMode='min';assert.equal(x(),6.5);
  rule.planHours=7;assert.equal(x(),0);
 });
+
+test('Explicit exclusions and trainees never supply independent hours even after the task loses its qualification requirement',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1}],qualifications:[{name:'A',task:'X',level:'In opleiding'},{name:'B',task:'X',level:'Nog niet inzetbaar'}]});
+ c.pqTasks=()=>[];
+ const day=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.equal(day().coverage[0].creditedHours,0);
+ c.state.qualifications[1].level='Zelfstandig';
+ const h=day();
+ assert.equal(h.rows.find(r=>r.name==='A').mentor,'B');
+ assert.equal(h.coverage[0].creditedHours,6.5);
+});
+test('Rank and temporary avoidance affect matching only during the inclusive window',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,maxStaff:1}]});
+ c.state.qualifications[0].preferenceRank=2;
+ c.state.qualifications[2].preferenceRank=1;
+ c.state.qualifications[2].preferenceWindow={start:'2026-12-02',end:'2026-12-03',rank:0};
+ const chosen=d=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-0'+d)).rows.find(r=>r.tasks.some(t=>t.task==='X')).name;
+ assert.deepEqual([1,2,3,4].map(chosen),['B','A','A','B']);
+ c.state.qualifications[2].level='In opleiding';
+ assert.equal(chosen(4),'A');
+});

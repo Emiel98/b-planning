@@ -17,3 +17,13 @@ De token is gebonden aan sessie, dag, rol, tijdelijke functie en rechten. Geen p
 ## P1.3 · Gebouwd
 
 15990d00c024c69d102bf66086039369d3064844 wijzigt worker.js en tests/personnel-planning, forecast-server-parity en planning-policy-api (.test.mjs). Bezettingsmaximum, gewenst als bovengrens en één tijdelijk venster per proces met einddatum, dienst en verplichte reden. Het venster kan ook de activiteit uitschakelen. Productievraag blijft dan als tekort staan. De bronregistraties en basisnormen blijven bewaard. Controleer na publicatie een bestaande en een nieuwe prognose naast elkaar.
+
+## P1.3–4 en P1.8 · Gepubliceerd op staging
+
+[PR #123](https://github.com/emiellotharverhagen-cpu/b-planning/pull/123) · 1285af4fe9f7135360e863c6857f69ac400e08f8. [PR #124](https://github.com/emiellotharverhagen-cpu/b-planning/pull/124) · 7f1f7611378081a0cfdd3699826510c1fb7998a3 · merge 4ae2b90f885fe3b5785166380e291c7baecfcded. Beide wijzigen worker.js en de drie plannertests die bij P1.3 genoemd zijn.
+
+Onder Werkzaamheden beheren of Minimale bezetting kiest de bevoegde gebruiker met planning.intelligente_procesuren voor minimum of bereik. Minimum is de ondergrens per medewerker. Bij bereik geldt ook een bovengrens. De vraag per persoon gebruikt de ondergrens, een productieorder levert de totale vraag. Een kleinere restvraag kan ongedekt blijven. Handmatige standaarduren blijven apart. Bij ontbreken van een geldige positieve standaard geldt een half uur pauze en één uur schoonmaak. Controleer de geldende bedrijfsinstellingen vóór overname.
+
+## P1.5–6 en P2 · Automatisch getest
+
+bc14192d65aa23780edc4a189b3f098c6ea3a264 wijzigt worker.js en dezelfde drie plannertests. Een expliciet geregistreerde leerling of niet-inzetbare medewerker telt ook bij uitgeschakelde kwalificatieplicht niet als zelfstandige capaciteit. Kwalificaties → Per operator → Voorkeursvolgorde geeft één prioriteit en één tijdelijke keuze per zelfstandige kwalificatie. 1 is het hoogst. De bestaande voorkeursster weegt als 3. Liever vermijden is een voorkeur, geen verbod. De vaste keuze keert na de einddatum terug. Controleer verschil tussen rangschikking en de uiteindelijke urenverdeling met de ploeg.

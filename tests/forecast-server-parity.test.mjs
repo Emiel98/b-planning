@@ -128,3 +128,10 @@ test('Range and lower bound agree over a seven-day forecast',()=>{
  s.minimum[0].planMode='min';delete s.minimum[0].planUpper;
  compare(s,'range','2026-11-10',7);
 });
+
+test('Preference dates and ranks agree in daily matching and saved forecast calculations',()=>{
+ const s=structuredClone(fixture);
+ Object.assign(s.qualifications[2],{preferenceRank:1,preferenceWindow:{start:'2026-11-10',end:'2026-11-10',rank:0}});
+ const [a,b]=compare(s,'range','2026-11-10',7).plans;
+ assert.equal(a.assignments[0].name,'A');assert.equal(b.assignments[0].name,'C');
+});

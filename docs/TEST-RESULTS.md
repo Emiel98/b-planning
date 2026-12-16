@@ -28,3 +28,9 @@ De oude leegtecontrole las 31 rijen, SELECT 1 met LIMIT 1 las er één. De clien
 ### Praktijktest vereist
 
 Ga naar Minimale bezetting en open een proces. Kies maximum twee en vink de gewenste bezetting als grens aan. Controleer of bij één gewenst hoogstens één persoon wordt voorgesteld. Kies een tijdelijke afwijking voor één ochtend en vul een reden in. Vergelijk met de dag erna. Bij uitschakeling mag geen automatische toewijzing volgen. Vergelijk de open orderuren. Bestaande registraties blijven intact. Gebruik planning.bezettingsbeleid voor wijzigen en planning.bezetting_intrekken voor vervroegd intrekken. Beide zijn standaard alleen voor de hoofdbeheerder.
+
+#123 · 451 Node-tests en twee D1-tests geslaagd. Actions 49688247517 en 49688431110. Aanmaken, teruglezen en intrekken in Chromium op 390 en 1440 px geslaagd.
+
+#124 · 454 Node-tests en twee D1-tests geslaagd. Actions 49688755797 en 49689042362. Vijf tests gingen uit van de vroegere standaard schoonmaak van een half uur. Bij acht uur zonder ingestelde standaard resteert nu 6,5 uur na pauze en schoonmaak. De berekeningen zijn hierop aangepast en een aparte test bevestigt zeven procesuren bij expliciet een half uur schoonmaak. Op beide schermbreedtes een bereik van 2,5 tot 4 uur opgeslagen en via de andere editor in een minimum veranderd.
+
+bc14192 · 458 Node-tests en twee D1-tests geslaagd. De knop Voorkeursvolgorde staat op Per operator. Na correctie van de browsernavigatie zijn vaste en tijdelijke voorkeuren opgeslagen en heropend op 390 en 1440 px. De 200 fictieve scenario’s van scripts/qa/forecast-coverage.cjs omvatten 1717 procestoewijzingen waarvan 54 begeleid. Dezelfde actieve supervisorsessie kon zonder toekenning geen rang instellen, verwijderen of kwalificaties wissen. De drie toekenningen zijn afzonderlijk getest.
