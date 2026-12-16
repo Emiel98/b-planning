@@ -20,6 +20,7 @@ export function technicalErrorCode(error,fallback='UNEXPECTED'){
  if(/too many (?:SQL queries|subrequests)/i.test(message))return 'QUERY_LIMIT';
  if(/cannot perform I\/O on behalf of a different request|I\/O.*different request/i.test(message))return 'IO_CONTEXT';
  if(/D1_(?:ERROR|EXEC_ERROR)/.test(message)){
+  if(/daily (?:row |read |write )?limit|quota exceeded|exceeded.*(?:rows read|rows written|daily limit)/i.test(message))return 'D1_QUOTA';
   if(/overloaded|SQLITE_BUSY|database is locked|reset|temporarily unavailable/i.test(message))return 'D1_UNAVAILABLE';
   if(/no such (?:table|column)|has no column named/i.test(message))return 'D1_SCHEMA';
   if(/constraint failed|SQLITE_CONSTRAINT/i.test(message))return 'D1_CONSTRAINT';
@@ -32,7 +33,7 @@ export async function recordSystemError(env,source='request',code='UNEXPECTED',r
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty','rights','dashboard_tasks','dashboard_status','dashboard_documents'].includes(source)?source:'request';
  const diagnostic=technicalErrorCode(error,code);
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT'].includes(diagnostic)?diagnostic:'UNEXPECTED';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}

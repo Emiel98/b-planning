@@ -205,8 +205,8 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
  }
  const value=JSON.stringify({catalog:data.catalog,days:data.days});
  if(new TextEncoder().encode(value).length>850000)return respond({error:'Opslaglimiet bereikt. Bestaande gegevens blijven bewaard.'},413);
- const write=await db.prepare("INSERT INTO planner_data(key,value,version) SELECT ?,?,1 WHERE (?=0 OR EXISTS(SELECT 1 FROM planner_data WHERE key=?)) AND (?=1 OR NOT EXISTS(SELECT 1 FROM pb_shift_locks WHERE key=?)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1 WHERE planner_data.version=?").bind(storageKey,value,Number(data.version),storageKey,config?1:0,key,Number(data.version)).run();
- if(write.meta.changes!==1)return respond({error:'De dienst of versie is gewijzigd. Open de pagina opnieuw.'},409);
+ const write=await db.prepare("INSERT INTO planner_data(key,value,version) SELECT ?,?,1 WHERE (?=0 OR EXISTS(SELECT 1 FROM planner_data WHERE key=?)) AND (?=1 OR NOT EXISTS(SELECT 1 FROM pb_shift_locks WHERE key=?)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,version=planner_data.version+1 WHERE planner_data.version=? RETURNING key").bind(storageKey,value,Number(data.version),storageKey,config?1:0,key,Number(data.version)).all();
+ if(write.results.length!==1)return respond({error:'De dienst of versie is gewijzigd. Open de pagina opnieuw.'},409);
  data.version=String(Number(data.version)+1);
  return respond(info());
 }

@@ -1,0 +1,16 @@
+# Werkvoorraad voor staging
+
+Onderstaande statussen gaan over de hele fase. Zie [voortgang](PROGRESS.md), [tests](TEST-RESULTS.md), [publicaties](STAGING-DEPLOYMENTS.md) en [open punten](KNOWN-ISSUES.md). Bestaand bewijs blijft in IMPLEMENTATION_STATUS.md, AUDIT-2026-12-14.md en evidence/.
+
+| Fase | Status | Volgende acceptatiepunten |
+|---|---|---|
+| P1.1 en P1.2 | Praktijktest vereist | Vervanging, deelverlof, terugkeer, inzet bij tekort en combinaties met Leiding per dienst |
+| P1.3 | In ontwikkeling | Bezettingsplafond, overschrijdingsbeleid, tijdelijke afwijkingen en uitval met reden |
+| P1.4–P1.5 | In ontwikkeling | Minimum en urenbereik, doortesten van alle combinaties met begeleiding |
+| P1.6–P1.9 | In ontwikkeling | Tijdelijke voorkeuren, verdeling bij uitval, verplichte pauze en schoonmaak, bevestigde deeltijd |
+| P1.10 | Praktijktest vereist | Heropen opgeslagen prognose, controleer rechten en beide afdrukstanden |
+| P2 | In ontwikkeling | Alle route- en rolcombinaties, verval en intrekking, gekoppelde apparaten en audit |
+| P3 | In ontwikkeling | Configureerbare procesketen, afhankelijkheden, capaciteit, storingen en correcties toetsen aan een bekende order |
+| P4 | In ontwikkeling | Overwerk, afsluiten, gelijktijdige wijzigingen, verlof, meldingen, rapporten en technische historie |
+| P5 | In ontwikkeling | D1-metingen herhalen, mobiele navigatie, APK, iOS, biometrie en aflevering op toestellen |
+| P6 | In ontwikkeling | Rolhandleidingen, integriteit, herstelproef, configuratiecontrole en eindacceptatie |
