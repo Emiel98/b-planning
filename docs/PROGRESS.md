@@ -105,3 +105,7 @@ Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.m
 **Wijziging.** De rolrechten worden per Worker-instantie bewaard achter een revisie in de nieuwe tabel pb_rights_revision. Triggers op pb_role_rights wijzigen die revisie bij iedere echte wijziging (toevoegen, verwijderen, aan of uit). Elk verzoek leest de revisie (één rij) en alleen bij een wijziging opnieuw de rechten. Een gewijzigd rolrecht geldt dus nog steeds direct bij het volgende verzoek van iedere actieve sessie, op iedere instantie. Persoonlijke uitzonderingen, tijdelijke functies en vervaldatums worden zoals voorheen per verzoek gelezen. Als de revisie niet leesbaar is, worden de rechten direct gelezen zoals voorheen.
 
 **Resultaat lokaal:** een synchronisatie- of statusverzoek van ongeveer 99 naar 7 gelezen rijen.
+
+## P5 · Synchronisatie bij een inactief scherm · Automatisch getest
+
+Branch fix/p5-idle-sync-backoff. Wijzigt worker.js (browsercode); nieuw tests/sync-idle.test.mjs. Een geopend scherm zonder invoer gedurende vijf minuten controleert nog één keer per minuut op wijzigingen in plaats van elke 15 seconden. Iedere controle blijft sessie en actuele rechten controleren. Bij invoer geldt direct weer de normale frequentie; een geopend menu controleert altijd. Verborgen tabbladen synchroniseerden al niet. Doel: na iedere wijziging laden passieve schermen de volledige planning hooguit één keer per minuut, in plaats van tot vier keer.

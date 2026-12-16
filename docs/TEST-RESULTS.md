@@ -113,3 +113,11 @@ Zet voor twee gekwalificeerde operators dezelfde werkzaamheid op Liever niet. Ge
 ## P5 · Rolrechten
 
 487 Node-tests en twee D1-tests geslaagd. Nieuwe tests: tweede verzoek leest pb_role_rights niet opnieuw; toekennen, intrekken en verwijderen van een rolrecht werken direct in dezelfde actieve sessie; een update zonder echte wijziging laat de revisie ongemoeid. De bestaande synchronisatietest controleert nu de rechten via revisie of directe lezing.
+
+## P5 · Synchronisatie inactief scherm
+
+491 Node-tests geslaagd. Twee nieuwe tests voor de wachttijd (pas geladen, inactief, na een minuut, menu open, na invoer) en de plaats van de controle vóór het verzoek. 82 schermen en de synchronisatieproef tussen twee browsercontexten in Chromium geslaagd.
+
+### Praktijktest vereist
+
+Open de planning op twee toestellen. Laat het tweede vijf minuten ongemoeid en wijzig dan iets op het eerste. Binnen ongeveer een minuut moet het tweede toestel de wijziging tonen; na een tik op het scherm binnen 15 seconden.
