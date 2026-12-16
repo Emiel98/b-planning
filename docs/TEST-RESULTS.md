@@ -94,3 +94,11 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 ## P2 en P5 · Routecontrole
 
 480 Node-tests en twee D1-tests geslaagd. Vijf nieuwe tests: routes gevonden, anonieme weigering op alle routes, operatorweigering op 19 beheerroutes, weigering van POST van een ander domein en indexgebruik voor beide logboeken via EXPLAIN QUERY PLAN. Een lokale meting van alle query's bij typische schermen vond verder alleen volledige scans op kleine tabellen (herstelpunten, rapporttaken, waarschuwingen) en op planner_data bij de bootstrap.
+
+## P5 · Cron en D1
+
+485 Node-tests en twee D1-tests geslaagd. Drie nieuwe tests: geen volledige planning-, vergrendeling-, integriteit- of archiefscan in een herhaalde run; geblokkeerde rapporten pas opnieuw gecontroleerd na een wijziging; integriteit volgens interval en direct bij handmatige controle; diensttaakherinnering met nagebootste tijd (10 november 2026, ochtenddienst) nog steeds precies één keer per account. Lokale herstelproef in Chromium op 390 en 1440 px geslaagd. Meting: node scripts/qa/cron-usage.mjs.
+
+### Praktijktest vereist
+
+Vergelijk in Cloudflare → D1 → Metrics de gelezen rijen per dag van ploeg-b-planning-test vóór en na deze publicatie (minimaal twee volle dagen). Open Systeemstatus: Database-integriteit en R2 tonen hun laatste controle, maximaal zes uur oud, zonder "Verouderde meting". Controles uitvoeren ververst ze direct.
