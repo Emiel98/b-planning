@@ -34,22 +34,24 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P7.4 | Procesbeheer 2.0 (wizard, route-editor) | Niet gestart | – | – |
 | P7.5 | Rechten- en beveiligingsaudit | Niet gestart | route-access-matrix.test.mjs bestaat | – |
 | P7.6 | Mobiel / Android-push zonder Firebase | Geblokkeerd (push) | KNOWN-ISSUES | Keuze eigenaar: UnifiedPush/ntfy vs. Firebase |
-| P7.7 | Prestaties, betrouwbaarheid, back-up | In uitvoering | Meting D1 in inventaris | – |
+| P7.7 | Prestaties, betrouwbaarheid, back-up | In uitvoering | Gemeten: staging-D1 31.000 → ≈430 gelezen rijen/uur in rust | Productiewinst pas na productie-integratie |
 | P7.8 | Codekwaliteit en modularisering | Niet gestart | – | – |
 | P7.9 | Functionele eindcontrole | Niet gestart | – | Aan het einde |
 | P7.10 | Productievoorbereiding (geen merge) | Niet gestart | – | Aan het einde |
 | P7.11 | Designsysteem, donkere modus, WCAG | Niet gestart | – | – |
 | P7.12 | GitHub-inventaris en opschoning | Geblokkeerd (verwijderen) | Inventaris, branchlogboek, script met droogloop (113 veilig) | Eigenaar voert script uit; proxy weigert verwijderen |
 | P7.13 | Cloudflare-inventaris en opschoning | In uitvoering | Inventaris | Rode acties ter toestemming |
-| P7.16 | Centraal instellingenbeheer | Automatisch getest | app-settings.js, docs/BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md, 10 tests + browser-QA | Instellingen die nu alleen via hun eigen scherm te wijzigen zijn, rechtstreeks bewerkbaar maken; designsysteem toepassen |
-| P7.22 | Centraal beheerdersdashboard | Automatisch getest | admin-dashboard.js, tests, browser-QA 390/1440 | Testcentrum-koppeling (na P7.3); optioneel alleen-lezen GitHub/Cloudflare-token (toestemming) |
-| P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml | Architectuur-, API-, migratiedocs |
+| P7.16 | Centraal instellingenbeheer | Gepubliceerd op staging · Praktijktest vereist | app-settings.js, docs/BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md, 10 tests + browser-QA | Instellingen die nu alleen via hun eigen scherm te wijzigen zijn, rechtstreeks bewerkbaar maken; designsysteem toepassen |
+| P7.22 | Centraal beheerdersdashboard | Gepubliceerd op staging · Praktijktest vereist | admin-dashboard.js, tests, browser-QA 390/1440 | Testcentrum-koppeling (na P7.3); optioneel alleen-lezen GitHub/Cloudflare-token (toestemming) |
+| P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml, ONDERHOUD.md, AGENTS.md uitgebreid (PR #149) | Architectuur-, database-/API-documentatie, migratienummering, herstelscenario's GitHub/Cloudflare-uitval |
 
 ## Logboek
 
 - 2026-12-16 12:40 – P7 gelezen. Inventarisatie GitHub en Cloudflare (alleen-lezen). Dependabot (PR's naar staging, geen auto-merge) toegevoegd. Branchopschoning voorbereid met herstelreferentie.
 
 - 2026-12-16 13:05 – Beheerdersdashboard en Applicatie-instellingen gebouwd (PR volgt). Branchverwijdering bleek geblokkeerd door de proxy van deze omgeving; script voor de eigenaar toegevoegd. Bevinding: er bestaat al een *Supervisor-testcentrum* (`testcentrum.*`-rechten, banner op staging) – P7.3 bouwt daarop voort.
+- 2026-12-16 13:10 – PR #148 (instellingenbeheer, dashboard) en #149 (onderhoudsplan) samengevoegd; Workers Builds geslaagd (staging-versie 0ad9c937, 12:06 UTC). Productie-Worker ongewijzigd (laatste deployment 15 dec 22:46 UTC), main ongewijzigd.
+- **Volgende stap:** P7.11 designsysteem + donkere modus, daarna P7.3 Testcentrum (voortbouwen op bestaand Supervisor-testcentrum), P7.4, P7.1/P7.2.
 
 ## Hervatten
 
