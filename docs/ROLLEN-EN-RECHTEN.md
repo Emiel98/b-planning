@@ -8,7 +8,7 @@ Automatisch gegenereerd met `node scripts/rights-doc.mjs` uit de standaardrechte
 - De operationele planningsfunctie (supervisor, 2e man, operator in de planning) is gescheiden van accountrechten. Automatische vervanging van een supervisor geeft geen extra accountrechten.
 - De tabel toont de standaard bij installatie. In een bestaande database kunnen eerder gemaakte keuzes afwijken.
 
-Totaal: 136 rechten.
+Totaal: 138 rechten.
 
 
 ## Audit
@@ -97,7 +97,9 @@ Totaal: 136 rechten.
 | `instellingen.bekijken` | Instellingen bekijken | ja | ja | — |
 | `instellingen.bewerken` | Instellingen aanpassen | ja | — | — |
 | `instellingen.centraal_bekijken` | Centraal instellingenbeheer bekijken | — | — | — |
-| `instellingen.centraal_herstellen` | Instellingen terugzetten naar standaard- of eerdere waarde | — | — | — |
+| `instellingen.centraal_herstellen` | Instellingen terugzetten naar de standaardwaarde | — | — | — |
+| `instellingen.centraal_wijzigen` | Instellingen rechtstreeks wijzigen in het centrale instellingenbeheer | — | — | — |
+| `instellingen.eerdere_herstellen` | Instellingen terugzetten naar een eerdere waarde | — | — | — |
 | `instellingen.exporteren` | Niet-vertrouwelijke instellingen exporteren | — | — | — |
 | `instellingen.geschiedenis` | Wijzigingsgeschiedenis van instellingen bekijken | — | — | — |
 | `instellingen.importeren` | Instellingen importeren na voorbeeld en bevestiging | — | — | — |

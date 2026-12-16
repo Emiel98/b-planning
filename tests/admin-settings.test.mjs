@@ -124,3 +124,26 @@ test('instellingenbeheer: export zonder geheimen en import met voorbeeld, reden 
  assert.equal((await a.request('/app-settings/export',{cookie:a.cookies.supervisor})).status,403,'exporteren is een apart recht');
  assert.equal((await a.request('/app-settings/import/apply',{cookie:a.cookies.supervisor,method:'POST',form:{json:'{}',confirm:'1',reason:'x'}})).status,403);
 }));
+test('instellingenbeheer: rechtstreeks wijzigen met validatie, reden bij grote gevolgen en geschiedenis',withApp(async a=>{
+ const html=await(await a.request('/app-settings?q=ochtenddienst',{cookie:a.cookies.owner})).text();
+ assert.match(html,/action="\/app-settings\/save"/);
+ const save=f=>a.request('/app-settings/save',{cookie:a.cookies.owner,method:'POST',form:f});
+ let r=await(await save({setting:'dienst.morning',value:'05:45',confirm:'1'})).text();assert.match(r,/reden/i,'reden verplicht bij grote gevolgen');
+ r=await(await save({setting:'dienst.morning',value:'25:00',confirm:'1',reason:'Fictief'})).text();assert.match(r,/UU:MM/);
+ r=await(await save({setting:'dienst.morning',value:'14:00',confirm:'1',reason:'Fictief'})).text();assert.match(r,/zelfde tijdstip/);
+ assert.equal((await save({setting:'dienst.morning',value:'05:45',confirm:'1',reason:'Fictieve wijziging'})).status,303);
+ assert.equal(JSON.parse((await a.DB.prepare("SELECT value FROM planner_data WHERE key='settings'").first()).value).morning,'05:45');
+ const h=await a.DB.prepare("SELECT * FROM pb_setting_history WHERE setting='dienst.morning' ORDER BY id DESC").first();
+ assert.equal(h.reason,'Fictieve wijziging');assert.equal(h.source,'instellingenbeheer');assert.equal(JSON.parse(h.new_value),'05:45');
+ // Dezelfde bron: de bootstrap van de app ziet direct de nieuwe waarde.
+ assert.equal((await(await a.request('/api/bootstrap',{cookie:a.cookies.owner})).json()).state.settings.morning,'05:45');
+ assert.equal((await save({setting:'leiding.targetHours',value:'3',confirm:'1'})).status,303);
+ r=await(await save({setting:'leiding.minimumHours',value:'4',confirm:'1'})).text();assert.match(r,/niet hoger/);
+ assert.equal((await save({setting:'beveiliging.vergrendeling',value:'10',confirm:'1',reason:'Fictief'})).status,303);
+ assert.equal((await a.DB.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first()).idle_minutes,10);
+ r=await(await save({setting:'ploegencyclus.cyclus',value:'x',confirm:'1'})).text();assert.match(r,/niet rechtstreeks te wijzigen/);
+ await grant(a,'instellingen.centraal_bekijken');await grant(a,'instellingen.centraal_wijzigen');
+ assert.equal((await a.request('/app-settings/save',{cookie:a.cookies.supervisor,method:'POST',form:{setting:'beveiliging.vergrendeling',value:'1',confirm:'1',reason:'x'}})).status,200,'toont fout');
+ assert.equal((await a.DB.prepare('SELECT idle_minutes FROM pb_security_settings WHERE id=1').first()).idle_minutes,10,'vergrendeling blijft alleen voor de hoofdbeheerder');
+ assert.equal((await a.request('/app-settings/save',{cookie:a.cookies.operator,method:'POST',form:{setting:'dienst.night',value:'21:00',confirm:'1',reason:'x'}})).status,403);
+}));

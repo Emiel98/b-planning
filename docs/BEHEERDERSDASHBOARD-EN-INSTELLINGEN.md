@@ -33,6 +33,7 @@ Prestaties: één opvraag doet ongeveer 16 kleine telqueries tegelijk (Promise.a
   - Proces: `pb_process_v2`.
   - Contextgebonden instellingen (per werkzaamheid, kwalificatie of apparaat) blijven op hun eigen scherm.
 - **Geschiedenis per instelling:** in `pb_setting_history` (oud, nieuw, wie, wanneer, reden, bron). Elke wijziging wordt vastgelegd, via het oorspronkelijke scherm (PUT `/api/settings`, beveiligingscentrum) en via het instellingenbeheer. Waarden van vóór de invoering zijn **onbekend** en worden ook zo getoond.
+- **Rechtstreeks wijzigen:** diensttijden (ochtend, middag, nacht), leidinggevende capaciteit (gewenste en minimale uren, automatische vervanging) en de vergrendelingstijd kunnen in het instellingenbeheer zelf worden gewijzigd. Er is één bron: dezelfde opslag, dezelfde validatie, dezelfde bevoegdheidscontrole en dezelfde versiecontrole als het oorspronkelijke scherm. Beide schermen tonen daardoor altijd dezelfde waarde. Bij instellingen met grote gevolgen zijn een reden en een bevestiging verplicht. Een ongeldige waarde wordt niet opgeslagen; de foutmelding legt uit hoe het goed moet. Andere instellingen zijn contextgebonden (per werkzaamheid, kwalificatie, apparaat of persoon), in code vastgelegd of omgevingsgebonden. Daarvoor toont het register de actuele waarde en een directe link.
 - **Terugzetten naar de standaard- of een eerdere waarde:** geldt voor diensttijden, leidinggevende capaciteit en vergrendelingstijd. Het werkt alleen met een bevestigingsvinkje en gebruikt dezelfde validatie (`validate('settings')`), dezelfde bevoegdheidscontrole (`pbSettingsChangeAllowed`) en een versiecontrole tegen gelijktijdige wijzigingen.
 - **Export:** bevat alleen die waarden. Geen accounts, pincodes, codes, tokens of e-mailadressen.
 - **Import:** eerst een voorbeeld met validatie en huidige en nieuwe waarden. Toepassen vraagt een reden en een bevestiging. Iedere geïmporteerde wijziging komt in de geschiedenis en is daar terug te zetten.
@@ -40,7 +41,7 @@ Prestaties: één opvraag doet ongeveer 16 kleine telqueries tegelijk (Promise.a
 
 ## Rechten (nieuw, standaard alleen hoofdbeheerder)
 
-`beheer.dashboard`, `instellingen.centraal_bekijken`, `instellingen.centraal_herstellen`, `instellingen.geschiedenis`, `instellingen.exporteren`, `instellingen.importeren`.
+`beheer.dashboard`, `instellingen.centraal_bekijken`, `instellingen.centraal_wijzigen`, `instellingen.centraal_herstellen` (standaardwaarde), `instellingen.eerdere_herstellen` (eerdere waarde), `instellingen.geschiedenis`, `instellingen.exporteren`, `instellingen.importeren`.
 
 Een wijziging via het instellingenbeheer vraagt daarnaast het recht van de instelling zelf, bijvoorbeeld `instellingen.bewerken` of `planning.leidinggevende_instellingen`. De vergrendelingstijd mag alleen de hoofdbeheerder wijzigen.
 
@@ -62,3 +63,5 @@ De tokens staan uitsluitend als **Worker-secret** op `ploeg-b-planning-test`; no
 4. Beheerdersdashboard → GitHub en Cloudflare → *Nu vernieuwen*.
 
 De app maakt per 10 minuten hooguit één ronde van 6 GitHub- en 5 Cloudflare-aanvragen, en alleen wanneer iemand het dashboard opent.
+
+De vergrendelingstijd blijft een beveiligingsinstelling voor alleen de hoofdbeheerder, ook als iemand `instellingen.centraal_wijzigen` heeft. Zo geeft het centrale beheer geen extra toegang. Aparte rechten voor geavanceerde instellingen zijn niet nodig: technische instellingen zijn in code of Worker-configuratie vastgelegd en hier alleen zichtbaar.
