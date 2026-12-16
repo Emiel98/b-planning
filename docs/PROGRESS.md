@@ -93,6 +93,9 @@ Branch fix/p5-cron-d1-reads. Wijzigt worker.js, system-status.js, tests/backup-m
 
 **Gedrag dat verandert:** een beschadigd of ontbrekend R2-archief wordt nu binnen zes uur gemeld in plaats van binnen vijf minuten, of direct met Controles uitvoeren. Twee bestaande R2-tests roepen daarom de handmatige controle aan. Beveiligingscontroles en sessierechten zijn niet gewijzigd.
 
+## P1.6 · Vaste voorkeur "Liever niet" · Automatisch getest
+
+Branch feature/p1-avoid-preference. Wijzigt worker.js (browser, server en validatie), tests/forecast-server-parity, tests/planning-policy-api en scripts/qa/planning-browser.py. Tot nu toe kon "liever vermijden" alleen tijdelijk. Kwalificaties → Per operator → Voorkeursvolgorde biedt nu ook een vaste keuze **Liever niet**. De planner zet die medewerker alleen op die werkzaamheid als de bezetting het vereist. Als meerdere medewerkers liever niet op dezelfde werkzaamheid staan, krijgt degene die er de afgelopen 30 dagen het minst op stond hem. Dat voorkomt dat steeds dezelfde persoon het ongewenste werk krijgt. De uitleg bij de toewijzing vermeldt "liever niet · ingezet omdat de bezetting dit vereist". Instellen vereist planning.voorkeurbeleid, verwijderen planning.voorkeur_intrekken, zoals bij de andere voorkeuren. Alleen bij zelfstandige kwalificaties. Een vaste werkzaamheid (rol van de medewerker) gaat nog altijd voor.
 ## P5 · Rolrechten per verzoek · Automatisch getest
 
 Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.mjs; nieuw tests/rights-cache.test.mjs en scripts/qa/poll-usage.mjs.

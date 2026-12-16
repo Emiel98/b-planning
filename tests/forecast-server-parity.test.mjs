@@ -158,3 +158,21 @@ test('a shortage cause survives the stored forecast and the printed text',()=>{
  assert.ok(plans.filter(p=>p.shortages?.length).every(p=>p.shortages.every(x=>typeof x.cause==='string'&&x.cause.length>3)));
  assert.match(source,/x\.cause\?' \('\+x\.cause\+'\)':''/);
 });
+
+test('a permanent "liever niet" keeps a colleague first and rotates unwanted work by recent history',()=>{
+ const day='2026-11-10',s=structuredClone(fixture);
+ delete s.people[0].role;s.minimum[0].morningDesired='';
+ s.people=s.people.filter(p=>p.name!=='B');s.qualifications=s.qualifications.filter(q=>q.name!=='B');
+ s.tasks.splice(1,0,'Mengtanks');s.qualifications.push({name:'A',task:'Mengtanks',level:'Zelfstandig'},{name:'C',task:'Mengtanks',level:'Zelfstandig'});
+ s.minimum.push({task:'Mengtanks',morning:1,afternoon:1,night:1,priority:2});
+ s.qualifications[0].preferenceRank=0;
+ const who=state=>{const p=compare(state,'range',day,7).plans[0];return p.hourPlan.rows.filter(r=>r.tasks.some(t=>t.task==='Centrifuges'&&t.hours>0)).map(r=>r.name);};
+ assert.deepEqual(who(s),['C']);
+ s.qualifications[2].preferenceRank=0;
+ s.sessions['2026-11-08_0']={date:'2026-11-08',shift:0,rows:[{name:'A',attendance:8,task:'Centrifuges',hours:8},{name:'C',attendance:8,task:'Pauze',hours:8}]};
+ assert.deepEqual(who(s),['C'],'A did the unwanted task most recently');
+ s.sessions['2026-11-08_0'].rows=[{name:'C',attendance:8,task:'Centrifuges',hours:8},{name:'A',attendance:8,task:'Pauze',hours:8}];
+ assert.deepEqual(who(s),['A'],'C did the unwanted task most recently');
+ const plan=compare(s,'range',day,7).plans[0];
+ assert.match(JSON.stringify(plan),/liever niet · ingezet omdat de bezetting dit vereist/);
+});
