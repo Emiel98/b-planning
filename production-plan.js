@@ -166,6 +166,8 @@ export function calculateDay(catalog,lines,duration){
 }
 
 const storageKey='pb_factory_v1';
+// Catalogue fields outside the machine and product lists survive machine and profile changes.
+const keep=c=>({bags:c.bags||[],...(c.correctionLimit?{correctionLimit:c.correctionLimit}:{})});
 export async function readPlant(db){
  const row=await db.prepare("SELECT value,version FROM planner_data WHERE key=?").bind(storageKey).first();
  return row?{...JSON.parse(row.value),version:String(row.version)}:{catalog:plantDefaults(),days:{},version:'0'};
@@ -177,7 +179,26 @@ export async function orderDemand(db){
 export function plantReader(permit){
  return ['planning.intelligent','werkzaamheden.bekijken','operators.minimum_bekijken','dienst.bekijken','operators.bekijken','kwalificaties.bekijken','vakantie.alle_bekijken'].every(permit);
 }
-export async function plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner=false}){
+// Manual correction of the calculated staff hours: only within the percentage set by the main administrator
+// (default 0, so off) and with a separate right and a reason. The calculated value is kept next to the correction.
+export const CORRECTION_MAX=50;
+export function applyCorrection(result,corrections,reason,limit,actor,now){
+ check(Number.isInteger(limit)&&limit>0,'Handmatige correctie is niet ingeschakeld.');
+ check(corrections&&typeof corrections==='object'&&!Array.isArray(corrections),'Ongeldige correctie.');
+ const needs={...result.needs};let changed=false;
+ for(const [stage,value] of Object.entries(corrections)){
+  check(Object.hasOwn(needs,stage),'Onbekende processtap.');
+  check(typeof value==='number'&&Number.isFinite(value)&&value>=0,'Ongeldige uren voor '+stage+'.');
+  const base=result.needs[stage],low=Math.round(base*(100-limit))/100,high=Math.round(base*(100+limit))/100,v=Math.round(value*100)/100;
+  check(v>=low-1e-9&&v<=high+1e-9,stage+': toegestaan is '+low+' tot '+high+' uur.');
+  if(v!==base){needs[stage]=v;changed=true;}
+ }
+ if(!changed)return result;
+ const why=typeof reason==='string'?reason.trim():'';
+ check(why.length>=3&&why.length<=200,'Geef een reden van 3 tot 200 tekens voor de correctie.');
+ return {...result,needs,computedNeeds:result.needs,correction:{reason:why,actor:String(actor||'Onbekend').slice(0,100),at:now,limit}};
+}
+export async function plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner=false,actor=''}){
  if(env.PB_TEST_MODE!==true)return respond({error:'Niet beschikbaar.'},404);
  if(role!=='admin'||!plantReader(permit))return respond({error:'Geen toegang.'},403);
  const db=env.DB;
@@ -189,15 +210,16 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
  const canPlan=permit('planning.genereren')&&permit('dienst.bewerken');
  data.catalog.equipment??=plantDefaults().equipment;
  const closed=!!(await db.prepare('SELECT 1 FROM pb_shift_locks WHERE key=?').bind(key).first());
- const info=()=>({owner,version:data.version,catalog:data.catalog,day:data.days[date]||null,canEdit,canPlan:canPlan&&k<3&&!closed,closed,free:k===3});
+ const info=()=>({owner,version:data.version,catalog:data.catalog,day:data.days[date]||null,canEdit,canPlan:canPlan&&k<3&&!closed,canCorrect:canPlan&&permit('planning.productie_correctie')&&Number(data.catalog.correctionLimit)>0,closed,free:k===3});
  if(request.method==='GET')return respond(info());
  if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
  if(!csrfOK(request,url))return respond({error:'Ongeldige herkomst.'},403);
  const body=await parseBody(request);
  const action=body?.action;
- if(!['bags','estimate','machines','catalog','preview','apply','reset'].includes(action))return respond({error:'Onbekende handeling.'},400);
- const config=['bags','estimate','catalog'].includes(action)||action==='machines';
+ if(!['bags','estimate','machines','catalog','preview','apply','reset','correction-policy'].includes(action))return respond({error:'Onbekende handeling.'},400);
+ const config=['bags','estimate','catalog','correction-policy'].includes(action)||action==='machines';
  if(action==='machines'&&!owner)return respond({error:'Alleen de beheerder kan machines beheren.'},403);
+ if(action==='correction-policy'&&!owner)return respond({error:'Alleen de hoofdbeheerder stelt de correctiegrens in.'},403);
  if(config?!canEdit:!canPlan)return respond({error:'Geen wijzigingsrecht.'},403);
  if(String(body.version)!==data.version)return respond({error:'Gegevens gewijzigd. Sluit en open de productieplanning opnieuw.'},409);
  if(!config&&(closed||k===3))return respond({error:'Deze dienst is gesloten of vrij.'},409);
@@ -218,11 +240,14 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
   try{
    const next=normalizePlant(body.catalog);
    if(JSON.stringify(next.equipment)!==JSON.stringify(data.catalog.equipment))return respond({error:'Gebruik machinebeheer.'},403);
-   data.catalog={...next,bags:data.catalog.bags||[]};
+   data.catalog={...next,...keep(data.catalog)};
   }catch(e){return respond({error:e.message},400);}
  }else if(action==='machines'){
-  try{data.catalog={...normalizePlant({...data.catalog,equipment:body.equipment,machines:body.machines}),bags:data.catalog.bags||[]};}
+  try{data.catalog={...normalizePlant({...data.catalog,equipment:body.equipment,machines:body.machines}),...keep(data.catalog)};}
   catch(e){return respond({error:e.message},400);}
+ }else if(action==='correction-policy'){
+  if(!Number.isInteger(body.limit)||body.limit<0||body.limit>CORRECTION_MAX)return respond({error:'Kies een percentage van 0 tot '+CORRECTION_MAX+'.'},400);
+  data.catalog={...data.catalog};if(body.limit)data.catalog.correctionLimit=body.limit;else delete data.catalog.correctionLimit;
  }else if(action==='reset')delete data.days[date];
  else{
   const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();
@@ -232,7 +257,12 @@ export async function plantRequest(request,env,role,permit,url,{parseBody,respon
   try{result=calculateDay(data.catalog,body.lines,((times[(k+1)%3]-times[k]+1440)%1440)/60);}catch(e){return respond({error:e.message},400);}
   if(action==='preview')return respond({result});
   if(!result.canApply||body.confirm!==true||JSON.stringify(result)!==JSON.stringify(body.preview))return respond({error:'Bekijk en bevestig eerst de actuele berekening.'},409);
-  data.days[date]=result;
+  let saved=result;
+  if(body.corrections!==undefined){
+   if(!permit('planning.productie_correctie'))return respond({error:'Geen recht om de berekening handmatig te corrigeren.'},403);
+   try{saved=applyCorrection(result,body.corrections,body.reason,Number(data.catalog.correctionLimit)||0,actor,Date.now());}catch(e){return respond({error:e.message},400);}
+  }
+  data.days[date]=saved;
  }
  const value=JSON.stringify({catalog:data.catalog,days:data.days});
  if(new TextEncoder().encode(value).length>850000)return respond({error:'Opslaglimiet bereikt. Bestaande gegevens blijven bewaard.'},413);

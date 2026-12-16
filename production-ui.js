@@ -49,7 +49,8 @@ export async function pbPlantDialog(date,manage=false){
    '<p class="help">Raming in ordervolgorde. Batches en tankvullingen moeten in hun geheel passen. Centrifuge-uren zijn gelijk verdeeld. De ondergrens per product veronderstelt vrije machines en de opgegeven beginvoorraad. Controleer de werkelijke volgorde, aflossing en ombouw.</p>';
  };
  const summary=r=>'<section data-result style="background:#edf6f3;padding:12px;border-radius:12px"><h3>'+(preview?'Voorstel':'Opgeslagen')+' · personeelsuren</h3>'+
- Object.entries(r.needs).map(([k,v])=>'<p style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><b>'+fmt(v)+' u</b></p>').join('')+
+ Object.entries(r.needs).map(([k,v])=>'<p style="display:flex;justify-content:space-between"><span>'+esc(k)+'</span><b>'+fmt(v)+' u'+(r.computedNeeds&&r.computedNeeds[k]!==v?' (berekend '+fmt(r.computedNeeds[k])+' u)':'')+'</b></p>').join('')+
+ (r.correction?'<p class="warn">Handmatig gecorrigeerd door '+esc(r.correction.actor)+': '+esc(r.correction.reason)+'</p>':'')+
  r.warnings.map(x=>'<p class="warn">'+esc(x)+'</p>').join('')+
  constraints(r)+r.orders.map(o=>'<div style="border-top:1px solid #b2cdc6;padding-top:10px"><strong>'+esc(o.name)+'</strong>'+(o.minDuration===undefined?'':'<p>'+(o.minDuration===null?'Route geblokkeerd':'Doorlooptijd minimaal '+fmt(o.minDuration)+' u')+'</p>')+'<p>Per centrifuge per uur · '+fmt(o.rate)+' kg poeder.'+(o.tanksPerHour?' Dat is '+fmt(o.tanksPerHour)+' tankvullingen per uur. Alle beschikbare centrifuges samen leveren theoretisch '+fmt(o.groupTanks)+' vullingen per uur als ze dit product draaien.':'')+'</p><p>Autoclaven · '+o.a+' grote en '+o.b+' kleine batches. Resterend vloeibaar product '+fmt(o.extraFeed)+' '+liquid(o.feedUnit)+'.</p><p>Centrifuges · '+fmt(o.input)+' '+liquid(o.feedUnit)+' vloeibaar product voor '+fmt(o.output)+' kg poeder. Samen '+fmt(o.centrifuge)+' machine-uren.</p><p>'+o.tanks+' mengtankvullingen · '+fmt(o.extraFinal)+(o.tankUnit==='m3'?' m³':' kg')+' extra eindproduct. Direct naar jackering '+fmt(o.direct)+' kg eindproduct. Resterend poeder '+fmt(o.extraReady)+' kg.</p></div>').join('')+
  '<h3>Machine-uren nodig / beschikbaar</h3>'+r.machineHours.map(x=>'<p>'+esc(x.label)+' · '+fmt(x.needed)+' / '+fmt(x.available)+' u</p>').join('')+
@@ -61,7 +62,8 @@ export async function pbPlantDialog(date,manage=false){
   let content='';
   if(manage){
    content='<div data-toolbar style="position:sticky;top:-15px;z-index:5;background:white;padding:10px 0;display:flex;flex-wrap:wrap;gap:6px">'+button('new','+ Machine toevoegen')+button('save','Wijzigingen opslaan',true)+'</div>'+
-    '<p>Wijzig de naam of het type. De vier standaardtypen tellen mee voor de capaciteit. Eigen typen zijn alleen voor registratie.</p><div data-list></div>';
+    '<p>Wijzig de naam of het type. De vier standaardtypen tellen mee voor de capaciteit. Eigen typen zijn alleen voor registratie.</p><div data-list></div>'+
+    '<section style="margin-top:16px;padding:12px;border:1px solid #bed4ce;border-radius:12px"><h3>Handmatige correctie van personeelsuren</h3><p class="help">Maximale afwijking van de berekende uren per processtap. 0 schakelt correctie uit. Wie mag corrigeren, regel je met het recht planning.productie_correctie. Een reden is altijd verplicht.</p><label>Maximaal (%)<input type="number" min="0" max="50" step="1" inputmode="numeric" data-correction-limit value="'+esc(String(c.correctionLimit||0))+'"></label>'+button('save-limit','Grens opslaan')+'</section>';
   }else if(tab==='machines'){
    content='<p>Vink alleen beschikbare machines aan. De instellingen gelden voor nieuwe berekeningen.</p><div style="'+grid+'">'+c.equipment.map((m,i)=>'<label style="display:flex;gap:8px;align-items:center;padding:9px;border:1px solid #c5dad6;border-radius:9px"><input type="checkbox" style="width:20px;flex:none" data-machine '+(c.machines[i]?'checked':'')+'>'+esc(m.name)+' · '+esc(m.label||types[m.type])+'</label>').join('')+'</div>'+button('save-machines','Machines opslaan',true);
   }else if(tab==='bags'){
@@ -103,6 +105,7 @@ export async function pbPlantDialog(date,manage=false){
     }).join('')+button('add','Product toevoegen')+(lines.length?button('preview','Berekenen',true):'');
    }else if(!products.length)content+='<p>Maak eerst een productprofiel via Producten of vraag de beheerder om dit te doen.</p>';
    if(preview||data.day)content+=summary(preview||data.day);
+   if(preview?.canApply&&data.canCorrect){const limit=Number(c.correctionLimit)||0;content+='<details data-correction style="margin:10px 0"><summary>Handmatig corrigeren (maximaal '+limit+'%)</summary><p class="help">Alleen binnen de grens die de hoofdbeheerder heeft ingesteld. De berekende waarde blijft bewaard.</p><div style="'+grid+'">'+Object.entries(preview.needs).map(([k,v])=>'<label style="min-width:0">'+esc(k)+' (berekend '+fmt(v)+' u)<input type="number" step="0.25" inputmode="decimal" style="width:100%;min-width:0" data-corr="'+esc(k)+'" min="'+Math.round(v*(100-limit))/100+'" max="'+Math.round(v*(100+limit))/100+'" value="'+v+'"></label>').join('')+'</div><label>Reden<input data-corr-reason maxlength="200" style="width:100%"></label></details>';}
    if(preview?.canApply)content+='<p>Toepassen vervangt voor deze datum de vraag van de vier productieprocessen. Je dienstregistratie blijft ongewijzigd.</p>'+button('apply','Toepassen op urenplanning',true);
    if(data.day&&data.canPlan)content+=button('reset','Standaardnormen herstellen');
   }
@@ -110,6 +113,7 @@ export async function pbPlantDialog(date,manage=false){
   const bind=(id,fn)=>{const b=$('[data-f="'+id+'"]');if(b)b.onclick=()=>{if(!pending)fn();};};
   bind('close',()=>d.close());
   if(manage){
+   bind('save-limit',()=>{const v=$('[data-correction-limit]').valueAsNumber;if(!Number.isInteger(v)||v<0||v>50){message('Kies een percentage van 0 tot 50.');return;}send({action:'correction-policy',limit:v});});
    const list=$('[data-list]');
    function add(item,checked,copy=false){
     const row=document.createElement('section');
@@ -235,7 +239,7 @@ export async function pbPlantDialog(date,manage=false){
    });
    bind('add',()=>{lines=readLines();lines.push({id:products.length===1?products[0].id:''});preview=null;draw('day');});
    bind('preview',()=>{lines=readLines();send({action:'preview',lines});});
-   bind('apply',()=>{if(preview)send({action:'apply',preview,lines:readLines(),confirm:true});});
+   bind('apply',()=>{if(!preview)return;const inputs=all('[data-corr]'),corrections=Object.fromEntries(inputs.map(e=>[e.dataset.corr,e.value===''?NaN:e.valueAsNumber]));const changed=inputs.some(e=>e.valueAsNumber!==preview.needs[e.dataset.corr]);if(changed&&Object.values(corrections).some(v=>!Number.isFinite(v))){message('Vul bij iedere processtap een aantal uren in.');return;}send({action:'apply',preview,lines:readLines(),confirm:true,...(changed?{corrections,reason:$('[data-corr-reason]')?.value||''}:{})});});
    bind('reset',()=>{if(confirm('Orders voor deze dienst verwijderen en de standaardnormen gebruiken?'))send({action:'reset'});});
   }
  }

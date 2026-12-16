@@ -616,7 +616,8 @@ const PB_EXTRA_RIGHTS=[...PB_DUTY_RIGHTS,...DOCUMENT_RIGHTS,
  ["kwalificaties.bekijken","Kwalificaties bekijken",["supervisor","second","operator"]],
  ["werkzaamheden.bekijken","Werkzaamheden bekijken",["supervisor","second","operator"]],
  ["operators.minimum_bekijken","Minimale bezetting bekijken",["supervisor","second","operator"]],
- ["uren.eigen_bekijken","Eigen uren bekijken",["supervisor","second","operator"]]
+ ["uren.eigen_bekijken","Eigen uren bekijken",["supervisor","second","operator"]],
+ ['planning.productie_correctie','Productieberekening handmatig corrigeren binnen de ingestelde grens',[]]
 ];
 for(const [key,label,roles] of PB_EXTRA_RIGHTS){PB_RIGHTS.push([key,label]);for(const role of roles)PB_DEFAULT_RIGHTS[role].push(key);}
 for(const [key,label,parent] of PB_SPLIT_RIGHTS){PB_RIGHTS.push([key,label]);for(const role of Object.keys(PB_DEFAULT_RIGHTS))if(PB_DEFAULT_RIGHTS[role].includes(parent))PB_DEFAULT_RIGHTS[role].push(key);}
@@ -2637,7 +2638,7 @@ export default {async fetch(request,env,ctx){
     type==='kwalificaties'&&role==='admin'&&['rapportages.kwalificaties_afdrukken','kwalificaties.bekijken','operators.bekijken'].every(permit);
    return granted?respond({ok:true}):respond({error:'Geen afdrukrecht voor dit overzicht.'},403);
   }
-  if(path==='/api/production-plan')return await plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner:identity?.userId===null});
+  if(path==='/api/production-plan')return await plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner:identity?.userId===null,actor:identity?.name||'Beheerder'});
   if(path==='/api/business-restore')return pbBusinessRestore(request,env,url,identity,permit);
   if(path==='/api/personnel-forecast/print'||path==='/api/personnel-planning/print'){
    if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
