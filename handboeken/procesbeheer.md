@@ -34,7 +34,7 @@ Procesbeheer staat op dit moment alleen in de testomgeving aan. Op productie wor
 
 | Tabblad | Inhoud |
 |---|---|
-| Overzicht | Volledigheid per route, ontbrekende gegevens en mogelijk tegenstrijdige gegevens |
+| Overzicht | Installaties en capaciteit per stap (status per installatie: groen beschikbaar, rood storing met reden en einddatum, grijs niet in gebruik; na een toegepaste dagorder ook de bezetting per stap en het knelpunt), volledigheid per route, ontbrekende en mogelijk tegenstrijdige gegevens |
 | Configuratiehulp **(1)** | Zes stappen om alles in te stellen, met uitleg per veld |
 | Processtappen | De bewerkingen met hun werkwijze en waarden |
 | Installaties | De machines per stap, in gebruik of in storing |
