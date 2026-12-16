@@ -65,9 +65,15 @@ with sync_playwright() as pw:
         assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         page.once('dialog',lambda msg:msg.accept())
         d.locator('[data-f=remove]').last.click()
-        click('save')
+        with page.expect_response(lambda r:'production-plan' in r.url and r.request.method=='POST'):
+            click('save')
         expect(d.locator('[data-name]')).to_have_count(10)
         expect(d.locator('[role=status]')).to_contain_text('Instellingen opgeslagen')
+        if width==1440:
+            d.locator('[data-correction-limit]').fill('20')
+            with page.expect_response(lambda r:'production-plan' in r.url and r.request.method=='POST'):
+                click('save-limit')
+            expect(d.locator('[data-correction-limit]')).to_have_value('20')
         click('close')
         page.goto(origin+'/?view=intelligente-planning')
         # Select a real shift in the synthetic schedule regardless of today's cycle.
@@ -142,8 +148,23 @@ with sync_playwright() as pw:
         expect(d.locator('[data-result]')).to_contain_text('0,5 m³ extra')
         expect(d.locator('[data-result]')).to_contain_text('1,6 vullingen')
         assert d.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        if width==1440:
+            d.locator('[data-correction] summary').click()
+            field=d.locator('[data-corr="Centrifuges"]')
+            field.fill(str(round(float(field.get_attribute('value'))+0.25,2)))
+            click('apply')
+            expect(d.locator('[role=status]')).to_contain_text('reden')
+            d.locator('[data-corr-reason]').fill('Fictieve ombouw')
+        else:
+            expect(d.locator('[data-correction]')).to_have_count(0)
         click('apply')
         expect(d).to_have_count(0)
+        if width==1440:
+            page.click('#pb-factory')
+            expect(d.locator('[data-result]')).to_contain_text('Handmatig gecorrigeerd')
+            expect(d.locator('[data-result]')).to_contain_text('berekend')
+            click('close')
+            print(width,'manual correction within the limit with reason passed')
         page.reload()
         select_date('2026-11-16')
         page.click('#pb-factory')

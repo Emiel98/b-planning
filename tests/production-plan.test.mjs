@@ -191,3 +191,42 @@ test('Beginvoorraad verkort de keten. Zonder actieve installatie blijft een gebl
  assert.equal(blocked.canApply,false);
  assert.equal(calc({...line,ready:2500},c).canApply,true);
 });
+
+test('Handmatige correctie: alleen met grens van de hoofdbeheerder, apart recht, binnen de marge en met reden',async()=>{
+ const a=await app();try{
+ a.env.PB_TEST_MODE=true;
+ const post=(json,cookie=a.cookies.owner)=>a.request(url,{cookie,method:'POST',json});
+ const version=async()=>(await(await a.request(url,{cookie:a.cookies.owner})).json()).version;
+ assert.equal((await post({action:'catalog',version:'0',catalog:fixture()})).status,200);
+ const preview=async()=>(await(await post({action:'preview',version:await version(),lines:[line]})).json()).result;
+ const apply=async(extra,cookie)=>{const result=await preview();return post({action:'apply',version:await version(),lines:[line],confirm:true,preview:result,...extra},cookie);};
+ assert.equal((await apply({corrections:{Centrifuges:2.6},reason:'Ombouw'})).status,400,'zonder ingestelde grens');
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:20},a.cookies.supervisor)).status,403);
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:51})).status,400);
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:20})).status,200);
+ const info=await(await a.request(url,{cookie:a.cookies.owner})).json();
+ assert.equal(info.catalog.correctionLimit,20);assert.equal(info.canCorrect,true);
+ assert.equal((await apply({corrections:{Centrifuges:3.1},reason:'Ombouw'})).status,400,'boven 20%');
+ assert.equal((await apply({corrections:{Centrifuges:2.9}})).status,400,'reden verplicht');
+ assert.equal((await apply({corrections:{Onbekend:1},reason:'Ombouw'})).status,400);
+ const ok=await apply({corrections:{Centrifuges:3,Autoclaven:2},reason:'Extra ombouw centrifuge'});
+ assert.equal(ok.status,200,await ok.clone().text());
+ const day=(await ok.json()).day;
+ assert.equal(day.needs.Centrifuges,3);assert.equal(day.computedNeeds.Centrifuges,2.5);
+ assert.equal(day.correction.reason,'Extra ombouw centrifuge');assert.equal(day.correction.limit,20);
+ const boot=await(await a.request('/api/bootstrap',{cookie:a.cookies.owner})).json();
+ assert.equal(boot.state.productionDays[date].needs.Centrifuges,3,'de gecorrigeerde vraag gaat naar de personeelsplanning');
+ const tasks=['Autoclaven','Centrifuges','Mengtanks','Jackering','Pauze','Schoonmaak'];
+ const qualifications=a.state.people.flatMap(p=>tasks.map(task=>({name:p.name,task,level:'Zelfstandig'})));
+ for(const [k,v] of Object.entries({tasks,qualifications}))await a.DB.prepare('UPDATE planner_data SET value=? WHERE key=?').bind(JSON.stringify(v),k).run();
+ const sup=await(await a.request(url,{cookie:a.cookies.supervisor})).json();
+ assert.equal(sup.canCorrect,false,'supervisor heeft het recht standaard niet');
+ assert.equal((await apply({corrections:{Centrifuges:2.8},reason:'Test'},a.cookies.supervisor)).status,403);
+ assert.equal((await apply({},a.cookies.supervisor)).status,200,'zonder correctie blijft toepassen werken');
+ const machines=info.catalog.machines.map(()=>true);
+ assert.equal((await post({action:'machines',version:await version(),equipment:info.catalog.equipment,machines})).status,200);
+ assert.equal((await(await a.request(url,{cookie:a.cookies.owner})).json()).catalog.correctionLimit,20,'machinebeheer behoudt de grens');
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:0})).status,200);
+ assert.equal((await(await a.request(url,{cookie:a.cookies.owner})).json()).catalog.correctionLimit,undefined);
+ }finally{a.close();}
+});

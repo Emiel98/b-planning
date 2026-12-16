@@ -96,3 +96,14 @@ Branch fix/p5-cron-d1-reads. Wijzigt worker.js, system-status.js, tests/backup-m
 ## P1.6 · Vaste voorkeur "Liever niet" · Automatisch getest
 
 Branch feature/p1-avoid-preference. Wijzigt worker.js (browser, server en validatie), tests/forecast-server-parity, tests/planning-policy-api en scripts/qa/planning-browser.py. Tot nu toe kon "liever vermijden" alleen tijdelijk. Kwalificaties → Per operator → Voorkeursvolgorde biedt nu ook een vaste keuze **Liever niet**. De planner zet die medewerker alleen op die werkzaamheid als de bezetting het vereist. Als meerdere medewerkers liever niet op dezelfde werkzaamheid staan, krijgt degene die er de afgelopen 30 dagen het minst op stond hem. Dat voorkomt dat steeds dezelfde persoon het ongewenste werk krijgt. De uitleg bij de toewijzing vermeldt "liever niet · ingezet omdat de bezetting dit vereist". Instellen vereist planning.voorkeurbeleid, verwijderen planning.voorkeur_intrekken, zoals bij de andere voorkeuren. Alleen bij zelfstandige kwalificaties. Een vaste werkzaamheid (rol van de medewerker) gaat nog altijd voor.
+
+## P3 · Handmatige correctie binnen grenzen · Automatisch getest
+
+Branch feature/p3-manual-correction. Wijzigt production-plan.js, production-ui.js, worker.js (nieuw recht), tests/production-plan.test.mjs, scripts/qa/production-browser.py en docs/ROLLEN-EN-RECHTEN.md.
+
+- De hoofdbeheerder stelt in **Machines beheren → Handmatige correctie van personeelsuren** een maximale afwijking in (0–50%, standaard 0 = uit).
+- Wie mag corrigeren, regelt het nieuwe recht **planning.productie_correctie** ("Productieberekening handmatig corrigeren binnen de ingestelde grens"). Het staat standaard bij geen enkele rol.
+- In de productieplanning verschijnt na Berekenen **Handmatig corrigeren**: per processtap de uren, alleen binnen de grens, met verplichte reden. De server controleert grens, recht en reden opnieuw.
+- De gecorrigeerde uren gaan naar de personeelsplanning en prognose. De berekende waarde, de reden, de naam en het tijdstip blijven bewaard en zijn zichtbaar bij de opgeslagen dag ("Handmatig gecorrigeerd door …", "berekend … u").
+- Toepassen zonder correctie werkt ongewijzigd. Machinebeheer en productprofielen behouden de ingestelde grens.
+- Alleen staging (productieplanning bestaat niet op productie).
