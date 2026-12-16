@@ -22,3 +22,4 @@ Begin met de [rolhandleidingen](GEBRUIK.md), [planningsregels en rechten](PLANNI
 | P1.9 | Automatisch getest | Oorzaak bij tekort, zie PROGRESS.md. Praktijktest vereist; uitleg waarom een planning niet haalbaar is blijft beperkt tot tekorten |
 | P6 docs | Automatisch getest | Rollenoverzicht, technische handleiding en productieplanning toegevoegd. Supervisor- en operatorhandleiding staan in GEBRUIK.md |
 | P1.10 historie | Automatisch getest | Prognosehistorie (laatste 20) met inzage en afdruk. Praktijktest vereist |
+| P2 routes | Automatisch getest | Alle API-routes automatisch zonder sessie en als operator getoetst. Positieve dekking per rol blijft praktijktest |

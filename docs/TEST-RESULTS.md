@@ -90,3 +90,7 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 2. Open Personeelsprognose → Eerdere prognoses en kies de oudste. Verwacht: melding "Eerdere prognose, alleen inzien" en de oude periode.
 3. Kies PDF / afdrukken. De afdruk toont de oudere versie.
 4. Kies Terug naar actuele prognose.
+
+## P2 en P5 · Routecontrole
+
+480 Node-tests en twee D1-tests geslaagd. Vijf nieuwe tests: routes gevonden, anonieme weigering op alle routes, operatorweigering op 19 beheerroutes, weigering van POST van een ander domein en indexgebruik voor beide logboeken via EXPLAIN QUERY PLAN. Een lokale meting van alle query's bij typische schermen vond verder alleen volledige scans op kleine tabellen (herstelpunten, rapporttaken, waarschuwingen) en op planner_data bij de bootstrap.
