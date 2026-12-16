@@ -1,6 +1,6 @@
 # Ploeg B Planning op de testwebsite
 
-[Start op staging](https://ploeg-b-planning-test.planningb.workers.dev/) · [Planning en bevoegdheden](PLANNING.md) · [Acceptatie](ACCEPTATIE.md) · [Technisch beheer](BEHEER.md)
+[Start op staging](https://ploeg-b-planning-test.planningb.workers.dev/) · Uitgebreide handleidingen: [operator](HANDLEIDING-OPERATOR.md), [supervisor en 2e man](HANDLEIDING-SUPERVISOR.md), [hoofdbeheerder](HANDLEIDING-HOOFDBEHEERDER.md) · [Planning en bevoegdheden](PLANNING.md) · [Acceptatie](ACCEPTATIE.md) · [Technisch beheer](BEHEER.md)
 
 Controleer bovenaan het scherm de oranje testbalk. Gebruik alleen fictieve medewerkers en gegevens. Staging bewaart wijzigingen tussen tests. E-mail en push worden gesimuleerd.
 

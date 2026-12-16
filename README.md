@@ -6,7 +6,7 @@ Personeelsplanning voor Ploeg B als één Cloudflare Worker met D1 en R2. Produc
 
 | Onderwerp | Document |
 |---|---|
-| Gebruik per rol (operator, supervisor, 2e man, hoofdbeheerder) | [docs/GEBRUIK.md](docs/GEBRUIK.md) |
+| Handleidingen per rol | [operator](docs/HANDLEIDING-OPERATOR.md), [supervisor en 2e man](docs/HANDLEIDING-SUPERVISOR.md), [hoofdbeheerder](docs/HANDLEIDING-HOOFDBEHEERDER.md), testwebsite: [docs/GEBRUIK.md](docs/GEBRUIK.md) |
 | Rollen en bevoegdheden (gegenereerd) | [docs/ROLLEN-EN-RECHTEN.md](docs/ROLLEN-EN-RECHTEN.md) |
 | Intelligente personeelsplanning | [docs/PLANNING.md](docs/PLANNING.md) |
 | Productieplanning (alleen staging) | [docs/PRODUCTIEPLANNING.md](docs/PRODUCTIEPLANNING.md) |
