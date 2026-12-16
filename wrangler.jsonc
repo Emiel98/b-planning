@@ -6,7 +6,7 @@
   "vars": {
     "STAGING_MODE": "isolated",
     "TEST_DATABASE_ID": "e7c1ea96-dd27-496d-998b-49c35bb603b4",
-    "APP_VERSION": "2026-12-04-centre",
+    "APP_VERSION": "49.7.0-staging",
     "CF_ACCOUNT_ID": "71281a6d11ec0540a8aa0def2d0f7dc3"
   },
   "d1_databases": [
@@ -24,6 +24,9 @@
   },
   "browser": {
     "binding": "BROWSER"
+  },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
   },
   "observability": {
     "enabled": true,

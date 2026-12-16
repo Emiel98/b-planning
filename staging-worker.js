@@ -16,7 +16,7 @@ export function isolatedEnv(env){
  registerIsolatedSeed(env.DB,buildTestState());
  const record=async(kind,payload)=>{await testTables(env.DB);await env.DB.prepare('INSERT INTO pb_test_events(id,created,kind,payload) VALUES(?,?,?,?)').bind(crypto.randomUUID(),Date.now(),kind,JSON.stringify(payload)).run();return {ok:true,simulated:true};};
  // Explicit allowlist: no production mail, push, backup, service or API bindings survive.
- return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,DOCUMENTS:env.STAGING_DOCUMENTS,APP_VERSION:env.APP_VERSION,
+ return {DB:env.DB,LOGIN_PIN:env.LOGIN_PIN,SESSION_SECRET:env.SESSION_SECRET,PB_TEST_MODE:true,BROWSER:env.BROWSER,BACKUPS:env.STAGING_BACKUPS,DOCUMENTS:env.STAGING_DOCUMENTS,APP_VERSION:env.APP_VERSION,CF_VERSION_METADATA:env.CF_VERSION_METADATA,
  GOOGLE_MAIL_URL:'https://simulation.invalid/blocked',GOOGLE_MAIL_SECRET:'simulation-only-not-a-real-secret-00000000',TEST_OUTBOX:{record}};
 }
 async function supplementPlanning(db){
@@ -79,7 +79,7 @@ async function centre(request,env,ctx){
 
  if(request.method==='POST'){
   if(!csrfOK(request,url))return new Response('Ongeldige herkomst',{status:403});
-  const f=await request.formData(),action=String(f.get('action')||'');
+  const f=await request.formData().catch(()=>new FormData()),action=String(f.get('action')||'');
   if(['fixtures','daily','generate','ungenerate','generate-preview','complete-preview','restore-set'].includes(action)&&!owner)return forbidden();
   if((action==='selfcheck'||action==='faults')&&!canRun)return forbidden();
   if(action==='result'&&!canRecord)return forbidden();

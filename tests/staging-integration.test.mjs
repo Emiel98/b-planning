@@ -2,7 +2,7 @@ import {pbAtomicChanges} from '../worker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {randomBytes,randomInt,randomUUID,createHash} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -14,7 +14,7 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  const dir=await mkdtemp(join(tmpdir(),'pb-staging-'));let mf,outbound=0;
  try{
  const bundle=join(dir,'worker.mjs');await build({entryPoints:[join(root,'staging-worker.js')],outfile:bundle,bundle:true,format:'esm',platform:'browser',target:'es2022',keepNames:true});
- const pin=String(randomInt(100000,999999));mf=new Miniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
+ const pin=String(randomInt(100000,999999));mf=createMiniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
  const req=(path,method='GET',cookie='',body=null,version=null,from=origin)=>mf.dispatchFetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:from}),...(version?{'If-Match':version}:{}),...(body&&!(body instanceof URLSearchParams)?{'Content-Type':'application/json'}:{})},body:body instanceof URLSearchParams?body:body?JSON.stringify(body):undefined,redirect:'manual'});
  const form=o=>new URLSearchParams(o);
  await t.test('Verkeerde host en ontbrekende sessie worden geweigerd',async()=>{assert.equal((await mf.dispatchFetch('https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev/')).status,503);assert.equal((await req('/api/bootstrap')).status,401);assert.equal((await req('/test-centre')).status,303);});

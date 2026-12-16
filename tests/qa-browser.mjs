@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {randomBytes,randomInt} from 'node:crypto';
 import {writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,7 +7,7 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'pb-browser-')),bundle=join(dir,'worker.mjs');
 await build({entryPoints:['staging-worker.js'],outfile:bundle,bundle:true,format:'esm',platform:'browser',target:'es2022',keepNames:true});
 const pin=String(randomInt(100000,999999)),id='e7c1ea96-dd27-496d-998b-49c35bb603b4';
-const mf=new Miniflare({host:'127.0.0.1',rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06',d1Databases:{DB:'local-only'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:id,LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{throw Error('External network forbidden');}});
+const mf=createMiniflare({host:'127.0.0.1',rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06',d1Databases:{DB:'local-only'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:id,LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{throw Error('External network forbidden');}});
 const origin=(await mf.ready).origin;
 if(process.argv.includes('--planning')){
  const {initDb,pbShiftLocks,scheduledServer}=await import('../worker.js');

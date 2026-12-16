@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {initDb,pbShiftLocks,pbSnapshot,pbBackupInspect} from '../worker.js';
 import {captureDatabase,restoreIsolatedArchive,verifyArchive,pruneArchives} from '../backup-archive.js';
 
 test('Full isolated application recovery, metadata and failure safety',{timeout:60000},async t=>{
- const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['SOURCE','TARGET'],r2Buckets:['DOCUMENTS','BACKUPS','RESTORED']});
+ const mf=createMiniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['SOURCE','TARGET'],r2Buckets:['DOCUMENTS','BACKUPS','RESTORED']});
  try{
   const db=await mf.getD1Database('SOURCE'),target=await mf.getD1Database('TARGET'),documents=await mf.getR2Bucket('DOCUMENTS'),backups=await mf.getR2Bucket('BACKUPS'),restored=await mf.getR2Bucket('RESTORED');
   await initDb(db);await initDb(target);
