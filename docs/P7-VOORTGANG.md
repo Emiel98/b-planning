@@ -1,0 +1,56 @@
+# P7 – Centraal voortgangsdocument
+
+Dit document is het hervattingspunt voor P7. Iedere sessie (mens of AI-assistent) leest dit eerst, werkt de status bij en commit het mee in de PR. Bron van de opdracht: de P7-opdracht van de eigenaar van 2026-12-16 (P7.1 t/m P7.13, P7.16, P7.22, P7.23).
+
+Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch getest · Gepubliceerd op staging · Praktijktest vereist · Geblokkeerd · Volledig geaccepteerd.
+
+## Vaste grenzen
+
+- Alleen branches vanaf `origin/staging`, PR's naar `staging`. `main` blijft op `0e59976` tot uitdrukkelijke toestemming.
+- Geen productiedata, productie-Worker (`ploeg-b-planning`), productie-D1 (`ploeg-b-planning`) of productie-R2 (`ploeg-b-backups`, `ploeg-b-documents`) wijzigen.
+- `prive-huishoudboekje` (Worker + D1) is een ander project: nooit aanraken.
+- Geen force-push, geen secrets lezen/roteren, geen betaalde diensten, geen Firebase.
+- Opschonen alleen volgens [het veiligheidsschema](opschoning/OPSCHONINGSLOGBOEK.md) (groen/oranje/rood).
+
+## Beginsituatie (2026-12-16)
+
+| Onderdeel | Waarde |
+|---|---|
+| staging | `55f32fb` (P1–P6, PR #129–#146), Workers Builds geslaagd |
+| main | `0e59976878448e6b7391646813167ee7d39cdeea` (ongewijzigd) |
+| Open PR's | 0 |
+| Tests | 510 Node-tests + 2 D1-tests geslaagd; browser-QA 82 schermen |
+| Branches | 155 |
+| Inventaris | [INVENTARIS-GITHUB-CLOUDFLARE.md](INVENTARIS-GITHUB-CLOUDFLARE.md) |
+
+## Status per opdrachtpunt
+
+| Punt | Onderwerp | Status | Bewijs / PR | Volgende stap |
+|---|---|---|---|---|
+| P1–P6 | Hercontrole | Gepubliceerd op staging · Praktijktest vereist | EINDOVERZICHT.md, PR #129–#146 | Praktijktesten (PRAKTIJKTESTEN.md) |
+| P7.1 | Professionele handboeken (PDF) | Niet gestart | – | Na designsysteem en definitieve schermen |
+| P7.2 | Handboeken in Documentencentrum | Niet gestart | – | Na P7.1 |
+| P7.3 | Testcentrum (alleen staging) | Niet gestart | – | Na beheerdersdashboard |
+| P7.4 | Procesbeheer 2.0 (wizard, route-editor) | Niet gestart | – | – |
+| P7.5 | Rechten- en beveiligingsaudit | Niet gestart | route-access-matrix.test.mjs bestaat | – |
+| P7.6 | Mobiel / Android-push zonder Firebase | Geblokkeerd (push) | KNOWN-ISSUES | Keuze eigenaar: UnifiedPush/ntfy vs. Firebase |
+| P7.7 | Prestaties, betrouwbaarheid, back-up | In uitvoering | Meting D1 in inventaris | – |
+| P7.8 | Codekwaliteit en modularisering | Niet gestart | – | – |
+| P7.9 | Functionele eindcontrole | Niet gestart | – | Aan het einde |
+| P7.10 | Productievoorbereiding (geen merge) | Niet gestart | – | Aan het einde |
+| P7.11 | Designsysteem, donkere modus, WCAG | Niet gestart | – | – |
+| P7.12 | GitHub-inventaris en opschoning | In uitvoering | Inventaris + branchlogboek | 114 geïntegreerde branches verwijderen |
+| P7.13 | Cloudflare-inventaris en opschoning | In uitvoering | Inventaris | Rode acties ter toestemming |
+| P7.16 | Centraal instellingenbeheer | Niet gestart | – | – |
+| P7.22 | Centraal beheerdersdashboard | Niet gestart | – | – |
+| P7.23 | Onderhoud en overdraagbaarheid | In uitvoering | dependabot.yml | Architectuur-, API-, migratiedocs |
+
+## Logboek
+
+- 2026-12-16 12:40 – P7 gelezen. Inventarisatie GitHub en Cloudflare (alleen-lezen). Dependabot (PR's naar staging, geen auto-merge) toegevoegd. Branchopschoning voorbereid met herstelreferentie.
+
+## Hervatten
+
+1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.
+2. Dit document en `docs/KNOWN-ISSUES.md` lezen.
+3. Het eerstvolgende punt met status *Niet gestart* of *In uitvoering* oppakken; status hier bijwerken in dezelfde PR.
