@@ -92,3 +92,13 @@ Branch fix/p5-cron-d1-reads. Wijzigt worker.js, system-status.js, tests/backup-m
 **Resultaat lokaal (300 diensten):** stabiele run van ongeveer 1.870 naar ongeveer 47 gelezen rijen. Met geblokkeerde rapporten zonder wijziging ongeveer 74. Na een wijziging eenmalig een volledige controle.
 
 **Gedrag dat verandert:** een beschadigd of ontbrekend R2-archief wordt nu binnen zes uur gemeld in plaats van binnen vijf minuten, of direct met Controles uitvoeren. Twee bestaande R2-tests roepen daarom de handmatige controle aan. Beveiligingscontroles en sessierechten zijn niet gewijzigd.
+
+## P5 · Rolrechten per verzoek · Automatisch getest
+
+Branch fix/p5-rights-read-cache. Wijzigt worker.js en tests/sync-revision.test.mjs; nieuw tests/rights-cache.test.mjs en scripts/qa/poll-usage.mjs.
+
+**Oorzaak.** Ieder aangemeld verzoek las alle ingeschakelde rechten van de rol uit pb_role_rights, ongeveer 93 rijen. Een geopend scherm doet elke 15 seconden drie zulke verzoeken (synchronisatie, mobiele navigatie, controle op tijdelijke toegang), ook zonder activiteit. Dat is ongeveer 72.000 gelezen rijen per uur per open scherm.
+
+**Wijziging.** De rolrechten worden per Worker-instantie bewaard achter een revisie in de nieuwe tabel pb_rights_revision. Triggers op pb_role_rights wijzigen die revisie bij iedere echte wijziging (toevoegen, verwijderen, aan of uit). Elk verzoek leest de revisie (één rij) en alleen bij een wijziging opnieuw de rechten. Een gewijzigd rolrecht geldt dus nog steeds direct bij het volgende verzoek van iedere actieve sessie, op iedere instantie. Persoonlijke uitzonderingen, tijdelijke functies en vervaldatums worden zoals voorheen per verzoek gelezen. Als de revisie niet leesbaar is, worden de rechten direct gelezen zoals voorheen.
+
+**Resultaat lokaal:** een synchronisatie- of statusverzoek van ongeveer 99 naar 7 gelezen rijen.

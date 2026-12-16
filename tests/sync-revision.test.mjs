@@ -18,7 +18,8 @@ test('Unchanged polls skip the full snapshot but always recheck identity, grants
   DB.prepare=sql=>{seen.push(sql);return prepare(sql)};
   assert.deepEqual(await read(initial.syncToken),{unchanged:true});
   assert.ok(!seen.some(q=>/SELECT key,value,version FROM planner_data/i.test(q)));
-  assert.ok(seen.some(q=>q.includes('FROM pb_role_rights')));
+  // Grants are rechecked on every poll, through the rights revision or a direct read.
+  assert.ok(seen.some(q=>q.includes('FROM pb_role_rights')||q.includes('FROM pb_rights_revision')));
   assert.equal((await request('/api/bootstrap',{headers:{'X-PB-Sync':initial.syncToken}})).status,401);
   assert.notEqual((await read(initial.syncToken,cookies.operator)).syncToken,initial.syncToken);
   DB.sqlite.exec("UPDATE planner_data SET version=version+1 WHERE key='people'");

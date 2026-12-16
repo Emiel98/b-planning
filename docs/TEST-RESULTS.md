@@ -102,3 +102,7 @@ P6 · 470 Node-tests en twee Python-tests geslaagd. Aanvullende contracttests co
 ### Praktijktest vereist
 
 Vergelijk in Cloudflare → D1 → Metrics de gelezen rijen per dag van ploeg-b-planning-test vóór en na deze publicatie (minimaal twee volle dagen). Open Systeemstatus: Database-integriteit en R2 tonen hun laatste controle, maximaal zes uur oud, zonder "Verouderde meting". Controles uitvoeren ververst ze direct.
+
+## P5 · Rolrechten
+
+487 Node-tests en twee D1-tests geslaagd. Nieuwe tests: tweede verzoek leest pb_role_rights niet opnieuw; toekennen, intrekken en verwijderen van een rolrecht werken direct in dezelfde actieve sessie; een update zonder echte wijziging laat de revisie ongemoeid. De bestaande synchronisatietest controleert nu de rechten via revisie of directe lezing.
