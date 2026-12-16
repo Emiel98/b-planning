@@ -51,4 +51,4 @@ Lokale browserproeven op a4136df (Chromium 158, fictieve gegevens, 390 en 1440 p
 | #140 | P3 handmatige correctie binnen grens | 31fcaff |
 | #141 | P5 inactief scherm synchroniseert eens per minuut | 3fbbefe |
 
-Per PR zijn vóór samenvoegen de GitHub-checks (check en test-dependency-audit) op de PR-commit geslaagd, en waar een PR achterliep op staging is staging eerst samengevoegd en de volledige testreeks opnieuw lokaal uitgevoerd. Workers Builds op de merge-commits is gecontroleerd voor #136, #137 en #138; voor de latere merges staat de controle in de volgende sessie of op GitHub. De live testsite is vanuit deze omgeving niet bereikbaar. Main en productie zijn niet gewijzigd.
+Per PR zijn vóór samenvoegen de GitHub-checks (check en test-dependency-audit) op de PR-commit geslaagd, en waar een PR achterliep op staging is staging eerst samengevoegd en de volledige testreeks opnieuw lokaal uitgevoerd. Workers Builds op de merge-commits is geslaagd voor #136 t/m #141. De live testsite is vanuit deze omgeving niet bereikbaar. Main en productie zijn niet gewijzigd.
