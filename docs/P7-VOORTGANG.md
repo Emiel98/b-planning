@@ -30,7 +30,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 | P1–P6 | Hercontrole | Gepubliceerd op staging · Praktijktest vereist | EINDOVERZICHT.md, PR #129–#146 | Praktijktesten (PRAKTIJKTESTEN.md) |
 | P7.1 | Professionele handboeken (PDF) | Niet gestart | – | Na designsysteem en definitieve schermen |
 | P7.2 | Handboeken in Documentencentrum | Niet gestart | – | Na P7.1 |
-| P7.3 | Testcentrum (alleen staging) | Automatisch getest | test-centre.js, TESTCENTRUM.md, Miniflare-integratie, browser-QA | Praktijktesten door de ploeg vastleggen |
+| P7.3 | Testcentrum (alleen staging) | Gecontroleerd tegen alle eisen · Praktijktest vereist | Ingebed in app, instructies per proef, werkelijk resultaat + screenshot, voortgang, 4 storingsscenario's, generator met voorbeeld/volledige set/herstel/accounts/vakanties/proces/storing, 14 scenario's; TESTCENTRUM.md | Extern overwerk/productieorders als generatoronderdeel (gedekt via scenario's en R-tests) |
 | P7.4 | Procesbeheer 2.0 (wizard, route-editor) | Automatisch getest · Praktijktest vereist | Configuratiehulp, veldenuitleg + voorbeelden, tegenstrijdigheden, routestatus, routegraaf (vertakken/samenkomen/aandelen), kringloopcontrole, live editor, theoretisch vs uitvoerbaar schema zonder dubbele boeking, telling personeelsuren, berekeningsuitleg, grondstoffen; 6 nieuwe tests + browser-QA | Handmatige correctie in procesbeheer en samenvoegen met oude Rekenmodule (na praktijktest R2) |
 | P7.5 | Rechten- en beveiligingsaudit | Niet gestart | route-access-matrix.test.mjs bestaat | – |
 | P7.6 | Mobiel / Android-push zonder Firebase | Geblokkeerd (push) | KNOWN-ISSUES | Keuze eigenaar: UnifiedPush/ntfy vs. Firebase |
@@ -56,6 +56,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 - 2026-12-16 14:00 – Designsysteem: tokens, licht/donker/systeem per apparaat, automatisch afgeleide donkere stijl, WCAG-contrastcorrecties (±1.900 → 0–4 afwijkingen per scherm, rest decoratief), menuzoekveld. 528 tests + alle browsersuites geslaagd.
 - 2026-12-16 14:10 – Testcentrum uitgebreid: dashboard, 10 echte automatische controles met historie, 22 praktijktesten met vastlegging, PDF-rapport, fictieve generator; menu-item op staging; dashboardkoppeling. Eerste run vond terecht dat `backups.beheren` standaard bij supervisors staat – dat is een bestaande, gedocumenteerde keuze; de controle bewaakt nu alleen rechten die standaard alleen bij de hoofdbeheerder horen.
 - 2026-12-16 16:10 – Procesbeheer 2.0 gebouwd (PR volgt). Compatibel met bestaande routes (rechte keten); 538+6 tests en process-QA geslaagd.
+- 2026-12-16 18:20 – P7.4, P7.16 (bewerken), P7.22 (alle in-app bronnen) en P7.3 (volledige eisencontrole) op staging.
 
 ## Hervatten
 
