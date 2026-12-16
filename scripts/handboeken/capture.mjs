@@ -55,6 +55,8 @@ let lastWork,nextWork;for(let i=-1;!lastWork;i--){const d=add(today,i),k=schedul
 writeFileSync(join(dir,'local.json'),JSON.stringify({origin,pin,accounts,today,lastWork,nextWork}),{mode:0o600});
 // Asynchroon starten: de lokale HANDBOOKS-binding draait in deze Node-eventloop en moet blijven reageren.
 const {spawn}=await import('node:child_process');
-const status=await new Promise(r=>spawn('python3',['-u','scripts/handboeken/capture.py',dir,...process.argv.slice(2)],{stdio:'inherit'}).on('exit',r));
+// --runner=<pad> start een ander Playwright-script in dezelfde omgeving (bijv. scripts/qa/ui-audit.py).
+const runnerArg=process.argv.find(a=>a.startsWith('--runner=')),runner=runnerArg?runnerArg.slice(9):'scripts/handboeken/capture.py';
+const status=await new Promise(r=>spawn('python3',['-u',runner,dir,...process.argv.slice(2).filter(a=>a!==runnerArg)],{stdio:'inherit'}).on('exit',r));
 await mf.dispose();rmSync(dir,{recursive:true,force:true});
 process.exit(status??1);

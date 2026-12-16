@@ -30,7 +30,7 @@ Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hi
 | ID | Onderwerp | Onderdeel | Oorzaak | Risico | Gevolgen voor gebruikers | Prioriteit | Voorgestelde oplossing | Afhankelijkheden | Status | Toestemming nodig |
 |---|---|---|---|---|---|---|---|---|---|---|
 | TS-02 | Planner bestaat in browser én server | PAGE_TEMPLATE en pbServerForecast | Prognoses moeten ook zonder browser kunnen worden opgeslagen. | Twee kopieën kunnen uiteenlopen. | Afwijkende prognose tussen scherm en opgeslagen versie. | middel | Pariteitstest forecast-server-parity.test.mjs vergelijkt beide op dezelfde gegevens; wijzig altijd beide. | — | geaccepteerd | Nee |
-| TS-15 | Handboek-PDF's en schermafdrukken staan in de repository | handboeken/dist | Workers Builds levert het pakket mee als beschermde statische asset; zonder extra opslagdienst of token. | De Git-historie groeit met ca. 10–20 MB per volledige vernieuwing. | Geen. | laag | Alleen gewijzigde schermen opnieuw opnemen; bij sterke groei het pakket via een GitHub-release of R2 laten aanleveren (vraagt token of toestemming). | — | geaccepteerd | Nee |
+| TS-15 | Handboek-PDF's en schermafdrukken staan in de repository | handboeken/dist | Workers Builds levert het pakket mee als beschermde statische asset; zonder extra opslagdienst of token. | De Git-historie groeit met ca. 10–20 MB per volledige vernieuwing. | Geen. | laag | Alleen gewijzigde schermen opnieuw opnemen; build.mjs maakt sinds 49.8.0 alleen voor gewijzigde handboeken een nieuwe PDF (Chromium-PDF's zijn niet byte-identiek). Bij sterke groei het pakket via een GitHub-release of R2 laten aanleveren (vraagt token of toestemming). | — | geaccepteerd | Nee |
 
 ## Afhankelijk van externe dienst of eigenaar
 

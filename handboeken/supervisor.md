@@ -41,15 +41,21 @@ Gevoelige instellingen hebt je standaard **niet**. Dat zijn onder meer leidingge
 
 **Waar:** [[Supervisor-dashboard]].
 
-![[sv-dashboard|Het supervisor-dashboard: (1) personeelsprognose van de cyclus, (2) actiecentrum en (3) indeling aanpassen]]
+![[sv-dashboard|Het supervisor-dashboard: (1) bezetting van deze dienst, (2) procesbezetting, en (3) productie en installaties]]
 
 Het dashboard toont alle aandachtspunten van je ploeg op één plek:
 
-- **Volgende dienst** met begin- en eindtijd;
-- tegels voor **bezetting**, **dienstregistratie**, **openstaande taken**, **actuele systeemfouten**, **openstaande leesbevestigingen** en **tekorten in de komende 14 dagen**;
-- de **personeelsprognose (1)** van de huidige cyclus. De stippellijn is de norm. Een kolom onder de lijn betekent een mogelijk tekort;
-- het **actiecentrum (2)** met wat er nu aandacht vraagt;
-- **Dashboard aanpassen (3)**: kies welke blokken je ziet en in welke volgorde.
+- **Volgende dienst** of de lopende dienst, met datum, begin- en eindtijd;
+- tegels voor **bezetting**, **dienstregistratie**, **openstaande taken**, **actuele systeemfouten**, **openstaande leesbevestigingen**, **tekorten in de komende 14 dagen**, **beschikbare personeelsuren**, **afwezig in deze dienst** en **installaties in storing**. Klik op een tegel om naar het bijbehorende scherm te gaan;
+- **Bezetting van deze dienst (1)**: hoeveel collega's aanwezig, afwezig (met reden) en gedeeltelijk beschikbaar zijn, en het totaal aan beschikbare uren. Dit komt uit de dienstregistratie; vóór de dienst begint staat hier nog niets;
+- **Procesbezetting (2)**: per werkzaamheid de minimale bezetting. Tijdens de dienst zie je ernaast hoeveel collega's erop zijn ingezet en of er een tekort is;
+- **Productie en installaties (3)**: installaties in storing (met reden en einddatum) en het knelpunt van de toegepaste dagorder. Alleen zichtbaar als procesbeheer aanstaat en je het recht *Procesbeheer bekijken* hebt;
+- **Komende diensten**, **Afwezigheden (14 dagen)** en je **ongelezen meldingen**;
+- de **personeelsprognose** van de huidige cyclus. De stippellijn is de norm. Een kolom onder de lijn betekent een mogelijk tekort;
+- het **actiecentrum** met wat er nu aandacht vraagt;
+- **Dashboard aanpassen**: kies welke tegels je ziet en in welke volgorde.
+
+Je ziet alleen gegevens waarvoor je rechten hebt. Ongelezen meldingen zijn altijd alleen je eigen meldingen.
 
 Een streepje (—) betekent onbekend of geen toegang. Het is dus niet hetzelfde als nul.
 
