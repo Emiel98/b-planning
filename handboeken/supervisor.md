@@ -1,9 +1,9 @@
 ---
 title: Handboek voor supervisors
 subtitle: Dienst leiden, registreren, controleren en afsluiten
-version: 1.0
+version: 1.1
 published: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 audience: supervisor
 order: 2
 ---
@@ -160,7 +160,7 @@ Het rooster toont per dag de dienst (O, M, N, V) volgens de vaste cyclus van 2-2
 
 Alleen dagen waarop ploeg B dienst heeft, worden meegenomen. Vrije dagen blijven vrij. Een bestaande registratie van deze collega wordt nooit overschreven.
 
-Met **Intrekken** bij een ingeplande vakantie haal je die weer weg. Met **PDF / Afdrukken** maak je een vakantieoverzicht per medewerker en periode.
+In de lijst **Ingeplande vakanties** staan eerst de lopende en geplande vakanties, op datum. Daarna komen de afgelopen vakanties. Elke regel heeft een status: *Lopend*, *Gepland* of *Afgelopen*. Valt een vakantie in een ander jaar, dan staat het jaartal erbij. Met **Intrekken** bij een ingeplande vakantie haal je die weer weg. Met **PDF / Afdrukken** maak je een vakantieoverzicht per medewerker en periode.
 
 ## Operators beheren
 
@@ -235,7 +235,8 @@ Per werkzaamheid zie je per dienst (ochtend, middag, nacht) het minimum en het g
 1. Kies het jaar, de periode of de datum.
 2. Kies bij **Wat wil je afdrukken?** het rapportonderdeel: dagrapportage, cyclus, maand, statistieken, vakanties, operatoruren of rooster.
 3. Kies **Rapport samenstellen / PDF (1)** en controleer het afdrukvoorbeeld. **Maandrapport als Excel (2)** maakt een spreadsheet.
-4. Met **Maand controleren** zie je vóór het afdrukken of er diensten onvolledig zijn.
+4. Met **Maand controleren** zie je vóór het afdrukken of er diensten onvolledig zijn. Gelijke punten worden samengevoegd, met de datums eronder, bijvoorbeeld *Dienst is nog niet definitief afgesloten · 11×*.
+5. Voor een vakantie-PDF kies je bovenaan bij **Filters voor de vakantie-PDF** de medewerker en de periode.
 
 Een ontbrekende afdrukknop betekent dat je het afdrukrecht niet hebt.
 

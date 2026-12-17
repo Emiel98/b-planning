@@ -1,9 +1,9 @@
 ---
 title: Technisch beheer, beveiliging en bedrijfsherstel
 subtitle: Systeemstatus, migraties, back-ups, herstel en onderhoud
-version: 1.0
+version: 1.1
 published: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 audience:
 confidential: true
 order: 7
@@ -48,6 +48,13 @@ Dit handboek is **vertrouwelijk** en alleen zichtbaar voor de hoofdbeheerder. He
 | R2-back-upopslag | elke 6 uur | Geen nieuwe externe back-ups of documenten |
 | Automatische back-ups | elke 5 minuten | Geen recent herstelpunt |
 | Pushmeldingen, e-mail | elke 5 minuten | Meldingen of rapportages komen niet aan |
+
+Bovenaan staat een **samenvatting**: hoeveel controles *actueel en geslaagd*, *verouderd*, *mislukt* en *niet gemeten* zijn. Je ziet dit in tekst, niet alleen aan de kleur. Daaronder staan:
+
+- de laatste **automatische** en **handmatige** back-up;
+- de laatste gegevenswijziging;
+- de status van de **synchronisatie**;
+- waar je **beveiligingsupdates** vindt: Dependabot-pull-requests, die nooit automatisch worden samengevoegd.
 
 - **Controles uitvoeren** draait alle controles direct.
 - Een controle is **verouderd** als hij 15 minuten na zijn eigen interval niet is vernieuwd.

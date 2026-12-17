@@ -2,7 +2,10 @@
 // De echte wrangler.jsonc verschilt bewust tussen main (productie) en staging; kopieer staging nooit over main.
 // Secrets (SESSION_SECRET, LOGIN_PIN, VAPID_*, GOOGLE_MAIL_*, GITHUB_STATUS_TOKEN, CF_STATUS_TOKEN, PB_FCM_*)
 // staan NOOIT in dit bestand: stel ze in met `wrangler secret put <NAAM>` of in het Cloudflare-dashboard.
+// Productie (main) gebruikt daarnaast: "main": "worker.js", "keep_vars": true, de R2-bindings BACKUPS en DOCUMENTS,
+// "compatibility_flags" en de servicebinding STAGING_HEALTH naar de test-Worker; zie scripts/integratie/productieconfig.mjs.
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ploeg-b-planning-VOORBEELD",
   "main": "staging-worker.js",
   "compatibility_date": "2026-11-24",
@@ -25,6 +28,8 @@
   "assets": { "directory": "./handboeken/dist", "binding": "HANDBOOKS", "run_worker_first": true },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "services": [],
   "workers_dev": true,
   "preview_urls": false
 }

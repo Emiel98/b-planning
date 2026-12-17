@@ -1,9 +1,9 @@
 ---
 title: Handboek voor de 2e man
 subtitle: De supervisor ondersteunen en vervangen
-version: 1.0
+version: 1.1
 published: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 audience: second, supervisor
 order: 3
 ---

@@ -1,15 +1,15 @@
 {
  "format": 1,
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "appVersion": "49.8.0",
  "handbooks": [
   {
    "id": "hoofdbeheerder",
    "title": "Handboek voor de hoofdbeheerder",
    "subtitle": "Accounts, rechten, instellingen, beheerdersdashboard en handboeken",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [],
    "confidential": false,
    "order": 1,
@@ -67,7 +67,7 @@
     {
      "id": "testcentrum-alleen-testomgeving",
      "title": "Testcentrum (alleen testomgeving)",
-     "hash": "4dea627e955a6629"
+     "hash": "d032f81ba3a3df45"
     },
     {
      "id": "veelgestelde-vragen",
@@ -82,69 +82,69 @@
    ],
    "pdf": {
     "file": "hoofdbeheerder.pdf",
-    "sha256": "0f073f6eb1f69200f7bda485d296f4c7217236d6f52199198696eff215e920a4",
-    "size": 2252499
+    "sha256": "f8bf6450e3ce225998ed2292c0f34dd7e1fc2ee4d503721fc06d7dfacfc43fdb",
+    "size": 2230871
    },
    "content": {
     "file": "hoofdbeheerder.json",
-    "sha256": "6111f3a454886e7a7db63789e6ac6dc5db3af1081f1fe97589f7b82c2709befb"
+    "sha256": "0e4fe75071ae8d8add462514056e3397cf0d2150d290af47a50c1f1a6c70ca09"
    },
    "images": [
     {
      "file": "ow-account-detail-desktop.jpg",
-     "sha256": "8a34ad42d0824c0255c31e637ef663ae41d9564cb5877720141a88eed135967f"
+     "sha256": "4deb0c4e68e1e659e92b768a3acaf4a8a22b99e8162eaa86b8f88c55334c3452"
     },
     {
      "file": "ow-account-detail-mobiel.jpg",
-     "sha256": "62d455f72aed9e9c58eb22010ae839a0c97408efd1b63d5086ff248d745d48d8"
+     "sha256": "dd5d877baaf509fd714ca155ef26c4a7ba824a5b3f2252728f6ac13775a3187d"
     },
     {
      "file": "ow-accounts-desktop.jpg",
-     "sha256": "4434b3b1c979600edd86a17da9874c6eac87138417f381256e36e5061ca942f6"
+     "sha256": "f593bb742ac0826726dfbb5e19cb3d21e37c9d26bd5d0a24d935323905ef9efa"
     },
     {
      "file": "ow-accounts-mobiel.jpg",
-     "sha256": "e3a198e507626b936561418e32f827346dc9ad07dc0b6b91fb325192ea75b31f"
+     "sha256": "dabd7b2ac5c24d31d7ebce526457dabd2874c9e0e71b83992e6db836ce9b0f99"
     },
     {
      "file": "ow-apparaten-desktop.jpg",
-     "sha256": "8fe38069c78219f525ecaefe6d1f6bc121d160537935d00280194572dce0b64b"
+     "sha256": "265754db4596afc8f4133318d1e37daf2dfa0f35d7df1ffcb5609845659886b2"
     },
     {
      "file": "ow-backups-desktop.jpg",
-     "sha256": "eaf60a38635e78d17e91fb7e511eda3913a27bac4a40599d686f8267cb55060b"
+     "sha256": "e285fa1a06181c2224c9b3410f8233f829a99df301fc4c8df332d660f564cd34"
     },
     {
      "file": "ow-beveiliging-desktop.jpg",
-     "sha256": "aca70b7380e1b0410325965352e9212fa0dce4ed62cf37a6becfc4f1c8b0ee93"
+     "sha256": "ce9c16ab63adbac82be09dad8bd70de1d6e9c20e03f0bc4c1e62c825987666d1"
     },
     {
      "file": "ow-beveiliging-mobiel.jpg",
-     "sha256": "9fbeca9c63e1d63abeff49ba8f92af282601d26aa357723fcbf5ec13a82cd6e3"
+     "sha256": "0994ff440d50021443f88facb11ab68460bbaabd087452652a73e6afb98ae403"
     },
     {
      "file": "ow-dashboard-desktop.jpg",
-     "sha256": "dcdd041b4a4aafdfaf6d05b4c4aedfe00de3d535a095c25bbe6f251893f35b76"
+     "sha256": "5ae3c7dfb13d801f6df3fcf7e047360707a5a1b729ea54afc3c3b0ebef76f953"
     },
     {
      "file": "ow-dashboard-mobiel.jpg",
-     "sha256": "d990386e752d211a5f29820eee0486e2e1cc9f1a07b3d74c0501d7576e0d40bb"
+     "sha256": "3bc6324abed016c794c0c9d2df976e0bec16f1d23d0db0856330428d38885765"
     },
     {
      "file": "ow-handboeken-desktop.jpg",
-     "sha256": "212b34bc44a4ad55476dca16ab6dc9b422b0eef9e031b9de1bc7d7a6cbde4707"
+     "sha256": "b1409fbee7405c00cfa9322ffa4b194041ffb0526abb639b0adeac5d8028ea7c"
     },
     {
      "file": "ow-instelling-wijzigen-desktop.jpg",
-     "sha256": "210b6e53aecc9559d68b775ae73b97ff43a0c313cd002b3392df7c8fec32361e"
+     "sha256": "9aeda88c10459149deb058dabadf0fc53be31e3ceb89e7af237c77aab981a58c"
     },
     {
      "file": "ow-instellingen-desktop.jpg",
-     "sha256": "7d9c72b0764bc91ba59b66b4df78ceaea00da25b56e23f329ac45db2cc52e2f7"
+     "sha256": "a6b6f68cdbc9e956498636b4df3cfabe84040c810e533ac4ca579af7db56a14f"
     },
     {
      "file": "ow-instellingen-mobiel.jpg",
-     "sha256": "df70ab4b8e0cc9add9ce7cd18b08959db6618d2c759172b39eabf3e3bf642057"
+     "sha256": "8a2fdfd615eeca4b22e4356dd1c75590c9d1ecc0c426dd045ccdb180f471eed2"
     },
     {
      "file": "ow-menu-desktop.jpg",
@@ -152,27 +152,27 @@
     },
     {
      "file": "ow-menuvolgorde-desktop.jpg",
-     "sha256": "976fc226c01ff51cd8927f1d926135731f5d743b943a8a960bac56c076859173"
+     "sha256": "f712c56595cacf987ff6ea8ecd082107abad064399930c5035b86970e356e075"
     },
     {
      "file": "ow-onderhoud-desktop.jpg",
-     "sha256": "cac2ea2e322e44b868d51759d3dda9f0e0ba42727de8771392bf199f1ef69f77"
+     "sha256": "5d1746497152ee8ab37456e74b349ddf668cfdf36e80ced024257f6b6f868c1f"
     },
     {
      "file": "ow-rollen-desktop.jpg",
-     "sha256": "ea59063ed8839dfacf3b71faf60609991634c8f92fff9b605b916c6927df4a53"
+     "sha256": "a1bb38086b030df5c150afb483c5009f930655c9f0ae1a6036fd28e8e26b4084"
     },
     {
      "file": "ow-testcentrum-desktop.jpg",
-     "sha256": "dfae62a18c64bdf6cae75d40f9cf8f90f8ff3d51fe5a08efe974a1be511b4fad"
+     "sha256": "00e2fcad68ac3bcf2a35570a6ad2cf99fde41d9c702a412c5cd475703ece7806"
     },
     {
      "file": "ow-wijzigingslog-desktop.jpg",
-     "sha256": "35718ebfa02e01122e92bcc9c05b54fbd66e6a1f8f8f9f2c33facdb0cd2b8896"
+     "sha256": "c67e78b942e06b1c16f4493ea82f1fbca6d5e2a609e2600c2e681c0557b54da5"
     }
    ],
-   "sourceHash": "22191dfa98b0040b5dd564ac",
-   "printHash": "2ea17084afdb8d3500eb1064e17433d9958ed51859fa7a521365f5351173c036",
+   "sourceHash": "68eddf74ddac8b08059c2d0a",
+   "printHash": "0eb3aee1dd756471b91e8a61c620688f2eaa4c78bd39ac05dd726e32546441ea",
    "checks": {
     "errors": [],
     "warnings": []
@@ -182,9 +182,9 @@
    "id": "intelligente-planning",
    "title": "Intelligente personeelsplanning",
    "subtitle": "Dagvoorstellen, prognose, kwalificaties en bezetting",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [
     "supervisor",
     "second"
@@ -250,49 +250,49 @@
    ],
    "pdf": {
     "file": "intelligente-planning.pdf",
-    "sha256": "5922aa0e29f9a81cb0deef92e432fff756e39cbc0ae669ca332706a2ac1618bb",
-    "size": 1114994
+    "sha256": "77b9e43b0c9d68e0fd277b2a8b857f9c41e0ea4d081a8a2a111624925380d16a",
+    "size": 1109915
    },
    "content": {
     "file": "intelligente-planning.json",
-    "sha256": "f8d56c709a1843dd2857c5f8612a55ddc6d89b45865c61b038f098d3172c63b5"
+    "sha256": "bb00fda58a5cb154105dbabd0df453693e9aae4801977f426467706c44c5f27a"
    },
    "images": [
     {
      "file": "ip-kwalificatiematrix-desktop.jpg",
-     "sha256": "aca211d9eae7eaf5781f943de7e0d802b7a2d23f7bf11a265daea40dd528bf56"
+     "sha256": "d8aa7913707b4031b6dd813f946e72fce98f4dc7d0e53309e31ad79c2fc1efab"
     },
     {
      "file": "ip-leiding-desktop.jpg",
-     "sha256": "061a961e4e8aa3dc4caf48ac63d83abcf14d2e0666b8ef9bdc3c662b1ca09368"
+     "sha256": "9dca0cde104d8e6eacdbea4309be86d56e85473f27e29b140a76c2df4c572405"
     },
     {
      "file": "ip-minimum-instellen-desktop.jpg",
-     "sha256": "b381541f53db39c6a1e419adadc54fe7aa57208411523bb8bfb7b89a49658405"
+     "sha256": "9c3ef13599779df033ab712fef9f7b214d978f675efff0cb939209cdf315bad8"
     },
     {
      "file": "ip-planning-desktop.jpg",
-     "sha256": "331c7f760ccd17de11e1a1292379da8e2f234f7712b3cf1ba02d4620715f9d9d"
+     "sha256": "0c57116db7c9f22568070e73030f9d2a343cf7a6df49a34bdc3ce227a54cd15e"
     },
     {
      "file": "ip-planning-detail-desktop.jpg",
-     "sha256": "ffcb3069b33a3258c4fcb56b644f464812250282978265c9f36fe0e787abbef0"
+     "sha256": "fb20196d62e4ef3036fb018a64966b59ef2b3e7de7f7eba27e7e5a1b38741357"
     },
     {
      "file": "ip-planning-mobiel.jpg",
-     "sha256": "d1d61a2204d1a3f5e364748da482a8f49648fadbc5211bdcc1375d9f5645e6be"
+     "sha256": "2498011af9b29561a52b0349e72d048d3c3cf8fe622cee749565f1363e5ecec1"
     },
     {
      "file": "ip-prognose-desktop.jpg",
-     "sha256": "8baafd23a4a191871440f8569ce0d4dd7b3bf1732053f007e33c006c139cd6c7"
+     "sha256": "cd318491a3d57557a874c070994ff6eebcbc560e6d4629068d0c5b3d176b5249"
     },
     {
      "file": "ip-prognose-mobiel.jpg",
-     "sha256": "f39d340525985303ef022eb3e3103a4ea54578c38ad6c4783e340c6f5fa04354"
+     "sha256": "1825f8a513a6d3d77f83ad9bcf6c4bfc35d8e3c7b0a5ff6d2397f21430074a07"
     }
    ],
-   "sourceHash": "8b5468b30f9b8c22fe0b43bb",
-   "printHash": "4ead8df17ceed7522951374da61befdf1869a80b501681cd4fe16ce9f7024438",
+   "sourceHash": "01a2db2fce41c77f0fd083f5",
+   "printHash": "6e53ac84e84aacb83e904432b4b3439a185af4fb0fb2a399302b98583a3ee06d",
    "checks": {
     "errors": [],
     "warnings": []
@@ -302,9 +302,9 @@
    "id": "operator",
    "title": "Handboek voor operators",
    "subtitle": "Inloggen, je planning, rooster, vakanties, overwerk en meldingen",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [
     "operator",
     "second",
@@ -386,105 +386,105 @@
    ],
    "pdf": {
     "file": "operator.pdf",
-    "sha256": "45d56509077b32b6e120b427f722493c1d88fdf2833abb26cc7594c7740f70f0",
-    "size": 1959587
+    "sha256": "cc58dd10cf1e687013c66de4d310c148fd9371ae7ef57809310509ceeb73c276",
+    "size": 1949582
    },
    "content": {
     "file": "operator.json",
-    "sha256": "8f495d9db5d04f325d3cee4be32f2e10eb0d5c452750776ab41e5496cc27b304"
+    "sha256": "3aee3cb9c389baf332e157fe4f8b8c5c468afee0215441f1012577b0cb7d2a5b"
    },
    "images": [
     {
      "file": "op-activeren-desktop.jpg",
-     "sha256": "a868cb77803025db411089d8460f30a48da480bc7f44c98a2955e0091c7d6367"
+     "sha256": "5ce3811b5c3d98a77690765f95fc5221f216da75fd6ba26063f10b45c632a82f"
     },
     {
      "file": "op-activeren-mobiel.jpg",
-     "sha256": "0289e89b5a048a4f1457b0ea20ac6be66e4410eeb131efdcc54dcb395c64aa92"
+     "sha256": "f4a4b05f0a433ed813df57a581edb0319f4b69fc63214719fd19d4031bf0ad37"
     },
     {
      "file": "op-documenten-desktop.jpg",
-     "sha256": "8b4fc0e5bd9c310bdef3567f99184ac78bc1902795c7705b4c10780ebd0038b4"
+     "sha256": "287f386d9585d688dc30751666b9b492964fb2e3be56350c67008d47a77c38f3"
     },
     {
      "file": "op-documenten-mobiel.jpg",
-     "sha256": "cd30f3514a01b6a279d54952430176b76f28609566437a473f37b8d5e60f9686"
+     "sha256": "1c418d09cd4410817529de0a2fd966bd59a188025381b4b807592dad9d7054ed"
     },
     {
      "file": "op-extern-desktop.jpg",
-     "sha256": "264cffd4b401648159d62eea2533af96c430e67c95a062d597e95d4172566741"
+     "sha256": "945131857cd387dd3eb521860d61d5bc8694ef7e19539de3d7d7d505c1da7fbd"
     },
     {
      "file": "op-extern-mobiel.jpg",
-     "sha256": "de3abfb32088a139197033ce90971fd92db36be4145a33caeeffd3ac8cfd2915"
+     "sha256": "174d2f6f2fcc11e83ad5b3dce6183537020d74a654fe14994ce09573796d72a9"
     },
     {
      "file": "op-handboek-lezen-desktop.jpg",
-     "sha256": "a7671d86c4f17fe0a6f51c1f37c82058415bdadde5d916b8571b025d1840d96c"
+     "sha256": "912cc7773904ca66d89c749a4a99afb6c469eb3838381006b346e1e03289ea60"
     },
     {
      "file": "op-handboek-lezen-mobiel.jpg",
-     "sha256": "fe552f4aec03256223e49f0c39bcb2ce6885d69e5d49633fac32b2320f8c5cd4"
+     "sha256": "f72835c4d2bc434f8cbcfd2d466fa031d8a637fedfe979b9f52625a6366a0604"
     },
     {
      "file": "op-inloggen-desktop.jpg",
-     "sha256": "87739ad0385ed4bcc8e62ce13e7a0e8345d1b0d225cb39bd6a1190a870476933"
+     "sha256": "0cf1eecd29c70826b4f1efc09e67d2422a2915b516f639d226f377a7cf430d30"
     },
     {
      "file": "op-inloggen-mobiel.jpg",
-     "sha256": "bf081686c37945da994bec5fbf429b58970ade9154735e28afc716bbb3372396"
+     "sha256": "53d380260c3b4eebd5569a2175b5e562d2ac2cf0310243000011bc78908a685d"
     },
     {
      "file": "op-instellingen-mobiel.jpg",
-     "sha256": "d1aa58d8256ac6262f8c1760a20c54e57929e8549053d200ff897746f88bd6aa"
+     "sha256": "a261f5141c62b4c494c3e7fe2cb2e7af1ac0f978325146457863c1d644756765"
     },
     {
      "file": "op-meldingen-desktop.jpg",
-     "sha256": "2a4b9352f2d9fb1952a465175d3a0bb2d2c26be6c7ea3be0daa58771c06468f7"
+     "sha256": "92bcbe716d7ffa975da5798d5829c4f14034deaaa765eec91fa7c86909fe96bc"
     },
     {
      "file": "op-meldingen-mobiel.jpg",
-     "sha256": "c5fb33405e52dcc89c8e1bfdee64ff3c41535ff8bb817d671bd985c795755596"
+     "sha256": "b189841f21846c15bda0d5060d5c5a2824ceff3cd69b5ffe10c984dcba4356c6"
     },
     {
      "file": "op-overzicht-desktop.jpg",
-     "sha256": "4189f708b70c99ee7ee6de064326a3c64a436a100e935f116e9ce91f494f5e9e"
+     "sha256": "1dd95bc23abd375cfbbc0c7c3408f88c7464ddfc058126ed6dfaa6ece555ec59"
     },
     {
      "file": "op-overzicht-mobiel.jpg",
-     "sha256": "cc40a49dcf80d6f7a02a0bb41d439c5eee4f9e12613ec078bc9dd750e30727e0"
+     "sha256": "dfd16254d91d137b943725a2c8c2d07f044507f91e57fd2e3f1a52a5b6df090a"
     },
     {
      "file": "op-planning-desktop.jpg",
-     "sha256": "20392afcf9f464b58d78d1c4779ce1caf5692656f1b3364f6ca851aabdd0acb6"
+     "sha256": "d39d584102c69a8b42654a5c57f0a6f496ffeeb92eaf31747e2d6cba904c56a4"
     },
     {
      "file": "op-planning-mobiel.jpg",
-     "sha256": "b26c48469c7911146db91e2f593b59879741eb5f566f6057b4dbb7dbf4f152db"
+     "sha256": "2949822ecf78fceed154fe7cb11985ba6ada79cc9981e3665ba8872b8a609639"
     },
     {
      "file": "op-rooster-desktop.jpg",
-     "sha256": "8983ddf5047ae9571669423b22512ca3d0d4d3f05296c332d7012faaa2f4b07e"
+     "sha256": "59849c23a93ab5e3e3d770e2cf01e5086b60ed17e290e80048f769f4ddf777d7"
     },
     {
      "file": "op-rooster-mobiel.jpg",
-     "sha256": "1fd7714e000507f8a1166b0e0b6c76927c76f26a4d3883ef70187299f01bcbac"
+     "sha256": "295e06ad4908d41c24c2b87b7bf98d67efa2c241eb2593669864e8838b56a1fa"
     },
     {
      "file": "op-vakanties-desktop.jpg",
-     "sha256": "1a667779264acb696a05da3ae547a8fa85e639cc29c66c8a657b11b57f084d00"
+     "sha256": "881bdde928b730d56d079de4b7622ed9119fe803272541a2f6a738a4780f6a77"
     },
     {
      "file": "op-vakanties-mobiel.jpg",
-     "sha256": "563cd1d43eda51b4a71000d499dcb62d142e4138c07247fb97f29b085c7cb2e6"
+     "sha256": "7c4b7de30700a5a84d3e0e98b5ec43660e654860ba049ff99c86f227e58bd13e"
     },
     {
      "file": "op-vergrendelen-desktop.jpg",
-     "sha256": "75a990d08f4ba40d262215df7aa1d7a1498c1a8be2ed4ec0da371f2bfaec38db"
+     "sha256": "902ff459e2529ad58071a2036347eae124007a195379178c45814945400ac10e"
     }
    ],
-   "sourceHash": "e2ec1549f3ef00700e031939",
-   "printHash": "5a146e84773c5fd1e00b7bb9f1d7fb1b1118b29d73667e303ac363090b3462b9",
+   "sourceHash": "efff1f5e097f9a533cbd0ca6",
+   "printHash": "c170c899941f2f2e8c1794bcd039a477d987600b20858856636b4a92c8d55db5",
    "checks": {
     "errors": [],
     "warnings": []
@@ -494,9 +494,9 @@
    "id": "procesbeheer",
    "title": "Procesbeheer en productieplanning",
    "subtitle": "Processtappen, installaties, routes, dagorders en de rekenmodule",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [
     "supervisor",
     "second"
@@ -557,37 +557,37 @@
    ],
    "pdf": {
     "file": "procesbeheer.pdf",
-    "sha256": "2d76a526445c0b02905e906da0dd41248bb50286f64643a01808a2387419dade",
-    "size": 1147010
+    "sha256": "d61fb847e584bbcbdfd50e83da1d3e549a0e48136fa184a8a2e6c4dd5ac13e8f",
+    "size": 1143392
    },
    "content": {
     "file": "procesbeheer.json",
-    "sha256": "895068ce49cedc0cfed312e876fae3da844c0bca4bde678e3576165b0503cad0"
+    "sha256": "b595a0799aa1f4e0332e5fd245997022f4bed50d270423ede94d0e3589925692"
    },
    "images": [
     {
      "file": "pb-dagorder-desktop.jpg",
-     "sha256": "8bb8d806ccce09a71b2de2a3c5feee7096a2807a6501f64ad5012507ef5ff303"
+     "sha256": "b1f45e1e8905413877f87778ca3dfc94a6494810bc12577d389c777ffe2ee7df"
     },
     {
      "file": "pb-hulp-desktop.jpg",
-     "sha256": "9baec0c6ce3f97fcb8e0d02656ecd500c68c2390ab9e934dfbc16c3e0197b09c"
+     "sha256": "622746ff6345d488cd99d9e54b514a928ec75ca90396f6deed659ca61c5f0e29"
     },
     {
      "file": "pb-installaties-desktop.jpg",
-     "sha256": "00f573ccdad493e53dc0d8541fd45196494108aca414b6b88c069b9d061ae1be"
+     "sha256": "211b42bfe7ee8813babcf73c554e123126f23f7f1ea29111c5abbaddec83189b"
     },
     {
      "file": "pb-overzicht-desktop.jpg",
-     "sha256": "60956dd4105c59d213729e4cc4f2f82219a7321ec15d6dc8d368e7eaf3c90190"
+     "sha256": "729226d7b5d34fb4858e12b382eebb5e60a98740e455960ccdb491ff0b39d611"
     },
     {
      "file": "pb-overzicht-mobiel.jpg",
-     "sha256": "148c0789f096d262feec359c6b34b991edc5e2dd9136dd18ab0157332443c6b1"
+     "sha256": "f7b84eb2efe6beca14241a932e77f3285bba04696a4d7590a28fc3ae16d173c4"
     },
     {
      "file": "pb-rekenmodule-desktop.jpg",
-     "sha256": "08f3b2d6108732ce08ed95118f734669019894fe1645d49dd1c31c2147092cc6"
+     "sha256": "93aeb492f593db0ca16a77f1f9767c1e91afcb9bf67f62d2ad0949351540a9e0"
     },
     {
      "file": "pb-route-editor-desktop.jpg",
@@ -595,19 +595,19 @@
     },
     {
      "file": "pb-routes-desktop.jpg",
-     "sha256": "e5894ba40f9fbb0f03df3a897da4bc4e0024fc5704cd2d36e2acbea6f54c90d1"
+     "sha256": "f3fefad48c5d21391c75e15db911e8e475bffa9b8fc30554f7f26ba7ef7b4002"
     },
     {
      "file": "pb-stap-bewerken-desktop.jpg",
-     "sha256": "f80b5c77038d8e4c5029f1eec5311dbc5ce5bd2c866994c8fb8944730cd4e7f9"
+     "sha256": "fab78ce41aa2f7575d4c88c9f869a12c1ab7609908a9333ba5f1aa23fa7e062d"
     },
     {
      "file": "pb-stappen-desktop.jpg",
-     "sha256": "6e7913d73dbb0ca976abe3eeb52a1e1baf4cee3251656606ec8e62ec879abafb"
+     "sha256": "d81b493d124439a077027e3d7289759739e7887ce019b9b2f1bc9c882bef8b15"
     }
    ],
-   "sourceHash": "3772f6c0ae3cbae12c75cf01",
-   "printHash": "58a53731722c57f27ce905c769f6bc8495b60e7fa8d3518d8801bd7f3f0c40b2",
+   "sourceHash": "27eb13d3732fea9917b7a5d4",
+   "printHash": "eddc34cd110589701205040d958310691488097b14cf65550d0ff78b658b6b87",
    "checks": {
     "errors": [],
     "warnings": []
@@ -617,9 +617,9 @@
    "id": "supervisor",
    "title": "Handboek voor supervisors",
    "subtitle": "Dienst leiden, registreren, controleren en afsluiten",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [
     "supervisor"
    ],
@@ -654,7 +654,7 @@
     {
      "id": "ploegenrooster-en-vakantieplanner",
      "title": "Ploegenrooster en vakantieplanner",
-     "hash": "2be3c5cbe42722d8"
+     "hash": "0e65252eda2c88c4"
     },
     {
      "id": "operators-beheren",
@@ -679,7 +679,7 @@
     {
      "id": "rapportages-en-automatische-rapportages",
      "title": "Rapportages en automatische rapportages",
-     "hash": "17670e1aafd5893d"
+     "hash": "77a6778c514dc67b"
     },
     {
      "id": "extern-overwerk",
@@ -714,49 +714,49 @@
    ],
    "pdf": {
     "file": "supervisor.pdf",
-    "sha256": "75a4f6278688870e3148494f4d35f8470e53da0c5984f2b5f06890b87414a9ec",
-    "size": 3696937
+    "sha256": "1e29fe0280dde16fc6764ee2218ce4d40ce4535334f3536f76687da50483cd6a",
+    "size": 3668656
    },
    "content": {
     "file": "supervisor.json",
-    "sha256": "ecf148e5451b31e75bb910ae7f8875eab1edf845d3c6d00de98f4525e2a5f2dd"
+    "sha256": "a779a32c7a3ebc414e09a6633522d25bd4791bd7c91e758a2dc288a5142d32ae"
    },
    "images": [
     {
      "file": "sv-backups-desktop.jpg",
-     "sha256": "3613fbc7c7aa4f4902aa768116260f3d7411ed4dfa0390aa80162d80b5cd6da4"
+     "sha256": "4b3cba3fde724f524168760b1442df4979e8be6337125ff5274ddcbd7b8376fc"
     },
     {
      "file": "sv-checklists-desktop.jpg",
-     "sha256": "d9517392f85f0c02de568272be124886685d6dd2308a6025bf8b2207a04defb4"
+     "sha256": "be411007b87511ea163bdcd8bdffe19df577413a74ac4f937005efa09feb3181"
     },
     {
      "file": "sv-checklists-mobiel.jpg",
-     "sha256": "3ed8509a455ac552f8b06b92477105374406ab825f44eea62f33c8e88bac525d"
+     "sha256": "d43e5774a75f9031f563ade1fe769dd1955a68e16cb3f8976ebb97f6dc579369"
     },
     {
      "file": "sv-controle-desktop.jpg",
-     "sha256": "ea72b1757dad9caf8003ff93f3edf289f50f262ad16952166778cb185a5300ad"
+     "sha256": "d6aa2286d309c5c71bfb4e783082c53e409e24e06e9d56c51c87db2c0c903049"
     },
     {
      "file": "sv-controle-mobiel.jpg",
-     "sha256": "5fe4a5843b179ed93f384eaea2701cf773270a79c17cceab759ba7f6dd557064"
+     "sha256": "d43d5e9cb229bb5ab753081fb695cb47ffd5cc5c9f77571c11afc97127bedbb7"
     },
     {
      "file": "sv-dashboard-desktop.jpg",
-     "sha256": "7386b8307a407ffe18fedf30944b635b0d48fe2c8e56584dbe90048314135c76"
+     "sha256": "f9c0b00a36e58069273f41211d85d1b26d6d46a9f537da648229ca604ddd3907"
     },
     {
      "file": "sv-dashboard-mobiel.jpg",
-     "sha256": "99ba259a94588c9c9f7f42c29af2c989a6a5beb5dc2e9de98200a8d3123b2781"
+     "sha256": "52c8b22f2e94121f9f6065fe105963db9ce08a7e3864a6bd28014bb67e3606d0"
     },
     {
      "file": "sv-dienst-desktop.jpg",
-     "sha256": "e12687b5aa3f3f72a5793d0aaf0779babff71334b63828a881c1715455cf7f22"
+     "sha256": "713bf5acb022ed277f8d06e2cce698253e8bb87f85ee2cee0e18fff396e9fcb1"
     },
     {
      "file": "sv-dienst-invoer-desktop.jpg",
-     "sha256": "9b791acc514f55e5c2353d37a9518410f4782c85187ac25ad740a45c368bfc5b"
+     "sha256": "0e55a448529f938636aba8735236e8ac4bcc818e20b4b8642127ca132d844e83"
     },
     {
      "file": "sv-dienst-invoer-mobiel.jpg",
@@ -764,31 +764,31 @@
     },
     {
      "file": "sv-dienst-mobiel.jpg",
-     "sha256": "ba6ed40b52d8ee2436f2a7b4566903156752ed462957e81bf1fde06759d137a7"
+     "sha256": "01ee3d2a5b95a3e6896a7ec5186581b0403295e01861d3e366c5742a522fd6b6"
     },
     {
      "file": "sv-documenten-desktop.jpg",
-     "sha256": "e6b3dac758e0340e4d2e90bba9c5468c1a7622b35db039e9c14b69a800de9db8"
+     "sha256": "438a3156416e8e31fe89b6af81954459b650a1c9e00b0a4e6fea81a4dad6bddc"
     },
     {
      "file": "sv-documenten-mobiel.jpg",
-     "sha256": "b6853cacc42ca0ac6f1e2c041b11aa4137e8abf7b25274c36511e33966143a11"
+     "sha256": "eb610d984d0cae4f4528de747c20855507c1c8b419ab78d68a4f56be765a9290"
     },
     {
      "file": "sv-extern-desktop.jpg",
-     "sha256": "b21821185a8e3fc1b58439888e8d2972a455e7d871b61012e2796571ad0f1c8b"
+     "sha256": "8e35c35f52232928c3c1c5e41ff8aacf1f14ab9f4e5b72570da965fe79031834"
     },
     {
      "file": "sv-extern-mobiel.jpg",
-     "sha256": "7f0ccea31c5be721acd7efc618e4efae3ef820700e9a3ea3c940ec6b418e8c4c"
+     "sha256": "60085dbf7b5c52d283ef17b0ea4f1be203eedb8256e522a367231e3969865f27"
     },
     {
      "file": "sv-kwalificaties-desktop.jpg",
-     "sha256": "8be7b2abf655629b7f68c508c1a989d70cdd598a53ccce676bf97853bd5e1eea"
+     "sha256": "76dc3e7ce78191a70ace4295bf0d22315cd8db88f2826f98ee5436d92983a896"
     },
     {
      "file": "sv-kwalificaties-mobiel.jpg",
-     "sha256": "f50513d2911cbe9783cfd126138d0e452acb445fc265ba6066c5878e987d2664"
+     "sha256": "e96c500d321806b16e1c35358b9b4bb8e6de1fa1ce16927f40cc30002e79cb6b"
     },
     {
      "file": "sv-medewerker-bewerken-desktop.jpg",
@@ -796,83 +796,83 @@
     },
     {
      "file": "sv-medewerkers-desktop.jpg",
-     "sha256": "732efc716192e7758e8eaf6dea8ea4a87332c0f6151dd0a1f7bd9cd2e59919c5"
+     "sha256": "c128e6dbd9599829d04229334a6bca0ee1843469a91882fa68dbc87b84b55170"
     },
     {
      "file": "sv-medewerkers-mobiel.jpg",
-     "sha256": "c9a5410246d148b413290de886dfddbdb5dc614d9f712fbbe2fb8219aced6735"
+     "sha256": "34d2367791ecff618030fa764354f1ccc791130a9b00b95794e8cabee40adb29"
     },
     {
      "file": "sv-meldingen-desktop.jpg",
-     "sha256": "e231b210784769abc401d976915b8949360953911fd05b8b410bbb6eb31c0ea2"
+     "sha256": "299e3365bf4bfa755d73c3940e5112b1b8244641a18cfa18154e894043820f38"
     },
     {
      "file": "sv-minimum-desktop.jpg",
-     "sha256": "49b3a221b1972e060fffba299e5a1ffd11bc3dd0edc83391d592880e77464d2c"
+     "sha256": "eb7d1b95205ee8511765f659aadadb347575ba6acb014a968e927dce24a0a7ad"
     },
     {
      "file": "sv-minimum-mobiel.jpg",
-     "sha256": "3fd71cb46c9a507946fa1690c135976646812edea4a2281620a108ae75c153df"
+     "sha256": "3e61df5dc149e8934b2cfcf814fdec09774f42ffe6f8536c9b0108c62eea7edb"
     },
     {
      "file": "sv-processen-desktop.jpg",
-     "sha256": "8dd6c5c046d83e00d06a192c3dbb4aca9da90c562e0af01954e4ab58624e7374"
+     "sha256": "3b54ddce1a34291f93f2a8596e5fb0780e34763bb35c70b5b99b6fdb50506fbe"
     },
     {
      "file": "sv-rapportage-desktop.jpg",
-     "sha256": "2028199f56c7e92982386b6acc59eddaa4bbc92fc1d8e919832c6fda7e8c1eb1"
+     "sha256": "537ec21d3a5a3493bd14b3ce8c77862481d2f88b6abd3b73f8dae820f04eccc5"
     },
     {
      "file": "sv-rapportage-mobiel.jpg",
-     "sha256": "5f34485f09946254f61ff60858fd20ca525ebb899ad93b7e88411993e02d35e0"
+     "sha256": "8d9bbbfc045581445b55ab1077fc9054ee176c10d30b5e9f4bda15bf1e99315a"
     },
     {
      "file": "sv-rapportmail-desktop.jpg",
-     "sha256": "f2d2b0d8049943572a2c675edd1dadcdc1710e9c2299bb4c514078ffc76d96c1"
+     "sha256": "552b20bd6b98018cf71947066519ce54f816149293b04ddc167555f1a96da231"
     },
     {
      "file": "sv-rooster-desktop.jpg",
-     "sha256": "2f513e6b2dab4d28d59dcab90e84c8d5f81a83bdf8fd3b6a4cee9489e6a99a86"
+     "sha256": "7e39fe9bc593ee585266c51b9c2829de53603fc8ee6b329b553f3f184d7c9fab"
     },
     {
      "file": "sv-statistieken-desktop.jpg",
-     "sha256": "9dc881a266b4664759079b2f0bbeeba267cea9088bc4bbcda737bf8df1239a5e"
+     "sha256": "2a9eb8409b87f695b02d105c7eca717d550d93f7c9bf13b539ef8093473c0355"
     },
     {
      "file": "sv-uren-desktop.jpg",
-     "sha256": "68212fc00c9a0922afa9d669360ee10baeef9b1da6b752fea94bc02014858e4c"
+     "sha256": "0c2a8bbffdcc89d7fb9031555cc7c932b5a45f969629cf8e0cfb88fe34abc5cc"
     },
     {
      "file": "sv-uren-mobiel.jpg",
-     "sha256": "8c4ff37317f01ed54c6f402781326edb138a3b42d66c02e393fc549ed33caf20"
+     "sha256": "46da8f9e2bce57d216f8f223fa9c2f11f5a250d8f4b50c8f8f32d235578b1d46"
     },
     {
      "file": "sv-vakantie-desktop.jpg",
-     "sha256": "7e3d585984e16ab1c2d055e067974079faca4c94b071ea8a02ab1c4f48fa6ba8"
+     "sha256": "c06d6d9d1471bd62bda8b3465fede84364529c883cef4d04f7f6d6c7fb2301e0"
     },
     {
      "file": "sv-vakantie-mobiel.jpg",
-     "sha256": "e337bc40e6ae734ad038b878ddd82973f665b7d0ed52d1c3bf4164a5fdbc5fcf"
+     "sha256": "ec59f11154ecc103da4974203fc663ced94b3eb266509cf8c04d914ba9f9fac9"
     },
     {
      "file": "sv-week-desktop.jpg",
-     "sha256": "5b6ffab3e88e002089fc0dce0bc3a907ef659bfa13cd6112680f7f7839c3e9ad"
+     "sha256": "239c05a445907c55647e856df82e947a3a2770936215924b9c34afca39d9770f"
     },
     {
      "file": "sv-week-mobiel.jpg",
-     "sha256": "77684d793a5278799e217dfdb396f17d88d3cc67c3949c6050a485d655b55604"
+     "sha256": "206004ccbfd0cdd295565a308679686d7f10163e735d85dd19a3cc8d6654ab4b"
     },
     {
      "file": "sv-werkzaamheden-desktop.jpg",
-     "sha256": "c7b8f7748343134d2ec38a4a370f9e46d551e276433bfd6acd66315c9618bb0a"
+     "sha256": "0e81eee65750d956249437b6b6962c0bd908240f2f949936a773ab8167c38c45"
     },
     {
      "file": "sv-wijzigingen-desktop.jpg",
-     "sha256": "069869e535341a27415f8cd6de216cf7e7630e79f9f5e3bac9d028dc66a6b3dd"
+     "sha256": "5655ecc79dd94169da0df97ea6f3d7045f5445e9c618198f1f9d3cb613f6249c"
     }
    ],
-   "sourceHash": "22c5e45f5437ed493c5c603f",
-   "printHash": "b7cdbc052bdd7c6339b4027330a11b090ceb344f962ad2a65b1c8042d8ac84d4",
+   "sourceHash": "fd44b4ab11ce4462bfd678c3",
+   "printHash": "ac4fc441b92bf2cc32c35e2445e910ef61cdf44dee9fdc58531c88e81c0a279b",
    "checks": {
     "errors": [],
     "warnings": []
@@ -882,9 +882,9 @@
    "id": "technisch-beheer",
    "title": "Technisch beheer, beveiliging en bedrijfsherstel",
    "subtitle": "Systeemstatus, migraties, back-ups, herstel en onderhoud",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [],
    "confidential": true,
    "order": 7,
@@ -902,7 +902,7 @@
     {
      "id": "systeemstatus",
      "title": "Systeemstatus",
-     "hash": "487a68a42311564a"
+     "hash": "f860442999c9bff0"
     },
     {
      "id": "databaseschema-en-migraties",
@@ -942,37 +942,37 @@
    ],
    "pdf": {
     "file": "technisch-beheer.pdf",
-    "sha256": "fda6ac1639822cc430daf0299ed52216afd56d86bc192b145902a92c9e00bfdc",
-    "size": 758445
+    "sha256": "115170a73b11d6628862fe20e28bea4443cc25a4cbfca88ce41c0b2077adad37",
+    "size": 752543
    },
    "content": {
     "file": "technisch-beheer.json",
-    "sha256": "ebfe5db20379ad3ad3bfcc537efb5325aee651f67978fffdc380021981041787"
+    "sha256": "3fe77bee47a5c2ded069046c9fcf9c73b4cdb63269bceab278c9b23d0608c942"
    },
    "images": [
     {
      "file": "ow-backups-desktop.jpg",
-     "sha256": "eaf60a38635e78d17e91fb7e511eda3913a27bac4a40599d686f8267cb55060b"
+     "sha256": "e285fa1a06181c2224c9b3410f8233f829a99df301fc4c8df332d660f564cd34"
     },
     {
      "file": "ow-onderhoud-desktop.jpg",
-     "sha256": "cac2ea2e322e44b868d51759d3dda9f0e0ba42727de8771392bf199f1ef69f77"
+     "sha256": "5d1746497152ee8ab37456e74b349ddf668cfdf36e80ced024257f6b6f868c1f"
     },
     {
      "file": "ow-schema-desktop.jpg",
-     "sha256": "1ec8d3470a39604cdfa9622356cd3c4b74841802f0a58802ba25a5aae8a479d1"
+     "sha256": "ea8735b405355165481fc273ac3e4873be0b3e2a45aeb3cc635f26e2bf599639"
     },
     {
      "file": "ow-systeemstatus-desktop.jpg",
-     "sha256": "e5ec4c0a1160a4b9c3266ef984f845c7985c85cd2e5fa0f63ecb3d1041185415"
+     "sha256": "d727ef443d8492b4b2273ef618cd031f16f15d92b25f18cbb742d433591b16c7"
     },
     {
      "file": "ow-systeemstatus-mobiel.jpg",
-     "sha256": "469581767c75e100ed99e1e342b955227af3012907131f637f5cf9db0597492d"
+     "sha256": "67ea2f1a794e326ca142f40ad3914645d0db853db0b8e26ff3ec35086fcc67b4"
     }
    ],
-   "sourceHash": "743e0629611adc9996930088",
-   "printHash": "c652fe27415d441f5319c935e5d9458121956f72b89ed9dd9c82fbb46f933af3",
+   "sourceHash": "5f06fdaf03d2dfb38e94a270",
+   "printHash": "5776de7987d45b1340c66329d55867e5fd828cb4b24b04051686a4330f05ede7",
    "checks": {
     "errors": [],
     "warnings": []
@@ -982,9 +982,9 @@
    "id": "tweede-man",
    "title": "Handboek voor de 2e man",
    "subtitle": "De supervisor ondersteunen en vervangen",
-   "version": "1.0",
+   "version": "1.1",
    "published": "2026-12-16",
-   "updated": "2026-12-16",
+   "updated": "2026-12-17",
    "audience": [
     "second",
     "supervisor"
@@ -1050,33 +1050,33 @@
    ],
    "pdf": {
     "file": "tweede-man.pdf",
-    "sha256": "484d138e0e8352628ba08bfbcc504ffd98576b09a7f345404e645e8826a96de9",
-    "size": 549231
+    "sha256": "930d98ab018516ab3a98bcc0fe5eab3a75d54e4566d94c152778d5cde1c859dc",
+    "size": 545706
    },
    "content": {
     "file": "tweede-man.json",
-    "sha256": "d6dab79f739fb2f4cb86a5e907abef29f866c4eaa6b395fcf8ca14a76c1f0618"
+    "sha256": "2d17050bdf37b344c33a85baf385d1492ab1084c63cc553e0219a0f60430b405"
    },
    "images": [
     {
      "file": "tm-checklists-mobiel.jpg",
-     "sha256": "843d095d71e9f2aa4421403be0c330297f060a74dea1cb5cfc0346ab950d6867"
+     "sha256": "78b5c53580f6bb72c93d0254065469a4316b67d92d72d7d5a777781dbf75fa46"
     },
     {
      "file": "tm-controle-desktop.jpg",
-     "sha256": "226396e1abe6fa736c33fce75a6456db1fe6e3ee40a6839b6eeb1c1520634bf1"
+     "sha256": "cfe642e4f8c6556a29d906173d95b4a842a4da6831ef7b68c43656f5073d866c"
     },
     {
      "file": "tm-dienst-desktop.jpg",
-     "sha256": "cb966700c5792f70f7038f018028894a4bd47f0b1e059fa01654d5e3cf6e8741"
+     "sha256": "8b25849fa703d1cea9285cd609b63d5cae5a663da89ad056ba231537b3d42dc2"
     },
     {
      "file": "tm-dienst-mobiel.jpg",
-     "sha256": "57e0b5710ddb6aa76a36e05dd537d5c38b33ffd09596d98e86ab7f0737a30662"
+     "sha256": "ad7387e35309e7b5753a03dad25949627b3213fb37bd2e151954bb5434b2d611"
     }
    ],
-   "sourceHash": "2e1a7a53457afbc032cd96a1",
-   "printHash": "2317f499ec8cbc8f8f9c7ce45030003d3db63df349752df6854699a996a95ae3",
+   "sourceHash": "5a554ca832d17e85dc201963",
+   "printHash": "2c5102620aafbdaecb13ece23780888fd31d8c1c72b2dfa8af64260138ccc933",
    "checks": {
     "errors": [],
     "warnings": []

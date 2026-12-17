@@ -1,9 +1,9 @@
 ---
 title: Handboek voor operators
 subtitle: Inloggen, je planning, rooster, vakanties, overwerk en meldingen
-version: 1.0
+version: 1.1
 published: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 audience: operator, second, supervisor
 order: 4
 ---

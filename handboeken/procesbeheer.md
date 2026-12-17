@@ -1,9 +1,9 @@
 ---
 title: Procesbeheer en productieplanning
 subtitle: Processtappen, installaties, routes, dagorders en de rekenmodule
-version: 1.0
+version: 1.1
 published: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 audience: supervisor, second
 order: 6
 ---

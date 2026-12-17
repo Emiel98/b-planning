@@ -226,15 +226,17 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
   // Voorbeeld vóór uitvoeren, daarna volledige testset en herstel.
   const pv=await(await req('/test-centre','POST',admin,form({action:'complete-preview'}))).text();assert.match(pv,/Voorbeeld: dit wordt toegevoegd/);assert.match(pv,/fictieve accounts/);
   const before2=(await(await req('/api/bootstrap','GET',admin)).json()).state.people.length;assert.equal(before2,before,'voorbeeld schrijft niets');
-  const all=new URLSearchParams({action:'generate',count:'6',seed:'7',confirm:'fictief'});for(const p of ['medewerkers','accounts','vakanties','proces','storing'])all.append('part',p);
+  const all=new URLSearchParams({action:'generate',count:'6',seed:'7',confirm:'fictief'});for(const p of ['medewerkers','accounts','vakanties','proces','storing','overwerk'])all.append('part',p);
   assert.equal((await req('/test-centre','POST',admin,all)).status,303);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM user_accounts WHERE id LIKE 'gen-acc-%'").first()).n,6);
+  const ot=(await db.prepare("SELECT COUNT(*) AS n FROM pb_external_overtime WHERE person_id LIKE 'gen-%'").first()).n;assert.ok(ot>0,'fictief extern overwerk via de echte registratie');
   const proc=await(await req('/api/process','GET',admin)).json();assert.ok(proc.config.steps.length>0);
   const set=await db.prepare('SELECT seed,count FROM pb_test_sets WHERE id=1').first();assert.deepEqual([set.seed,set.count],[7,6]);
   assert.equal((await req('/test-centre','POST',admin,form({action:'restore-set',confirm:'herstel'}))).status,303);
   assert.equal((await(await req('/api/bootstrap','GET',admin)).json()).state.people.filter(p=>p.id.startsWith('gen-')).length,6);
   assert.equal((await req('/test-centre','POST',admin,form({action:'ungenerate',confirm:'verwijder'}))).status,303);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM user_accounts WHERE id LIKE 'gen-acc-%'").first()).n,0);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM pb_external_overtime WHERE person_id LIKE 'gen-%'").first()).n,0,'extern overwerk van gegenereerde medewerkers verwijderd');
   // Screenshot als bewijs.
   const fd=new FormData();fd.append('action','result');fd.append('test','N3');fd.append('status','Geslaagd');fd.append('actual','Fictief: leesbaar');fd.append('evidence',new Blob([new Uint8Array([137,80,78,71,13,10,26,10])],{type:'image/png'}),'bewijs.png');
   const multipart=new Response(fd),ct=multipart.headers.get('content-type'),bytes=new Uint8Array(await multipart.arrayBuffer());
