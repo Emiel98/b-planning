@@ -31,7 +31,7 @@ Voor de exacte stappen per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDI
 
 ## 2. Alleen jij kunt dit klaarzetten
 
-- [ ] **Branch-opschoning (P7.12).** 153 branches staan klaar (alles al in staging of main; lijst en droogloop van 17-12). De workflow is pas na de productie-integratie te starten, omdat GitHub die alleen vanaf `main` start. Tot dan: het lokale script, zie [OPSCHONINGSLOGBOEK.md](opschoning/OPSCHONINGSLOGBOEK.md#branchopschoning-uitvoeren-eigenaar) (eerst droogloop, dan `--uitvoeren`). Zet ook *Automatically delete head branches* aan (GitHub › Settings › General).
+- [x] **Branch-opschoning (P7.12).** Uitgevoerd 17-12: 153 branches verwijderd, automatisch verwijderen na samenvoegen staat aan. Nog over: `opschoning/2026-12-17` (zit in staging) via GitHub › Branches verwijderen. Oorspronkelijk: 153 branches stonden klaar (alles al in staging of main; lijst en droogloop van 17-12). De workflow is pas na de productie-integratie te starten, omdat GitHub die alleen vanaf `main` start. Tot dan: het lokale script, zie [OPSCHONINGSLOGBOEK.md](opschoning/OPSCHONINGSLOGBOEK.md#branchopschoning-uitvoeren-eigenaar) (eerst droogloop, dan `--uitvoeren`). Zet ook *Automatically delete head branches* aan (GitHub › Settings › General).
 
 ## 3. Besluiten
 
