@@ -53,7 +53,7 @@ with sync_playwright() as pw:
         expect(dialog.get_by_text('Herstel voltooid.',exact=False)).to_be_visible()
         print(width,'recovery confirmed',payload['tables'],payload['records'])
         page.get_by_role('button',name='Planning opnieuw laden').click()
-        expect(page.get_by_role('heading',name='Herstelpunten',exact=True)).to_be_visible(timeout=15000)
+        expect(page.get_by_role('heading',name='Back-up & herstel',exact=True)).to_be_visible(timeout=15000)
         expect(page.get_by_text('Vóór bedrijfsherstel',exact=True).first).to_be_visible()
         page.context.close()
     assert not errors,errors
