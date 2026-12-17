@@ -48,3 +48,13 @@ test('Technisch overzicht: actueel/verouderd/mislukt/niet gemeten apart geteld, 
   assert.match(html,/Laatste automatische back-up<\/dt><dd>[^<]*\(2 uur geleden\)/);
  }finally{await a.close();}
 });
+test('Foutlogboek noemt fouttype en codeplaats, nooit de fouttekst',async()=>{
+ const {errorLocation}=await import('../system-status.js');
+ const e=new TypeError('Gegevens van Jan Jansen, pincode 123456, sessie abc');
+ const loc=errorLocation(e);assert.equal(loc.kind,'TypeError');assert.ok(loc.at.length>0);
+ const text=JSON.stringify(loc);for(const bad of ['Jan','123456','sessie','pincode'])assert.ok(!text.includes(bad),bad);
+ assert.deepEqual(errorLocation(null),{});assert.equal(errorLocation({name:'x y',stack:'at f (https://geheim.example/a?token=1:1:1)'}).at[0].includes('token'),false);
+ const lines=[];const orig=console.error;console.error=(...a)=>lines.push(a.join(' '));
+ try{const a=await app();try{await recordSystemError(a.env,'request','UNEXPECTED','abcdef12',e);}finally{await a.close();}}finally{console.error=orig;}
+ const line=lines.find(l=>l.includes('technical_error'));assert.ok(line.includes('"kind":"TypeError"'));assert.ok(!line.includes('Jan')&&!line.includes('123456'));
+});

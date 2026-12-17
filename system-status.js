@@ -31,13 +31,21 @@ export function technicalErrorCode(error,fallback='UNEXPECTED'){
  if(error?.name==='TimeoutError'||error?.name==='AbortError')return 'TIMEOUT';
  return fallback;
 }
+// Alleen voor het Workers-logboek (niet in D1): fouttype en codeplaatsen (functie, bestand:regel:kolom).
+// Nooit de fouttekst: die kan gegevens bevatten. Alles buiten [A-Za-z0-9_$.<>:/-] wordt weggelaten.
+export function errorLocation(error){
+ if(!error||typeof error!=='object')return {};
+ const kind=/^[A-Za-z]{1,40}$/.test(String(error.name||''))?error.name:'Onbekend';
+ const at=String(error.stack||'').split('\n').filter(l=>/^\s*at /.test(l)).slice(0,6).map(l=>l.trim().slice(3).replace(/^async /,'').replace(/https?:\/\/[^\s)]*/g,'').replace(/[^A-Za-z0-9_$.<>:/() -]/g,'').slice(0,120)).filter(Boolean);
+ return {kind,at};
+}
 export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID(),error){
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty','rights','dashboard_tasks','dashboard_status','dashboard_documents'].includes(source)?source:'request';
  const diagnostic=technicalErrorCode(error,code);
  const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT','MIGRATION_FAILED'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
- console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id}));
+ console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id,...errorLocation(error)}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
  return id;
 }
