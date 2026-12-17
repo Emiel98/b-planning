@@ -414,7 +414,19 @@ export function applyProcessCorrection(result,corrections,reason,limit,actor,now
 export async function readProcess(db){
  const row=await db.prepare('SELECT value,version FROM planner_data WHERE key=?').bind(PROCESS_KEY).first();
  if(!row)return {config:emptyConfig(),days:{},version:'0'};
- const v=JSON.parse(row.value);return {config:{...emptyConfig(),...v.config},days:v.days||{},version:String(row.version)};
+ const v=JSON.parse(row.value),config={...emptyConfig(),...v.config};
+ // Older stored routes use the list order as a linear dependency chain.
+ // Upgrade in memory: preserve explicit graph edges, all settings and stored days.
+ config.routes=config.routes.map(route=>{
+  if(route.steps.every(step=>Array.isArray(step.after)))return route;
+  const graph=route.steps.some(step=>Array.isArray(step.after));
+  return {...route,steps:route.steps.map((step,i)=>{
+   if(Array.isArray(step.after))return step;
+   const after=!graph&&i?[route.steps[i-1].stepId]:[];
+   return {...step,after,shares:null,timing:after.length?(step.timing||'na'):'na'};
+  })};
+ });
+ return {config,days:v.days||{},version:String(row.version)};
 }
 export async function processDemand(db){
  const {days}=await readProcess(db);
