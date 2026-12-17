@@ -34,7 +34,7 @@ CHECK_JS = r"""(mobile) => {
   const W = window.innerWidth, out = {overflow: 0, offenders: [], targets: []};
   out.overflow = Math.max(0, document.documentElement.scrollWidth - W);
   const scroller = el => { for (let e = el.parentElement; e; e = e.parentElement) { const s = getComputedStyle(e); if (/(auto|scroll|hidden)/.test(s.overflowX) && e !== document.body && e !== document.documentElement) return true; } return false; };
-  const desc = e => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : '') + (e.innerText ? ' "' + e.innerText.trim().slice(0, 30) + '"' : ''));
+  const desc = e => (e.tagName.toLowerCase() + (e.type && e.tagName === 'INPUT' ? '[' + e.type + (e.name ? ' ' + e.name : '') + ']' : '') + (e.id ? '#' + e.id : '') + (e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : '') + (e.innerText ? ' "' + e.innerText.trim().slice(0, 30) + '"' : ''));
   if (out.overflow > 0) {
     for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect(); if (r.width && r.right > W + 1 && !scroller(e) && e.offsetParent !== null) { out.offenders.push(desc(e)); if (out.offenders.length > 4) break; } }
   }
