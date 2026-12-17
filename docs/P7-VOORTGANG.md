@@ -87,6 +87,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - **GitHub:** 153 volledig opgenomen branches staan op een nieuwe lijst, met een droogloop (153/0). Verwijderen lukt niet vanuit de omgeving van de assistent (HTTP 403) en er is geen andere officiële koppeling. Bovendien is de workflow niet te starten, omdat `main` de standaardbranch is. De eigenaar voert het lokale script uit (OPSCHONINGSLOGBOEK).
   - Ook hersteld: de workflow schreef geen `resultaat.txt` voor de samenvatting.
 - 2026-12-17 12:00 – De eigenaar heeft de 153 branches verwijderd (gecontroleerd: 0 over, 30 branches resterend). Automatisch verwijderen na samenvoegen staat aan.
+- 2026-12-17 12:20 – Vervolg van de branchopschoning op vraag van de eigenaar. 25 van de 30 resterende branches kunnen weg: 17 zitten volledig in staging én main, 8 oude featurebranches zijn gearchiveerd (hersteltest 8/8). Behouden: main, staging en drie Android-branches, die broncode bevatten die nergens anders staat.
 
 ## Hervatten
 

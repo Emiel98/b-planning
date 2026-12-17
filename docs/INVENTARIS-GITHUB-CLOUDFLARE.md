@@ -25,7 +25,7 @@ Alleen-lezen opgehaald via de GitHub-API en de Cloudflare-API (account van de ei
 | `release/*`, `backup/*`, `development` (wel opgenomen) | 16 | **Oranje** – behouden als rollback-/historische referentie |
 | Branches met niet-geïntegreerde commits (o.a. `android-release-1.2/1.3`, `android-v1.1`, `native-push-production`, `feature/report-validation-hardening`, `fix/*-main`) | 23 | **Oranje** – behouden; inhoud moet per branch beoordeeld worden |
 
-**Stand 17-12-2026:** 182 branches. 153 zitten volledig in staging (141) of main (12) en staan klaar om te verwijderen ([lijst](opschoning/branches-te-verwijderen-2026-12-17.md)). 21 zijn beschermd (`main`, `staging`, `development`, `release/*`, `backup/*`, `android*`). 8 bevatten niet-samengevoegd werk. Geen open PR's. **Uitgevoerd door de eigenaar op 17-12:** de 153 branches zijn verwijderd, er resteren 30.
+**Stand 17-12-2026:** 182 branches. 153 zitten volledig in staging (141) of main (12) en staan klaar om te verwijderen ([lijst](opschoning/branches-te-verwijderen-2026-12-17.md)). 21 zijn beschermd (`main`, `staging`, `development`, `release/*`, `backup/*`, `android*`). 8 bevatten niet-samengevoegd werk. Geen open PR's. **Uitgevoerd door de eigenaar op 17-12:** de 153 branches zijn verwijderd, er resteren 30. Een vervolglijst van 25 staat klaar (17 volledig opgenomen, 8 gearchiveerd); daarna blijven er 5 over: `main`, `staging` en drie Android-branches.
 
 `android-release-1.2` is de trigger-branch van de release-workflow en blijft dus sowieso.
 
