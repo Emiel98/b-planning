@@ -39,15 +39,16 @@ function nextLink(link,host){
  if(!m)return null;
  try{const u=new URL(m[1]);return u.protocol==='https:'&&u.hostname===host?u.href:null;}catch{return null;}
 }
-const stateOf=(parts,problems,incomplete)=>problems.length>=parts?'failed':problems.length||incomplete?'partial':'ok';
+// failed = geen enkel onderdeel gelezen; partial = iets niet (volledig) gelezen; ok = alles gelezen en volledig.
+const stateOf=(read,problems,incomplete)=>read===0?'failed':problems.length||incomplete?'partial':'ok';
 
 export async function githubStatus(env,fetcher){
  const token=env.GITHUB_STATUS_TOKEN;if(!token)return {configured:false};
  const h={headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','User-Agent':'ploeg-b-planning-dashboard','X-GitHub-Api-Version':'2022-11-28'}};
  const base='https://api.github.com/repos/'+REPO;
  const api=p=>getJson(fetcher,base+p,h);
- const problems=[];let parts=0,incomplete=false;
- const note=(part,r)=>{parts++;if(!r.ok)problems.push({part,status:r.status,label:r.error||problemLabel(r.status)});return r.ok;};
+ const problems=[];let read=0,incomplete=false;
+ const note=(part,r)=>{if(r.ok)read++;else problems.push({part,status:r.status,label:r.error||problemLabel(r.status)});return r.ok;};
  // Exact 7 x 24 uur terug (niet afgerond op een kalenderdag), zodat de telling '7 d' klopt.
  const since=new Date(Date.now()-7*86400000).toISOString().replace(/\.\d{3}Z$/,'Z');
  const dependabot=async()=>{
@@ -64,7 +65,7 @@ export async function githubStatus(env,fetcher){
  // Per omgeving de verwachte Workers Build (staging: ploeg-b-planning-test, main: ploeg-b-planning).
  const expected={staging:CF_TARGETS.scripts.staging,main:CF_TARGETS.scripts.production};
  const checks=async(label,sha)=>{
-  if(!sha){parts++;problems.push({part:'checks:'+label,status:0,label:'Niet gelezen (commit onbekend)'});return {error:'Niet gelezen',complete:false};}
+  if(!sha){problems.push({part:'checks:'+label,status:0,label:'Niet gelezen (commit onbekend)'});return {error:'Niet gelezen',complete:false};}
   const r=await getJson(fetcher,base+'/commits/'+sha+'/check-runs?per_page=100',h);
   if(!note('checks:'+label,r))return {error:r.error,complete:false};
   const runs=Array.isArray(r.body?.check_runs)?r.body.check_runs:[];const complete=!(Number(r.body?.total_count)>runs.length);if(!complete)incomplete=true;
@@ -79,7 +80,7 @@ export async function githubStatus(env,fetcher){
  const failedList=failRuns.ok&&Array.isArray(failRuns.body?.workflow_runs)?failRuns.body.workflow_runs:null;
  const pullsComplete=pulls.ok?Array.isArray(pulls.body)&&pulls.body.length<100:null;if(pullsComplete===false)incomplete=true;
  if(alerts.ok&&!alerts.complete)incomplete=true;
- return {configured:true,state:stateOf(parts,problems,incomplete),problems,staging:branch(staging),main:branch(main),
+ return {configured:true,state:stateOf(read,problems,incomplete),problems,staging:branch(staging),main:branch(main),
   diff:compare.ok?{stagingAhead:compare.body.ahead_by??null,stagingBehind:compare.body.behind_by??null}:{error:compare.error},
   lastSuccessfulRun:lastOk?{name:lastOk.name,branch:lastOk.head_branch,date:lastOk.updated_at,url:lastOk.html_url}:null,
   failedRuns:failedList?failedList.slice(0,5).map(r=>({name:r.name,branch:r.head_branch,date:r.updated_at,url:r.html_url})):null,
@@ -94,9 +95,9 @@ export async function cloudflareStatus(env,fetcher){
  const token=env.CF_STATUS_TOKEN,account=env.CF_ACCOUNT_ID;if(!token||!account)return {configured:false};
  const h={headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}};
  const api=p=>getJson(fetcher,'https://api.cloudflare.com/client/v4/accounts/'+account+p,h);
- const problems=[];let parts=0;
- const dep=async(label,name)=>{parts++;const r=await api('/workers/scripts/'+name+'/deployments');if(!r.ok){problems.push({part:'deployment:'+label,status:r.status,label:r.error});return {error:r.error};}const d=r.body?.result?.deployments?.[0];if(!d){problems.push({part:'deployment:'+label,status:r.status,label:'Geen deployment gevonden'});return {error:'Geen deployment gevonden'};}return {date:d.created_on,version:d.versions?.[0]?.version_id||null,author:d.author_email?'(verborgen)':null};};
- const dbInfo=async(label,id)=>{parts++;const r=await api('/d1/database/'+id);if(!r.ok||!r.body?.result){const l=r.error||'Niet gelezen';problems.push({part:'database:'+label,status:r.status,label:l});return {error:l};}return {sizeBytes:r.body.result.file_size??null,tables:r.body.result.num_tables??null};};
+ const problems=[];let read=0;
+ const dep=async(label,name)=>{const r=await api('/workers/scripts/'+name+'/deployments');if(!r.ok){problems.push({part:'deployment:'+label,status:r.status,label:r.error});return {error:r.error};}const d=r.body?.result?.deployments?.[0];if(!d){problems.push({part:'deployment:'+label,status:r.status,label:'Geen deployment gevonden'});return {error:'Geen deployment gevonden'};}read++;return {date:d.created_on,version:d.versions?.[0]?.version_id||null,author:d.author_email?'(verborgen)':null};};
+ const dbInfo=async(label,id)=>{const r=await api('/d1/database/'+id);if(!r.ok||!r.body?.result){const l=r.error||'Niet gelezen';problems.push({part:'database:'+label,status:r.status,label:l});return {error:l};}read++;return {sizeBytes:r.body.result.file_size??null,tables:r.body.result.num_tables??null};};
  const since=new Date(Date.now()-86400000).toISOString().slice(0,13)+':00:00Z',until=new Date().toISOString();
  const since7=new Date(Date.now()-7*86400000).toISOString().slice(0,10),today=new Date().toISOString().slice(0,10);
  const query=`query($a:String!,$s:Time!,$e:Time!,$dbs:[String!],$scripts:[String!],$d7:Date!,$d0:Date!,$buckets:[String!]){viewer{accounts(filter:{accountTag:$a}){daily:d1AnalyticsAdaptiveGroups(limit:40,filter:{date_geq:$d7,date_leq:$d0,databaseId_in:$dbs}){sum{rowsRead rowsWritten} dimensions{date databaseId}} r2:r2StorageAdaptiveGroups(limit:20,filter:{datetime_geq:$s,datetime_leq:$e,bucketName_in:$buckets}){max{payloadSize objectCount} dimensions{bucketName}} d1:d1AnalyticsAdaptiveGroups(limit:20,filter:{datetimeHour_geq:$s,datetimeHour_leq:$e,databaseId_in:$dbs}){sum{rowsRead rowsWritten readQueries writeQueries} dimensions{databaseId}} workers:workersInvocationsAdaptive(limit:20,filter:{datetime_geq:$s,datetime_leq:$e,scriptName_in:$scripts}){sum{requests errors subrequests} dimensions{scriptName}}}}}`;
@@ -109,14 +110,14 @@ export async function cloudflareStatus(env,fetcher){
  const generalError=errors.some(e=>!(Array.isArray(e?.path)&&e.path.some(p=>GQL_DATASETS.includes(p))));
  const acc=generalError?null:gql?.data?.viewer?.accounts?.[0];
  const ds={};
- for(const k of GQL_DATASETS){parts++;ds[k]=acc&&Array.isArray(acc[k])&&!errPaths.has(k)?acc[k]:null;if(!ds[k])problems.push({part:'analytics:'+k,status:gqlStatus,label:gql?'Niet gelezen':problemLabel(gqlStatus===200?0:gqlStatus)});}
+ for(const k of GQL_DATASETS){ds[k]=acc&&Array.isArray(acc[k])&&!errPaths.has(k)?acc[k]:null;if(ds[k])read++;else problems.push({part:'analytics:'+k,status:gqlStatus,label:gql?'Niet gelezen':problemLabel(gqlStatus===200?0:gqlStatus)});}
  const daily=env=>ds.daily?ds.daily.filter(x=>x.dimensions?.databaseId===CF_TARGETS.databases[env]).map(x=>({date:x.dimensions.date,rowsRead:x.sum.rowsRead,rowsWritten:x.sum.rowsWritten})).sort((a,b)=>a.date.localeCompare(b.date)):null;
  const r2=env=>{if(!ds.r2)return null;const rows=ds.r2.filter(x=>CF_TARGETS.buckets[env].includes(x.dimensions?.bucketName));return {bytes:rows.reduce((s,x)=>s+(x.max?.payloadSize||0),0),objects:rows.reduce((s,x)=>s+(x.max?.objectCount||0),0)};};
  const usage=env=>{const db=ds.d1?ds.d1.find(x=>x.dimensions?.databaseId===CF_TARGETS.databases[env]):undefined;const w=ds.workers?ds.workers.find(x=>x.dimensions?.scriptName===CF_TARGETS.scripts[env]):undefined;
   return {rowsRead:ds.d1?db?.sum?.rowsRead??0:null,rowsWritten:ds.d1?db?.sum?.rowsWritten??0:null,requests:ds.workers?w?.sum?.requests??0:null,errors:ds.workers?w?.sum?.errors??0:null};};
  const [ds_,dp,bs,bp]=await Promise.all([dep('staging',CF_TARGETS.scripts.staging),dep('production',CF_TARGETS.scripts.production),dbInfo('staging',CF_TARGETS.databases.staging),dbInfo('production',CF_TARGETS.databases.production)]);
  const unread=GQL_DATASETS.filter(k=>!ds[k]);
- return {configured:true,state:stateOf(parts,problems,false),problems,period:{from:since,to:until},
+ return {configured:true,state:stateOf(read,problems,false),problems,period:{from:since,to:until},
   staging:{deployment:ds_,database:bs,usage:usage('staging'),daily:daily('staging'),r2:r2('staging')},
   production:{deployment:dp,database:bp,usage:usage('production'),daily:daily('production'),r2:r2('production')},
   usageError:unread.length?(unread.length===GQL_DATASETS.length?'Verbruik niet gelezen':'Deels niet gelezen: '+unread.join(', ')):null};

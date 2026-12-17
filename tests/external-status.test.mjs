@@ -184,3 +184,16 @@ test('inspectie R05: onvolledige check-runs met geslaagde build blijven onbekend
  assert.equal(mi(ghWith(partial('success'),partial('success'))).buildFailed,null);
  assert.deepEqual(mi(ghWith(partial('failure'),partial('success'))).buildFailed,['staging']);
 });
+test('inspectie R06: onvolledige of ongelezen PR-lijst maakt het onderhoudsoverzicht onbekend',()=>{
+ const render=m=>pill(renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:null,maintenance:m,lastCheck:Date.now()},{can:()=>true}));
+ const full=ghWith(done('success'),done('success'));
+ assert.equal(render(mi(full)),'ok Geen openstaande onderhoudsproblemen gevonden');
+ full.github.pullsComplete=false;assert.match(render(mi(full)),/^unk Onbekend – updates \(pull requests\) niet \(volledig\) gelezen/);
+ full.github.openPulls=null;assert.match(render(mi(full)),/^unk Onbekend – updates/);
+});
+test('inspectie R07: alleen "mislukt" als niets gelezen is; paginafout na gelezen meldingen is gedeeltelijk',async()=>{
+ const page2fails=(u,json)=>Number(u.searchParams.get('page')||1)===2?new Response('{}',{status:500}):json([{security_advisory:{severity:'critical'}}],{Link:'<https://api.github.com/repos/emiellotharverhagen-cpu/b-planning/dependabot/alerts?page=2>; rel="next"'});
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/branches/':status(401),'/compare/':status(401),'/actions/runs':status(401),'/pulls':status(401),'/dependabot/alerts':page2fails})});
+ assert.equal(r.github.state,'partial','Dependabot pagina 1 is gelezen');assert.equal(r.github.dependabotAlerts.critical,1);
+ assert.match(dash(r),/Gedeeltelijk gelezen/);assert.doesNotMatch(dash(r),/Koppeling mislukt/);
+});
