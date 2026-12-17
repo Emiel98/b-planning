@@ -77,6 +77,11 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Nieuw: `tests/process-compat.test.mjs`, met de echte staging-gegevens en met gegevens gemaakt door de P3-code zelf. De berekening is gelijk aan die van P3. De tests falen op de oude code en slagen op de nieuwe.
   - Bredere controle `scripts/integratie/compat-oude-data.mjs`: 57 databases in het productieformaat, 10.032 aanvragen, 0 formaatfouten (PRODUCTIEVOORBEREIDING §2b).
   - Testresultaten: npm run check 595/595, 0 overgeslagen. D1-test OK. Browsersuite --process geslaagd.
+- 2026-12-17 11:07 – Live-controle van Procesbeheer op staging ([bewijs](evidence/procesbeheer-live-2026-12-17.json)).
+  - PR #173 samengevoegd (ef2ec69, Workers Builds geslaagd). `/api/process` gaf 200, alle tabbladen laadden, en bewerken en een Dagorder-voorbeeld werkten. Lezen schreef niets weg.
+  - Na de publicatie gaven gelijktijdige aanvragen op diverse routes af en toe UNEXPECTED (versie d82081ce). Dat was lokaal niet te reproduceren. PR #174 (da62848) voegt aan de Workers-log het fouttype en de codeplaats toe, nooit de fouttekst. Daarna gingen 395 gelijktijdige aanvragen foutloos; zie KNOWN-ISSUES.
+  - Op opgave van de eigenaar telt Centrifuges de personeelsuren nu per uur dat de stap loopt (één persoon bedient de vier centrifuges tegelijk): 11,2 → 2,8 u.
+  - Main en productie zijn ongewijzigd.
 
 ## Hervatten
 

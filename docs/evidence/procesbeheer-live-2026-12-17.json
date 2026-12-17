@@ -1,0 +1,26 @@
+{
+ "datum": "2026-12-17",
+ "omgeving": "staging (ploeg-b-planning-test), live, ingelogd als hoofdbeheerder in de ingebouwde browser",
+ "herstel": {
+  "pr": 173,
+  "merge": "ef2ec69",
+  "workerVersie": "d82081ce"
+ },
+ "diagnose": {
+  "pr": 174,
+  "merge": "da62848",
+  "workerVersie": "bf7408b7"
+ },
+ "procesbeheer": {
+  "apiVoorOpslaan": "GET /api/process 200; beide routes als keten gelezen (after), stappen laborBasis machine / crew null; versie bleef 7 (lezen schrijft niets)",
+  "tabbladen": "Overzicht, Configuratiehulp, Processtappen, Installaties, Routes (2 routegrafieken), Producten, Eenheden, Dagorder: alle zonder fout",
+  "bewerken": "versie 7 -> 15 door eigenaar (namen centrifuges, snelheid, personeel); versie 16: Centrifuges telling personeelsuren op \"per uur dat de stap loopt\" na opgave eigenaar; versieconflict met verouderd tabblad correct geweigerd (409, niets overschreven)",
+  "dagorderVoorbeeld": "20-12-2026, 10 m3 BasF via mengtanks: Mengtanks 5 u, Centrifuges 2,8 u (11,2 machine-u over 4 centrifuges, 1 bezetting), Autoclaven 2 u; niet toegepast"
+ },
+ "gelijktijdigheid": {
+  "d82081ce": "na publicatie 09:47-09:56 UTC af en toe UNEXPECTED op verschillende routes bij gelijktijdige aanvragen (ca. 5%), alleen live, lokaal niet reproduceerbaar",
+  "bf7408b7": "395 gelijktijdige aanvragen (10:03-10:06 UTC) zonder fout; geen fouten gelogd sinds 09:56 UTC",
+  "beoordeling": "oorzaak niet vastgesteld; codewijziging tussen beide versies betreft alleen de logregel. Diagnose (fouttype en codeplaats) staat nu aan voor als het terugkomt."
+ },
+ "productie": "ongewijzigd: ploeg-b-planning versie c88bfdac van 15-12-2026 22:46 UTC"
+}
