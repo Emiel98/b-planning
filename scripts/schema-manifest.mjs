@@ -39,12 +39,12 @@ export function scan(){
    const name=m[1];if(tables[name])continue;const cols=[],constraints=[];
    for(const part of split(s.slice(start,i-1))){if(/^(PRIMARY KEY|FOREIGN KEY|UNIQUE|CHECK)\b/i.test(part))constraints.push(part);else{const [col,...rest]=part.split(/\s+/);cols.push({name:col,type:rest.join(' ')});}}
    tables[name]={file:f,columns:cols,constraints};}
-  for(const m of s.matchAll(/ALTER TABLE\s+([a-z_0-9]+)\s+ADD COLUMN\s+([a-z_0-9]+)\s+([A-Z]+)/g))if(tables[m[1]]&&!tables[m[1]].columns.some(c=>c.name===m[2]))tables[m[1]].columns.push({name:m[2],type:m[3]+' (toegevoegd met ALTER TABLE)',added:true});
+  for(const m of s.matchAll(/(?:ALTER TABLE\s+([a-z_0-9]+)\s+ADD COLUMN\s+|pbAddColumn\(db,'([a-z_0-9]+)',')([a-z_0-9]+)\s+([A-Z]+)/g)){const t=m[1]||m[2];if(tables[t]&&!tables[t].columns.some(c=>c.name===m[3]))tables[t].columns.push({name:m[3],type:m[4]+' (toegevoegd met ALTER TABLE)',added:true});}
   for(const m of s.matchAll(/CREATE (UNIQUE )?INDEX IF NOT EXISTS\s+([a-z_0-9]+)\s+ON\s+([a-z_0-9]+)\s*\(([^)]*)\)/gi))if(!indexes.some(x=>x.name===m[2]))indexes.push({name:m[2],table:m[3],columns:m[4],unique:Boolean(m[1])});
   for(const m of s.matchAll(/CREATE TRIGGER IF NOT EXISTS\s+([a-z_0-9]+)/gi))triggers.add(m[1]);
  }
  // ALTERs die in een ander bestand staan dan de CREATE: tweede ronde.
- for(const f of files){const s=readFileSync(new URL(f,root),'utf8');for(const m of s.matchAll(/ALTER TABLE\s+([a-z_0-9]+)\s+ADD COLUMN\s+([a-z_0-9]+)\s+([A-Z]+)/g))if(tables[m[1]]&&!tables[m[1]].columns.some(c=>c.name===m[2]))tables[m[1]].columns.push({name:m[2],type:m[3]+' (toegevoegd met ALTER TABLE)',added:true});}
+ for(const f of files){const s=readFileSync(new URL(f,root),'utf8');for(const m of s.matchAll(/(?:ALTER TABLE\s+([a-z_0-9]+)\s+ADD COLUMN\s+|pbAddColumn\(db,'([a-z_0-9]+)',')([a-z_0-9]+)\s+([A-Z]+)/g)){const t=m[1]||m[2];if(tables[t]&&!tables[t].columns.some(c=>c.name===m[3]))tables[t].columns.push({name:m[3],type:m[4]+' (toegevoegd met ALTER TABLE)',added:true});}}
  return {tables,indexes:indexes.sort((a,b)=>a.name.localeCompare(b.name)),triggers:[...triggers].sort()};
 }
 export function manifestSource(s=scan()){

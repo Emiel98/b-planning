@@ -90,6 +90,8 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 - 2026-12-17 12:20 – Vervolg van de branchopschoning op vraag van de eigenaar. 25 van de 30 resterende branches kunnen weg: 17 zitten volledig in staging én main, 8 oude featurebranches zijn gearchiveerd (hersteltest 8/8). Behouden: main, staging en drie Android-branches, die broncode bevatten die nergens anders staat.
 - 2026-12-17 – P7.22 (opdracht eigenaar, hoogste prioriteit): GitHub- en Cloudflare-koppeling in het beheerdersdashboard hersteld op branch `fix/p7-22-statuskoppelingen`. Oorzaak bevestigd in `staging-worker.js` (`isolatedEnv`). Claudex Loop: plan door Codex beoordeeld (REVISE, REVISE, APPROVED; 3 bevindingen aanvaard). npm run check 607/609 op Windows (2 bekende Windows-padfouten in bundeltests, staan ook op de basis), D1-tests 2/2, npm audit 0.
 
+- 2026-12-17 20:45 – PR #179 (P7.22) samengevoegd (df1b407). Workers Builds geslaagd: versie 94fd879d is actief, bindings in orde, /api/health 200, anonieme toegang geweigerd. CI 619/619. Codex keurde de laatste twee correcties goed. Live werking van de koppelingen: wacht op het openen van het dashboard door de hoofdbeheerder.
+- 2026-12-17 – Onderdeel 5, fase 1 (Claudex Loop, plan door Codex goedgekeurd in 2 rondes): UNEXPECTED-onderzoek (zie KNOWN-ISSUES). Opgelost: rechten worden bij een eerste start atomair gezaaid, ALTER TABLE is bestand tegen gelijktijdige isolates, nieuwe foutcodes PLATFORM_TRANSIENT/CODE_ERROR, koude-start-gelijktijdigheidstest.
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.

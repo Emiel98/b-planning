@@ -662,10 +662,12 @@ async function pbCreateRoleRights(db){
  await db.prepare('CREATE TABLE IF NOT EXISTS pb_role_rights(role TEXT NOT NULL,permission TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(role,permission))').run();
  await db.prepare('CREATE TABLE IF NOT EXISTS pb_right_history(id INTEGER PRIMARY KEY AUTOINCREMENT,ts INTEGER NOT NULL,actor TEXT NOT NULL,actor_id TEXT,scope TEXT NOT NULL,target_id TEXT,target_name TEXT,permission TEXT,action TEXT NOT NULL,old_value TEXT,new_value TEXT,expires INTEGER)').run();
  await db.prepare('CREATE TABLE IF NOT EXISTS pb_role_meta(id INTEGER PRIMARY KEY,created INTEGER NOT NULL)').run();
- const created=await db.prepare('INSERT OR IGNORE INTO pb_role_meta(id,created) VALUES(1,?)').bind(Date.now()).run();
- if(created.meta?.changes){
+ // Standaardrechten en de marker in één transactionele batch: een onderbroken eerste start laat nooit een marker
+ // zonder basisrechten achter. Gelijktijdige isolates zaaien dezelfde INSERT OR IGNORE-rijen (onschadelijk).
+ if(!await db.prepare('SELECT 1 FROM pb_role_meta WHERE id=1').first()){
   const batch=[];
   for(const role of PB_STAFF_ROLES)for(const [permission] of PB_RIGHTS)batch.push(db.prepare('INSERT OR IGNORE INTO pb_role_rights(role,permission,enabled) VALUES(?,?,?)').bind(role,permission,PB_DEFAULT_RIGHTS[role].includes(permission)?1:0));
+  batch.push(db.prepare('INSERT OR IGNORE INTO pb_role_meta(id,created) VALUES(1,?)').bind(Date.now()));
   await db.batch(batch);
  }
  // Alleen ontbrekende rechten toevoegen; bestaande beheerkeuzes nooit overschrijven.
@@ -1205,6 +1207,9 @@ async function pbYearData(db,identity,year,permit){
 const pbSchemaTasks=new WeakMap();
 async function pbOnce(db,key,setup){let tasks=pbSchemaTasks.get(db);if(!tasks){tasks=new Map();pbSchemaTasks.set(db,tasks);}if(!tasks.has(key)){const task=setup().catch(error=>{tasks.delete(key);throw error;});tasks.set(key,task);}return tasks.get(key);}
 async function initDb(db){return pbOnce(db,"schema",()=>pbInitDb(db));}
+// Twee isolates kunnen tegelijk een ontbrekende kolom zien; de tweede ALTER faalt dan met 'duplicate column name'.
+// Dat is het gewenste eindresultaat, dus alleen die fout wordt genegeerd.
+async function pbAddColumn(db,table,definition){try{await db.prepare('ALTER TABLE '+table+' ADD COLUMN '+definition).run();}catch(error){if(!/duplicate column name/i.test(String(error?.message||'')))throw error;}}
 async function pbInitDb(db){
  await pbInitTemporaryFunctions(db);
  await documentSchema(db);
@@ -1261,18 +1266,18 @@ async function pbInitDb(db){
   db.prepare('CREATE INDEX IF NOT EXISTS pb_external_overtime_date_idx ON pb_external_overtime(work_date,employee_name)')
  ]);
  const columns=(await db.prepare('PRAGMA table_info(user_accounts)').all()).results.map(x=>x.name);
- if(!columns.includes('pin_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN pin_lookup TEXT').run();
- if(!columns.includes('activation_lookup'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN activation_lookup TEXT').run();
- if(!columns.includes('person_id'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN person_id TEXT').run();
- if(!columns.includes('last_login_at'))await db.prepare('ALTER TABLE user_accounts ADD COLUMN last_login_at INTEGER').run();
+ if(!columns.includes('pin_lookup'))await pbAddColumn(db,'user_accounts','pin_lookup TEXT');
+ if(!columns.includes('activation_lookup'))await pbAddColumn(db,'user_accounts','activation_lookup TEXT');
+ if(!columns.includes('person_id'))await pbAddColumn(db,'user_accounts','person_id TEXT');
+ if(!columns.includes('last_login_at'))await pbAddColumn(db,'user_accounts','last_login_at INTEGER');
  const messageCols=(await db.prepare('PRAGMA table_info(pb_messages)').all()).results.map(x=>x.name);
- if(!messageCols.includes('title'))await db.prepare('ALTER TABLE pb_messages ADD COLUMN title TEXT').run();
+ if(!messageCols.includes('title'))await pbAddColumn(db,'pb_messages','title TEXT');
  const customCols=(await db.prepare('PRAGMA table_info(pb_custom_sends)').all()).results.map(x=>x.name);
- if(!customCols.includes('push_result'))await db.prepare('ALTER TABLE pb_custom_sends ADD COLUMN push_result TEXT').run();
- if(!messageCols.includes('custom_send_id'))await db.prepare('ALTER TABLE pb_messages ADD COLUMN custom_send_id TEXT').run();
+ if(!customCols.includes('push_result'))await pbAddColumn(db,'pb_custom_sends','push_result TEXT');
+ if(!messageCols.includes('custom_send_id'))await pbAddColumn(db,'pb_messages','custom_send_id TEXT');
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_pb_custom_message ON pb_messages(custom_send_id,user_id) WHERE custom_send_id IS NOT NULL').run();
  const pushCols=(await db.prepare('PRAGMA table_info(pb_push_subscriptions)').all()).results.map(x=>x.name);
- if(!pushCols.includes('device_id'))await db.prepare('ALTER TABLE pb_push_subscriptions ADD COLUMN device_id TEXT').run();
+ if(!pushCols.includes('device_id'))await pbAddColumn(db,'pb_push_subscriptions','device_id TEXT');
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_person_id ON user_accounts(person_id) WHERE person_id IS NOT NULL').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_pin_lookup ON user_accounts(pin_lookup)').run();
  await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS ux_user_activation_lookup ON user_accounts(activation_lookup)').run();
