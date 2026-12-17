@@ -48,19 +48,23 @@ export async function githubStatus(env,fetcher){
  const api=p=>getJson(fetcher,base+p,h);
  const problems=[];let parts=0,incomplete=false;
  const note=(part,r)=>{parts++;if(!r.ok)problems.push({part,status:r.status,label:r.error||problemLabel(r.status)});return r.ok;};
- const since=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+ // Exact 7 x 24 uur terug (niet afgerond op een kalenderdag), zodat de telling '7 d' klopt.
+ const since=new Date(Date.now()-7*86400000).toISOString().replace(/\.\d{3}Z$/,'Z');
  const dependabot=async()=>{
   let url=base+'/dependabot/alerts?state=open&per_page=100',pages=0;const alerts=[];
   while(url&&pages<DEPENDABOT_MAX_PAGES){const r=await getJson(fetcher,url,h);if(!r.ok)return r;if(!Array.isArray(r.body))return {ok:false,status:200,error:'Onverwacht antwoord'};alerts.push(...r.body);pages++;url=nextLink(r.link,'api.github.com');}
   return {ok:true,status:200,body:alerts,complete:!url};
  };
- const [staging,main,compare,okRuns,failRuns,pulls,alerts]=await Promise.all([api('/branches/staging'),api('/branches/main'),api('/compare/main...staging'),api('/actions/runs?status=success&per_page=1'),api('/actions/runs?status=failure&created=%3E%3D'+since+'&per_page=5'),api('/pulls?state=open&per_page=100'),dependabot()]);
+ const [staging,main,compare,okRuns,failRuns,pulls,alerts]=await Promise.all([api('/branches/staging'),api('/branches/main'),api('/compare/main...staging'),api('/actions/runs?status=success&per_page=1'),api('/actions/runs?status=failure&created='+encodeURIComponent('>='+since)+'&per_page=5'),api('/pulls?state=open&per_page=100'),dependabot()]);
+ // Per omgeving de verwachte Workers Build (staging: ploeg-b-planning-test, main: ploeg-b-planning).
+ const expected={staging:CF_TARGETS.scripts.staging,main:CF_TARGETS.scripts.production};
  const checks=async(label,sha)=>{
   if(!sha){parts++;problems.push({part:'checks:'+label,status:0,label:'Niet gelezen (commit onbekend)'});return {error:'Niet gelezen',complete:false};}
   const r=await getJson(fetcher,base+'/commits/'+sha+'/check-runs?per_page=100',h);
   if(!note('checks:'+label,r))return {error:r.error,complete:false};
   const runs=Array.isArray(r.body?.check_runs)?r.body.check_runs:[];const complete=!(Number(r.body?.total_count)>runs.length);if(!complete)incomplete=true;
-  const build=runs.find(x=>/Workers Builds/i.test(x.name));
+  const builds=runs.filter(x=>/Workers Builds/i.test(x.name)),name=expected[label];
+  const build=builds.find(x=>new RegExp('(^|[^a-z0-9-])'+name+'($|[^a-z0-9-])','i').test(x.name))||(builds.length===1&&!/ploeg-b-planning/i.test(builds[0].name)?builds[0]:null);
   return {build:build?{name:build.name,status:build.status,conclusion:build.conclusion,completed:build.completed_at,url:build.html_url}:null,failed:runs.filter(x=>x.conclusion==='failure').map(x=>x.name),complete};
  };
  note('branch:staging',staging);note('branch:main',main);note('compare',compare);note('runs:success',okRuns);note('runs:failure',failRuns);note('pulls',pulls);note('dependabot',alerts);

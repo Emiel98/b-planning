@@ -140,3 +140,33 @@ test('volledig geslaagd: groene status, en geen schrijfmethode naar GitHub of Cl
  assert.equal(r.github.state,'ok');assert.equal(r.cloudflare.state,'ok');assert.match(dash(r),/Gekoppeld – alle gegevens gelezen/);
  assert.ok(calls.every(c=>c.method==='GET'||(c.method==='POST'&&c.url==='https://api.cloudflare.com/client/v4/graphql')));
 });
+// Recente herstelproef, zodat alleen de GitHub-onzekerheid het overzicht bepaalt.
+const mi=external=>maintenanceInfo({now:Date.now(),status:{schema:{pending:[],applied:[1],missingColumns:[],migrationErrors:[]}},settingsRow:[],drill:[{target:new Date().toISOString().slice(0,10)+' · fictief',ts:Date.now()}],restoreRun:[],external});
+const pill=html=>(html.match(/id="dash-maintenance"[\s\S]*?pb-dash-pill (\w+)">([^<]*)/)||[]).slice(1).join(' ');
+const ghWith=(staging,main)=>({github:{configured:true,openPulls:[],pullsComplete:true,dependabotAlerts:{open:0,critical:0,high:0,complete:true},stagingChecks:staging,mainChecks:main}});
+const done=c=>({build:{status:'completed',conclusion:c},complete:true});
+test('inspectie R01: ontbrekende of lopende build is onbekend, niet "Geen"; build per omgeving op naam',async()=>{
+ assert.deepEqual(mi(ghWith(done('success'),done('success'))).buildFailed,[]);
+ assert.deepEqual(mi(ghWith(done('failure'),{build:null,complete:true})).buildFailed,['staging'],'gevonden fout blijft zichtbaar');
+ assert.equal(mi(ghWith({build:null,complete:true},done('success'))).buildFailed,null,'geen Workers Build gevonden');
+ assert.equal(mi(ghWith({build:{status:'in_progress',conclusion:null},complete:true},done('success'))).buildFailed,null,'build loopt nog');
+ assert.equal(mi(ghWith(done('cancelled'),done('success'))).buildFailed,null,'geannuleerd is geen uitslag');
+ const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:ghWith({build:null,complete:true},done('success')),maintenance:mi(ghWith({build:null,complete:true},done('success'))),lastCheck:Date.now()},{can:()=>true});
+ assert.equal(pill(html),'unk Onbekend – buildstatus niet gelezen of nog niet afgerond');
+ assert.equal(pill(renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:null,maintenance:mi(ghWith(done('success'),done('success'))),lastCheck:Date.now()},{can:()=>true})),'ok Geen openstaande onderhoudsproblemen gevonden','alles gelezen en in orde: groen');
+ const runs=name=>(u,json)=>json({total_count:2,check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success'},{name:'Workers Builds: ploeg-b-planning',status:'completed',conclusion:'failure'}]});
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/check-runs':runs()})});
+ assert.equal(r.github.stagingChecks.build.name,'Workers Builds: ploeg-b-planning-test');
+ assert.equal(r.github.mainChecks.build.name,'Workers Builds: ploeg-b-planning','main gebruikt de productiebuild, niet de eerste treffer');
+});
+test('inspectie R02: telling mislukte workflows gebruikt exact 7 x 24 uur',async()=>{
+ const calls=[];const t0=Date.now();await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch(calls)});
+ const u=new URL(calls.find(c=>c.url.includes('status=failure')).url);
+ const created=u.searchParams.get('created');assert.match(created,/^>=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+ const since=Date.parse(created.slice(2));assert.ok(Math.abs(since-(t0-7*86400000))<5000,'grens is nu min 7 dagen');
+});
+test('inspectie R03: zonder GitHub-koppeling is het onderhoudsoverzicht onbekend, niet groen',()=>{
+ const m=mi(null);assert.equal(m.githubLinked,false);
+ const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:null,maintenance:m,lastCheck:Date.now()},{can:()=>true});
+ assert.equal(pill(html),'unk Onbekend – GitHub niet gekoppeld (build en beveiligingsmeldingen niet gecontroleerd)');
+});

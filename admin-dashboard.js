@@ -185,6 +185,7 @@ export {DEFAULT_LAYOUT};
 const REPO_URL='https://github.com/emiellotharverhagen-cpu/b-planning';
 // Onderhoudsinformatie (P7.23 K) uit bestaande bronnen: systeemcontroles, schema/migraties, herstelproeven,
 // instellingenbeheer (interval), GitHub-status (indien gekoppeld) en het register tech-debt.js.
+const BUILD_FAILED=['failure','timed_out','startup_failure'],BUILD_OK=['success','neutral','skipped'];
 export function maintenanceInfo({now,status,settingsRow,drill,restoreRun,external}){
  let settings={};try{settings=JSON.parse(settingsRow?.[0]?.value||'{}')||{};}catch{}
  const restoreTestDays=Number.isInteger(settings.restoreTestDays)?settings.restoreTestDays:90;
@@ -194,9 +195,11 @@ export function maintenanceInfo({now,status,settingsRow,drill,restoreRun,externa
  const nextCheck=Math.ceil((now+1)/300000)*300000,d=new Date(now),next2=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+(d.getUTCHours()>=2?1:0),2);
  const prs=gh?.configured&&gh.openPulls?gh.openPulls:null;
  const buildFailed=(()=>{if(!gh?.configured)return null;const parts=[['stagingChecks','staging'],['mainChecks','main']];
-  const failed=parts.filter(([k])=>gh[k]?.build&&/fail|error/i.test(String(gh[k].build.conclusion||''))).map(([,l])=>l);
+  // Alleen een afgeronde build met een bekende uitslag is zeker; ontbrekend of lopend is onbekend.
+  const verdict=c=>{const b=c?.build;if(!c||c.error)return 'unknown';if(b&&BUILD_FAILED.includes(b.conclusion))return 'failed';if(b&&b.status==='completed'&&BUILD_OK.includes(b.conclusion))return 'ok';return 'unknown';};
+  const v=parts.map(([k,l])=>[l,verdict(gh[k])]),failed=v.filter(x=>x[1]==='failed').map(x=>x[0]);
   if(failed.length)return failed;
-  return parts.some(([k])=>!gh[k]||gh[k].error||gh[k].complete===false)?null:[];})();
+  return v.some(x=>x[1]==='unknown')?null:[];})();
  const alerts=gh?.configured?gh.dependabotAlerts:null;
  return {restoreTestDays,lastRestoreTest,drill:drill?.[0]?{date:String(drill[0].target||'').slice(0,10),reference:String(drill[0].target||'').slice(13),actor:drill[0].actor}:null,
   restoreTestOverdue:!lastRestoreTest||now-lastRestoreTest>restoreTestDays*86400000,
@@ -211,8 +214,8 @@ function maintenanceSection(d,can){
  const day=t=>t?new Date(Number(t)).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',dateStyle:'medium',timeStyle:'short'}):'Onbekend';
  const unk='<span class="pb-dash-unknown">Onbekend</span>',gh=m.githubLinked?'<span class="pb-dash-unknown">Niet gelezen</span>':'<span class="pb-dash-unknown">GitHub niet gekoppeld</span>';
  const problems=[m.schemaProblem&&'databasestructuur',m.pendingMigrations.length&&'openstaande migraties',m.restoreTestOverdue&&'herstelproef',m.security&&(m.security.critical||m.security.high)&&'beveiligingsmeldingen',m.buildFailed?.length&&'mislukte build'].filter(Boolean);
- const unknown=[!m.schemaKnown&&'schema niet gecontroleerd',m.githubLinked&&m.buildFailed==null&&'buildstatus niet gelezen',m.githubLinked&&(!m.security||m.securityComplete===false)&&'beveiligingsmeldingen niet (volledig) gelezen'].filter(Boolean);
- const overall=problems.length?['err','Aandacht nodig: '+problems.join(', ')]:unknown.length?['unk','Onbekend – '+unknown.join(', ')]:['ok','Geen openstaande onderhoudsproblemen gevonden'+(m.githubLinked?'':' (GitHub niet gekoppeld)')];
+ const unknown=[!m.schemaKnown&&'schema niet gecontroleerd',!m.githubLinked&&'GitHub niet gekoppeld (build en beveiligingsmeldingen niet gecontroleerd)',m.githubLinked&&m.buildFailed==null&&'buildstatus niet gelezen of nog niet afgerond',m.githubLinked&&(!m.security||m.securityComplete===false)&&'beveiligingsmeldingen niet (volledig) gelezen'].filter(Boolean);
+ const overall=problems.length?['err','Aandacht nodig: '+problems.join(', ')]:unknown.length?['unk','Onbekend – '+unknown.join(', ')]:['ok','Geen openstaande onderhoudsproblemen gevonden'];
  const t=(label,value,href,hint='')=>`<a class="pb-dash-tile" href="${esc2(href)}"${/^https:/.test(href)?' target="_blank" rel="noopener"':''}><span>${esc2(label)}</span><strong>${value}</strong>${hint?`<small>${esc2(hint)}</small>`:''}</a>`;
  const open=TECH_DEBT.filter(x=>x.status!=='opgelost');
  return `<p><span class="pb-dash-pill ${overall[0]}">${esc2(overall[1])}</span></p>
