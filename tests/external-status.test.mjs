@@ -197,3 +197,12 @@ test('inspectie R07: alleen "mislukt" als niets gelezen is; paginafout na geleze
  assert.equal(r.github.state,'partial','Dependabot pagina 1 is gelezen');assert.equal(r.github.dependabotAlerts.critical,1);
  assert.match(dash(r),/Gedeeltelijk gelezen/);assert.doesNotMatch(dash(r),/Koppeling mislukt/);
 });
+test('inspectie R08: Applicatiestatus en Onderhoud beoordelen dezelfde onvolledige build gelijk',async()=>{
+ const over={'/check-runs':(u,json)=>json({total_count:150,check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success'},{name:'Workers Builds: ploeg-b-planning',status:'completed',conclusion:'success'}]})};
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],over)});
+ const m=mi(r);assert.equal(m.buildFailed,null);
+ const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:r,maintenance:m,lastCheck:Date.now()},{can:()=>true});
+ assert.match(html,/Laatste build<\/span><strong><span class="pb-dash-unknown">Onbekend<\/span><\/strong><small>niet alle controles gelezen/);assert.doesNotMatch(html,/Laatste build<\/span><strong>Geslaagd/);
+ const ok=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/check-runs':(u,json)=>json({total_count:2,check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success'},{name:'Workers Builds: ploeg-b-planning',status:'completed',conclusion:'success'}]})})});
+ assert.match(renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:ok,maintenance:mi(ok),lastCheck:Date.now()},{can:()=>true}),/Laatste build<\/span><strong>Geslaagd/);
+});
