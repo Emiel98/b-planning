@@ -68,3 +68,33 @@ test('a complete fictitious process is calculated, applied to the planning and p
  assert.equal((await post(a,'supervisor',{action:'reset',version:await v()})).status,409,'closed shift');
  assert.equal((await a.request('/api/process?date=2026-11-17',{cookie:a.cookies.supervisor,method:'POST',json:{action:'preview',lines,version:await v()}})).status,400,'free day');
 }));
+
+test('handmatige correctie van procesuren: alleen binnen de grens van de hoofdbeheerder, met apart recht en reden (P7.4)',withApp(async a=>{
+ const v=()=>version(a),save=async(entity,item)=>{const r=await post(a,'owner',{action:'save',entity,item,version:await v()});assert.equal(r.status,200,await r.clone().text());};
+ await a.DB.prepare("UPDATE planner_data SET value=? WHERE key='tasks'").bind(JSON.stringify(['Fictief mengen'])).run();
+ await save('unit',{id:'u1',name:'Fictief BB',kind:'aantal'});await save('unit',{id:'u2',name:'Fictief m³',kind:'volume'});
+ await save('step',{id:'s1',name:'Fictief mengen',task:'Fictief mengen',mode:'batch',inUnit:'u1',outUnit:'u2',batchIn:7,batchOut:2.5,batchHours:1,laborPerBatch:2});
+ await save('installation',{id:'i1',name:'Fictieve tank',stepId:'s1'});
+ await save('route',{id:'r1',name:'Fictieve route',steps:[{stepId:'s1'}]});
+ await save('product',{id:'p1',name:'Fictief product',routes:['r1']});
+ const lines=[{productId:'p1',routeId:'r1',quantity:5,unit:'u2'}];
+ const preview=(await(await post(a,'supervisor',{action:'preview',lines,version:await v()})).json()).result;
+ assert.deepEqual(preview.needs,{'Fictief mengen':4});
+ const sup=await(await a.request(url,{cookie:a.cookies.supervisor})).json();assert.equal(sup.can.correct,false,'standaard uit');assert.equal(sup.can.correctionPolicy,false);
+ assert.equal((await post(a,'supervisor',{action:'correction-policy',limit:10,version:await v()})).status,403,'alleen de hoofdbeheerder stelt de grens in');
+ assert.equal((await post(a,'owner',{action:'correction-policy',limit:51,version:await v()})).status,400);
+ assert.equal((await post(a,'owner',{action:'correction-policy',limit:10,version:await v()})).status,200);
+ const corr={'Fictief mengen':4.4};
+ assert.equal((await post(a,'supervisor',{action:'apply',lines,preview,corrections:corr,reason:'Extra reiniging',version:await v()})).status,403,'apart recht vereist');
+ await grant(a,'planning.productie_correctie');
+ assert.equal((await(await a.request(url,{cookie:a.cookies.supervisor})).json()).can.correct,true);
+ const outside=await post(a,'supervisor',{action:'apply',lines,preview,corrections:{'Fictief mengen':4.5},reason:'Te veel',version:await v()});assert.equal(outside.status,400);assert.match((await outside.json()).error,/3\.6 tot 4\.4/);
+ assert.equal((await post(a,'supervisor',{action:'apply',lines,preview,corrections:corr,reason:'',version:await v()})).status,400,'reden verplicht');
+ assert.equal((await post(a,'supervisor',{action:'apply',lines,preview,corrections:{Onbekend:1},reason:'Test',version:await v()})).status,400);
+ const ok=await post(a,'supervisor',{action:'apply',lines,preview,corrections:corr,reason:'Extra reiniging',version:await v()});assert.equal(ok.status,200,await ok.clone().text());
+ const day=(await ok.json()).day;assert.deepEqual(day.needs,{'Fictief mengen':4.4});assert.deepEqual(day.computedNeeds,{'Fictief mengen':4});assert.equal(day.correction.reason,'Extra reiniging');assert.equal(day.correction.limit,10);
+ const boot=await(await a.request('/api/bootstrap',{cookie:a.cookies.supervisor})).json();
+ assert.deepEqual(boot.state.productionDays['2026-11-10'].needs,{'Fictief mengen':4.4},'de planning gebruikt de gecorrigeerde uren');
+ assert.equal((await post(a,'owner',{action:'correction-policy',limit:0,version:await v()})).status,200);
+ assert.equal((await(await a.request(url,{cookie:a.cookies.supervisor})).json()).can.correct,false,'grens 0 schakelt correctie uit');
+}));

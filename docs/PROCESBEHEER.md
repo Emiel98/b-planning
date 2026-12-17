@@ -138,12 +138,12 @@ Voor een afgesloten dienst kan geen order worden toegepast.
 |---|---|---|
 | Model | Vaste machines per werkzaamheid, eenvoudige orderuren | Volledig configureerbare stappen, routes, eenheden en omzettingen |
 | Gebruik | Alleen staging / testmodus | Staging; productie na `PB_PROCESS_ENABLED=1` |
-| Handmatige correctie | Ja, met een grens die alleen de hoofdbeheerder instelt | Nog niet |
+| Handmatige correctie | Ja, met een grens die alleen de hoofdbeheerder instelt | Ja (sinds 17-12-2026), dezelfde regels: grens 0–50% door de hoofdbeheerder, recht `planning.productie_correctie`, reden verplicht, berekende waarde bewaard |
 
 `pbProductionDemand` voegt beide per dag samen. Procesbeheer gaat voor als beide voor dezelfde dag iets opgeven, dus er wordt niets dubbel geteld.
 
 **Conclusie:** samenvoegen kan veilig. Daarvoor zijn drie stappen nodig:
-1. de handmatige correctie (met grens) toevoegen aan het procesbeheer;
+1. ~~de handmatige correctie (met grens) toevoegen aan het procesbeheer~~ – gedaan op 17-12-2026 (`tests/process-api.test.mjs`);
 2. bestaande `pb_factory_v1`-dagen als alleen-lezen geschiedenis tonen;
 3. het menu-item Rekenmodule vervangen door Procesbeheer.
 

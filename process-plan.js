@@ -391,6 +391,26 @@ export function ploegBTemplate(){
  return {units,conversions,steps,installations,routes,products:[]};
 }
 
+// Handmatige correctie van de berekende personeelsuren (P7.4; zelfde regels als de oude productieplanning):
+// alleen binnen het percentage dat de hoofdbeheerder instelt (standaard 0 = uit), met een apart recht en een reden.
+// De berekende waarde blijft naast de correctie bewaard.
+export const PROCESS_CORRECTION_MAX=50;
+export function applyProcessCorrection(result,corrections,reason,limit,actor,now){
+ check(Number.isInteger(limit)&&limit>0,'Handmatige correctie is niet ingeschakeld.');
+ check(corrections&&typeof corrections==='object'&&!Array.isArray(corrections),'Ongeldige correctie.');
+ const needs={...result.needs};let changed=false;
+ for(const [task,value] of Object.entries(corrections)){
+  check(Object.hasOwn(needs,task),'Onbekende werkzaamheid: '+String(task).slice(0,60)+'.');
+  check(typeof value==='number'&&Number.isFinite(value)&&value>=0,'Ongeldige uren voor '+task+'.');
+  const base=result.needs[task],low=Math.round(base*(100-limit))/100,high=Math.round(base*(100+limit))/100,v=Math.round(value*100)/100;
+  check(v>=low-1e-9&&v<=high+1e-9,task+': toegestaan is '+low+' tot '+high+' uur.');
+  if(v!==base){needs[task]=v;changed=true;}
+ }
+ if(!changed)return result;
+ const why=typeof reason==='string'?reason.trim():'';
+ check(why.length>=3&&why.length<=200,'Geef een reden van 3 tot 200 tekens voor de correctie.');
+ return {...result,needs,computedNeeds:result.needs,correction:{reason:why,actor:String(actor||'Onbekend').slice(0,100),at:now,limit}};
+}
 export async function readProcess(db){
  const row=await db.prepare('SELECT value,version FROM planner_data WHERE key=?').bind(PROCESS_KEY).first();
  if(!row)return {config:emptyConfig(),days:{},version:'0'};
@@ -402,12 +422,12 @@ export async function processDemand(db){
 }
 export function processEnabled(env){return env.PB_TEST_MODE===true||env.PB_PROCESS_ENABLED==='1';}
 
-export async function processRequest(request,env,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,actor=''}){
+export async function processRequest(request,env,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,actor='',owner=false}){
  if(!processEnabled(env))return respond({error:'Niet beschikbaar.'},404);
  if(!permit('productie.proces_bekijken'))return respond({error:'Geen toegang tot procesbeheer.'},403);
  const db=env.DB,data=await readProcess(db);
  const tasksRow=await db.prepare("SELECT value FROM planner_data WHERE key='tasks'").first(),tasks=tasksRow?JSON.parse(tasksRow.value):[];
- const can={steps:permit(MANAGE.step),stepsDelete:permit(REMOVE.step),installations:permit(MANAGE.installation),installationsDelete:permit(REMOVE.installation),outage:permit('productie.storingen'),routes:permit(MANAGE.route),routesDelete:permit(REMOVE.route),products:permit(MANAGE.product),productsDelete:permit(REMOVE.product),units:permit(MANAGE.unit),unitsDelete:permit(REMOVE.unit),calculate:permit('productie.orders_berekenen'),apply:permit('productie.orders_toepassen')};
+ const can={steps:permit(MANAGE.step),stepsDelete:permit(REMOVE.step),installations:permit(MANAGE.installation),installationsDelete:permit(REMOVE.installation),outage:permit('productie.storingen'),routes:permit(MANAGE.route),routesDelete:permit(REMOVE.route),products:permit(MANAGE.product),productsDelete:permit(REMOVE.product),units:permit(MANAGE.unit),unitsDelete:permit(REMOVE.unit),calculate:permit('productie.orders_berekenen'),apply:permit('productie.orders_toepassen'),correct:permit('planning.productie_correctie')&&(Number(data.config.correctionLimit)||0)>0,correctionPolicy:owner};
  const day=url.searchParams.get('date')||'';
  const shiftHours=await (async()=>{const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();const cfg=JSON.parse(row?.value||'{}');const t=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]||['06:00','14:00','22:00'][['morning','afternoon','night'].indexOf(x)]).split(':').map(Number);return h*60+m;});return ((t[1]-t[0]+1440)%1440)/60||8;})();
  const info=()=>({version:data.version,config:data.config,issues:configIssues(data.config,tasks),conflicts:configConflicts(data.config,shiftHours),routeStatus:routeStatus(data.config),graphs:Object.fromEntries(data.config.routes.map(r=>[r.id,routeGraph(data.config,r)])),examples:Object.fromEntries(data.config.steps.map(s=>[s.id,stepExample(data.config,s)])),wizard:wizard(data.config,tasks),fieldHelp:FIELD_HELP,laborBasis:LABOR_BASIS,day:day&&data.days[day]||null,days:Object.keys(data.days).sort(),can,tasks,modes:MODES,unitKinds:UNIT_KINDS,timings:TIMINGS});
@@ -448,6 +468,10 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
    if(![MANAGE.step,MANAGE.installation,MANAGE.route,MANAGE.unit].every(permit))return deny();
    if(['units','conversions','steps','installations','routes','products'].some(k=>config[k].length))return respond({error:'Het procesbeheer bevat al gegevens. Het startproces kan alleen in een leeg procesbeheer worden geladen.'},409);
    Object.assign(config,normalizeConfig(ploegBTemplate()));
+  }else if(action==='correction-policy'){
+   if(!owner)return respond({error:'Alleen de hoofdbeheerder stelt de correctiegrens in.'},403);
+   const limit=Number(body.limit);check(Number.isInteger(limit)&&limit>=0&&limit<=PROCESS_CORRECTION_MAX,'Grens moet een geheel percentage van 0 tot '+PROCESS_CORRECTION_MAX+' zijn.');
+   if(limit)config.correctionLimit=limit;else delete config.correctionLimit;
   }else if(['preview','apply','reset'].includes(action)){
    const k=scheduledServer(day);if(k<0||k>2)return respond({error:'Kies een werkdag.'},400);
    if(action==='preview'&&!permit('productie.orders_berekenen'))return deny();
@@ -462,7 +486,12 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
     if(action==='preview')return respond({result});
     if(!result.canApply)return respond({error:'De berekening is onvolledig. Vul eerst de ontbrekende gegevens in.',result},409);
     if(JSON.stringify(result)!==JSON.stringify(body.preview))return respond({error:'De gegevens zijn intussen gewijzigd. Bereken opnieuw.'},409);
-    data.days[day]={...result,lines:body.lines,appliedBy:String(actor||'Onbekend').slice(0,100),appliedAt:Date.now()};
+    let saved=result;
+    if(body.corrections!==undefined&&body.corrections!==null){
+     if(!permit('planning.productie_correctie'))return deny();
+     saved=applyProcessCorrection(result,body.corrections,body.reason,Number(data.config.correctionLimit)||0,actor,Date.now());
+    }
+    data.days[day]={...saved,lines:body.lines,appliedBy:String(actor||'Onbekend').slice(0,100),appliedAt:Date.now()};
    }
   }else return respond({error:'Onbekende handeling.'},400);
  }catch(e){if(e instanceof ProcessError)return respond({error:e.message},400);throw e;}

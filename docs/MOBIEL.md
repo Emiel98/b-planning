@@ -14,7 +14,7 @@ Stand: 17-12-2026, staging. Elk punt heeft één van vier soorten bewijs. Die wo
 | Biometrie / passkeys | A: passkey-guard (apparaat, eigen sessie, pincode, eenmalige uitdaging, blokkering). De WebAuthn-ceremonie zelf vraagt een toestel | Getest (A) · **P vereist** |
 | Afmelden, intrekken van apparaten | A: operator-deletion, security-runtime; de accountpagina toont gekoppelde apparaten | Getest (A) |
 | Pushmeldingen in de browser / PWA | A: web-push-browser; S: Testcentrum → Berichten simuleren | Getest (A/S) · **P vereist** |
-| Android-APK | De Android-app (`android/`) is een Trusted Web Activity met notificatiedelegatie: `NotificationService` extends `DelegationService`, met de permissie POST_NOTIFICATIONS. A: android-association (staging delegeert nooit naar de productie-app) | Getest (A) · **P vereist** op een apart ondertekende testapp |
+| Android-APK | De Android-app (`android/`) is een Trusted Web Activity met notificatiedelegatie: `NotificationService` extends `DelegationService`, met de permissie POST_NOTIFICATIONS. A: android-association (staging delegeert nooit naar de productie-app) | Getest (A) · **P vereist** na de productiepublicatie (staging heeft bewust geen pushsleutels) |
 | Mobiele navigatie, datumvelden, keuzelijsten, pop-ups, horizontaal scrollen | E: UI-audit op 360/390/430 px (0 overloop, 0 te kleine aanraakgebieden), mobile-navigation, secondary-mobile-navigation, date-fields-segmented, task-picker-touch; dialogs passen binnen `100dvh` minus de veilige ruimte | Getest (A/E) |
 | Schermrotatie, veilige schermruimte | E: breedtes 768/1024 (tablet). CSS: `env(safe-area-inset-*)` boven, onder en (liggend) links/rechts; `viewport-fit=cover` | Getest (E) · P open (iPhone liggend) |
 | iPhone / iPad (PWA) | A: ios-pwa, ios-bundle-runtime | Getest (A) · P open |
@@ -31,5 +31,5 @@ De aanbevolen route bestaat al en vraagt **geen nieuw extern project of betaalde
 
 Wat de eigenaar nog moet doen (praktijktest P):
 
-- Een apart ondertekende test-APK die naar de testhost wijst. De release-APK wijst naar productie; gebruik die niet voor staging.
-- Meldingen toestaan, een testmelding sturen via Meldingen → Pushmeldingen, en de ontvangst bevestigen met de app open, op de achtergrond en afgesloten.
+- Na de productiepublicatie, met de gewone Android-app (die opent productie): meldingen toestaan, een testmelding sturen via Meldingen → Pushmeldingen, en de ontvangst bevestigen met de app open, op de achtergrond en afgesloten.
+- De testsite heeft bewust geen pushsleutels, zodat staging nooit echte meldingen verstuurt. Een test-APK naar de testsite kan daarom geen push ontvangen. Push testen op staging zou eigen VAPID-sleutels voor staging vragen; dat is een keuze van de eigenaar en niet nodig.

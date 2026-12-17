@@ -1,7 +1,7 @@
 ---
 title: Procesbeheer en productieplanning
 subtitle: Processtappen, installaties, routes, dagorders en de rekenmodule
-version: 1.1
+version: 1.2
 published: 2026-12-16
 updated: 2026-12-17
 audience: supervisor, second
@@ -23,6 +23,7 @@ Procesbeheer staat op dit moment alleen in de testomgeving aan. Op productie wor
 | Procesbeheer bekijken | supervisor, 2e man |
 | Dagorder berekenen | supervisor, 2e man |
 | Dagorder toepassen op de personeelsplanning | supervisor |
+| Berekende personeelsuren handmatig corrigeren (binnen de grens) | niemand standaard; de grens stelt alleen de hoofdbeheerder in |
 | Storing van een installatie melden en opheffen | supervisor, 2e man |
 | Stappen, installaties, routes, producten en eenheden beheren of verwijderen | alleen de hoofdbeheerder |
 
@@ -129,6 +130,15 @@ Tijdens het bewerken tekent de editor de keten live:
 4. Open **Hoe is dit berekend?** voor de uitgeschreven berekening per stap.
 5. De supervisor kiest **Toepassen op personeelsplanning**. De personeelsuren per werkzaamheid gaan dan naar die dag. Genereer daarna de planning of prognose opnieuw.
 6. **Orders voor deze dag verwijderen** zet de standaardnormen terug.
+
+### Handmatige correctie van de berekende personeelsuren
+
+Wijkt de praktijk af van de berekening, bijvoorbeeld door extra reiniging na een productwissel? Dan kun je de berekende personeelsuren per werkzaamheid binnen een grens aanpassen.
+
+- De **hoofdbeheerder** stelt de grens in: open in het tabblad **Dagorder** het onderdeel **Grens voor handmatige correctie (hoofdbeheerder)**, vul het maximale percentage in (0–50) en kies **Grens opslaan**. Bij 0 staat correctie uit; dat is de standaard.
+- Corrigeren vraagt het recht *Productieberekening handmatig corrigeren*. Dat recht heeft standaard niemand; de hoofdbeheerder kent het bewust toe.
+- Na **Berekenen** open je **Handmatige correctie (maximaal …% afwijking)**. Per werkzaamheid zie je de berekende uren en de toegestane boven- en ondergrens. Vul de nieuwe uren en een **reden** in, en kies **Toepassen op personeelsplanning**.
+- De berekende waarde blijft bewaard. Bij de toegepaste dag zie je wie heeft gecorrigeerd, met welke reden en van hoeveel naar hoeveel uur. De personeelsplanning en prognose gebruiken de gecorrigeerde uren.
 
 > **Let op:** Voor een afgesloten dienst kan geen order worden toegepast. Ontbreken er gegevens, dan kan de order niet worden toegepast.
 

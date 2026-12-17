@@ -67,7 +67,7 @@ Totaal: **132 routes** (4 alleen op staging).
 | `/api/personnel-forecast` | Personeelsprognose | GET, POST | `planning.prognose`, `planning.prognose_genereren` |  | ja | `worker.js` |
 | `/api/personnel-forecast/print` | Personeelsprognose | POST | — |  | ja | `worker.js` |
 | `/api/personnel-planning/print` | Personeelsplanning | POST | — |  |  | `worker.js` |
-| `/api/process` | Procesbeheer (berekeningen, routes, configuratie) | — | — |  |  | `worker.js` |
+| `/api/process` | Procesbeheer (berekeningen, routes, configuratie) | — | — | ja |  | `worker.js` |
 | `/api/production-plan` | Oude productieplanning (Rekenmodule) | — | — |  |  | `worker.js` |
 | `/api/push/config` | Webpushmeldingen | GET | — |  |  | `worker.js` |
 | `/api/push/deliveries` | Webpushmeldingen | GET | — |  |  | `worker.js` |
@@ -708,7 +708,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 
 - Functie: Procesbeheer (berekeningen, routes, configuratie)
 - Methoden: niet expliciet beperkt
-- Bevoegdheid: ingelogde gebruiker of publiek (zie code)
+- Bevoegdheid: ingelogde gebruiker of publiek (zie code); alleen hoofdbeheerder
 - Invoer: —
 - Uitvoer: —
 - Wijzigt gegevens: nee (niet in de directe code gevonden)

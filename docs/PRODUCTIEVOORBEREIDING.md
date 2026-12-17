@@ -2,7 +2,7 @@
 
 **Niets uit dit document is uitgevoerd op `main` of productie.** Dit is het plan en de uitkomst van een lokale proef. Voor uitvoering is uitdrukkelijke toestemming van de eigenaar nodig.
 
-Stand: 17-12-2026.
+Stand: 17-12-2026 (bijgewerkt na de herhaalde integratieproef).
 
 ## 1. Uitgangssituatie (alleen-lezen vastgesteld)
 
@@ -18,20 +18,66 @@ Stand: 17-12-2026.
 | Overige bindings | BROWSER, service STAGING_HEALTH | BROWSER, assets HANDBOOKS, version_metadata |
 | Cron | `0 2 * * *`, `*/5 * * * *` | idem |
 
-Verschil in Git: staging heeft 166 commits die main niet heeft. Main heeft 40 commits die staging niet heeft. Dat zijn eerder naar productie overgezette onderdelen, zoals de P0-back-upwaakhond, de Nederlandse kalender, tijdelijke functies, het operatoroverzicht en de accountrolkoppeling. Alle tests van staging dekken deze onderdelen ook.
+Verschil in Git (17-12-2026): staging heeft 172 commits die main niet heeft. Main heeft 40 commits die staging niet heeft. Dat zijn eerder naar productie overgezette onderdelen, zoals de P0-back-upwaakhond, de Nederlandse kalender, tijdelijke functies, het operatoroverzicht en de accountrolkoppeling. Alle tests van staging dekken deze onderdelen ook.
 
-## 2. Lokale integratieproef (16-12-2026, niet gepusht)
+## 2. Lokale integratieproef (herhaalbaar, niet gepusht)
 
-In een tijdelijke lokale werkmap (`git worktree`) is `origin/main` samengevoegd met `origin/staging`. Er is **geen branch gepusht**, want ook een push kan een Workers Build starten. Er is niets gepubliceerd.
+De proef is een script: `node scripts/integratie/proef.mjs --browser` (Node 24, vanuit de repository). Het script doet het volgende:
 
-- Conflicten: `worker.js` (11 blokken), `tests/personnel-planning.test.mjs` (1) en `wrangler.jsonc`.
-- **worker.js en de test:** de main-kant van elk conflict blijkt een oudere versie van code die staging verder heeft ontwikkeld. Voorbeelden: `return` zonder `await` in gedelegeerde routes (op staging opgelost, TS-13), de oudere accountpagina en de rechtenberekening zonder cache. De oplossing is daarom de staging-versie.
-- **wrangler.jsonc: niet de staging-versie nemen.** De staging-configuratie wijst naar `staging-worker.js` en de test-D1. Een gewone samenvoeging zou productie dus aan testgegevens koppelen. De oplossing is de main-versie aanvullen met alleen de nieuwe bindings: `assets` (HANDBOOKS, `./handboeken/dist`, `run_worker_first`) en `version_metadata` (CF_VERSION_METADATA).
-- Uitkomst na oplossing:
-  - 575 van 577 Node-tests geslaagd en de D1-migratietest geslaagd.
-  - Er waren 2 fouten, beide terecht en vooraf te herstellen:
-    1. `APP_VERSION` in de main-`wrangler.jsonc` moet `49.8.0` worden (release-check en `release.test.mjs` controleren dit);
-    2. `wrangler.example.jsonc` moet de productiesleutels kennen (`$schema`, `services`, `workers_dev`, `preview_urls`, `compatibility_flags`), of de test moet die als productie-eigen sleutels toestaan.
+- Het maakt een **tijdelijke lokale werkmap** met `origin/main` en voegt `origin/staging` daarin samen. Er wordt niets gepusht: de lokale branch krijgt een onbruikbaar push-doel, en niets wordt gepubliceerd.
+- Het lost conflicten volgens vaste regels op:
+  - **wrangler.jsonc**: altijd de main-versie. `scripts/integratie/productieconfig.mjs` vult die alleen aan met `assets` (HANDBOOKS), `version_metadata` (CF_VERSION_METADATA) en `APP_VERSION` uit package.json. Daarna controleert het script de configuratie op alle scheidingseisen (§3a). De stagingconfiguratie wordt nooit overgenomen, ook niet als git geen conflict meldt.
+  - **Overige bestanden**: de staging-versie. Per conflict toont het script de regels van main die in staging ontbreken, ter beoordeling.
+- Het installeert de afhankelijkheden in de werkmap.
+- Het draait alle controles: syntaxis, alle Node-tests (100% vereist: niets mislukt **en niets overgeslagen**), de D1-migratietest, `release-check`, de handboekcontrole en de browsersuite.
+
+**Uitkomst 17-12-2026, 10:09** (main `0e59976` + staging-commit `9410502`, de definitieve code van deze ronde; bewijs: `docs/evidence/integratieproef-2026-12-17.json`):
+
+| Controle | Uitkomst |
+|---|---|
+| Conflicten | `worker.js` (11 blokken), `tests/personnel-planning.test.mjs` (1), `wrangler.jsonc`. Alle opgelost |
+| Productieconfiguratie | In orde: versie 49.8.0, `worker.js`, productie-D1 en -R2, STAGING_HEALTH, compatibility_flags; alleen HANDBOOKS en CF_VERSION_METADATA nieuw |
+| Node-tests | **583 geslaagd, 0 mislukt, 0 overgeslagen (100%)** |
+| D1-migratietest | OK |
+| release-check | geslaagd (Node 24, isolatie, geheimenscan, migratieregistratie, npm run check, D1, npm audit) |
+| Handboeken | in orde (7) |
+| Browsersuite | 82 schermen (41 per breedte, 390 en 1440 px), geen fouten, synchronisatie geslaagd |
+
+**De twee eerder mislukte tests zijn opgelost:**
+
+1. `APP_VERSION` is nu bij de integratie altijd `49.8.0`, uit package.json. Dit wordt afgedwongen door `productieconfig.mjs` en getest in `tests/production-config.test.mjs`.
+2. `wrangler.example.jsonc` bevat nu ook de productie-instellingen `$schema`, `compatibility_flags` en `services`.
+
+De productieconfiguratietests draaien voortaan ook in de samengevoegde productieboom. Daarvoor is er een getest actuele kopie van de stagingconfiguratie. In de eerste proef werden twee tests daar nog overgeslagen.
+
+**Gevonden en opgelost tijdens de proef:** de eerste versie van het script koppelde `node_modules` uit de repository aan de werkmap. `release-check` voert `npm ci` uit en maakte daardoor de testafhankelijkheden van de repository leeg. Het script installeert nu een eigen kopie in de werkmap.
+
+**Beoordeling van de conflicten in worker.js:** 17 regels van main komen, ook na het negeren van witruimte, niet letterlijk voor in staging. Ze zijn allemaal nagelopen. Het zijn oudere versies van code die staging later heeft verbeterd:
+
+- `return` zonder `await` in gedelegeerde routes (TS-13);
+- rolrechten zonder de rechtencache;
+- de oudere accountpagina;
+- de oude berekening van de gewenste bezetting, die staging verving door instellingen per werkzaamheid (commit c7b5118).
+
+De functies zelf staan allemaal in staging; dat is per route en melding nagezocht: tijdelijke functies (create, revoke en legacy-remove), de vervangingsregels voor leidinggevenden, extern overwerk en de diensttaken. Er gaat geen productiefunctie verloren.
+
+
+## 3a. Scheiding productie en staging (gecontroleerd 17-12-2026)
+
+Alleen-lezen opgevraagd uit Cloudflare en vergeleken met de configuratie na integratie:
+
+| Onderdeel | Productie nu (Cloudflare) | Productie na integratie (wrangler.jsonc) | Staging (Cloudflare) |
+|---|---|---|---|
+| Ingang | worker.js | worker.js | staging-worker.js |
+| D1 | DB → ploeg-b-planning | ongewijzigd | DB → ploeg-b-planning-test |
+| R2 | BACKUPS, DOCUMENTS | ongewijzigd | STAGING_BACKUPS, STAGING_DOCUMENTS (-test) |
+| Variabelen | APP_VERSION, VAPID_PUBLIC_KEY | APP_VERSION 49.8.0; VAPID_PUBLIC_KEY blijft via `keep_vars: true` | APP_VERSION, STAGING_MODE, TEST_DATABASE_ID, CF_ACCOUNT_ID |
+| Geheimen (alleen namen) | ADMIN_PASSWORD, GITHUB_STATUS_TOKEN, GOOGLE_MAIL_SECRET, GOOGLE_MAIL_URL, LOGIN_PIN, SESSION_SECRET, VAPID_PRIVATE_KEY | ongewijzigd (geheimen staan niet in de configuratie) | LOGIN_PIN, SESSION_SECRET, VIEWER_PIN |
+| Service | STAGING_HEALTH → test-Worker | ongewijzigd | geen (getest: staging mag productie niet bereiken) |
+| Nieuw | – | assets HANDBOOKS, version_metadata | al aanwezig |
+| Publicatie | Workers Builds bij een push naar `main` (laatst 15-12 22:46 UTC, commit 0e59976) | idem | Workers Builds bij een push naar `staging` |
+
+Geen enkele productiebinding wijst naar een stagingbron, en andersom ook niet. Dit wordt getest door `production-bundle.test.mjs`, `staging-isolation.test.mjs` en `production-config.test.mjs`.
 
 ## 3. Aandachtspunten
 
@@ -58,8 +104,10 @@ In een tijdelijke lokale werkmap (`git worktree`) is `origin/main` samengevoegd 
    - Controleer het nieuwe herstelpunt met *Controleren* (digest en dekking).
    - Controleer dat de R2-kopie bestaat (Systeemstatus → R2-back-upopslag).
 4. **Veilige samenvoeging**
-   - Maak een PR van een integratiebranch naar `main`, met de conflictoplossing uit §2.
+   - Draai eerst opnieuw `node scripts/integratie/proef.mjs --browser`. Het resultaat moet *ALLES GESLAAGD* zijn.
+   - Maak daarna een integratiebranch op dezelfde manier: main + staging, conflicten volgens §2, en `node scripts/integratie/productieconfig.mjs wrangler.jsonc <stagingconfig> --write`. Open een PR naar `main`.
    - **wrangler.jsonc blijft de productieversie**, met alleen `assets` en `version_metadata` erbij en APP_VERSION `49.8.0`.
+   - **Let op:** het samenvoegen van de PR naar `main` start Workers Builds en publiceert dus direct naar productie. Doe dit alleen op het gekozen onderhoudsmoment, na stap 2 en 3.
    - Laat de eigenaar beoordelen. Geen force-push.
 5. **Databasemigraties**
    - Na publicatie gaat de hoofdbeheerder naar Systeemstatus → Databaseschema en controleert de openstaande migraties (0001 en 0002).
