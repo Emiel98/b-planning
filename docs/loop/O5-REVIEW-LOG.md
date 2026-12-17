@@ -19,3 +19,6 @@ Rollen: host en bouwer Claude Code (Opus 5.5); planbeoordelaar Codex (codex-cli 
 ## Eindinspectie 1 – verse Codex-sessie – REVISE
 - O5-R1 (medium) De koude-starttest controleerde na de burst niet of de standaardrechten volledig waren. → Aanvaard: de test eist nu na de burst dat elke rol elk recht precies één keer heeft en dat er één marker is.
 - Beperking van de beoordelaar: races tussen isolates bij ALTER worden lokaal niet aangetoond (één instance). Het verdragen van "duplicate column name" is daarom alleen op code-niveau beoordeeld.
+
+## Eindinspectie 2 – verse Codex-sessie – APPROVED
+Geen bevindingen. Beperkingen: geen race tussen isolates aangetoond, en de foutinjectie test de terugdraaiing van een D1-transactie niet onafhankelijk (de batch wordt vóór uitvoering geweigerd).
