@@ -11,7 +11,7 @@
 //  - Overige bestanden: de staging-versie. Main kreeg in het verleden overgezette versies van stagingfuncties.
 //    Per conflict worden de regels van main getoond die niet letterlijk in staging staan, ter beoordeling.
 import {execFileSync,spawnSync} from 'node:child_process';
-import {existsSync,mkdirSync,rmSync,symlinkSync,writeFileSync,readFileSync} from 'node:fs';
+import {existsSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 const repo=new URL('../../',import.meta.url).pathname.replace(/\/$/,'');
 const arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.split('=')[1];
@@ -63,8 +63,9 @@ record('Alle conflicten opgelost',!left,left);
 git(['-c','user.name=integratieproef','-c','user.email=proef@invalid','commit','-q','-m','LOKALE integratieproef (niet pushen)'],dir);
 report.resultaat=git(['rev-parse','HEAD'],dir);
 
-step('Afhankelijkheden koppelen');
-for(const p of ['node_modules','tests/node_modules'])if(!existsSync(join(dir,p)))symlinkSync(join(repo,p),join(dir,p));
+step('Afhankelijkheden installeren (eigen kopie in de werkmap)');
+// Geen symbolische koppelingen naar de eigen repository: release-check voert `npm ci` uit en zou die anders leegmaken.
+for(const args of [['ci','--no-audit','--no-fund'],['ci','--prefix','tests','--ignore-scripts','--no-audit','--no-fund']]){const r=spawnSync('npm',args,{cwd:dir,encoding:'utf8'});record('npm '+args.slice(0,args.includes('--prefix')?3:1).join(' '),r.status===0,(r.stderr||'').trim().split('\n').at(-1)||'');}
 
 const run=(naam,cmd,args,extra={})=>{const r=spawnSync(cmd,args,{cwd:dir,encoding:'utf8',maxBuffer:64*1024*1024,env:{...process.env,...extra}});const out=(r.stdout||'')+(r.stderr||'');return {ok:r.status===0,out};};
 step('Controles op het samengevoegde resultaat');
@@ -76,7 +77,7 @@ if(fail)report.mislukt=[...tests.out.matchAll(/^not ok \d+ - (.*)$/gm)].map(m=>m
 const d1=run('d1','python3',['-m','unittest','discover','-s','tests','-p','test_d1*.py']);record('D1-migratietest',d1.ok,d1.out.trim().split('\n').at(-1));
 const rel=run('release',process.execPath,['scripts/release-check.mjs']);record('release-check',rel.ok,(rel.out.match(/RELEASE-BEWIJS[^\n]*/)||[rel.out.trim().split('\n').at(-1)])[0]);
 const hb=run('handboeken',process.execPath,['scripts/handboeken/build.mjs','--check']);record('Handboeken compleet',hb.ok,hb.out.trim().split('\n').at(-1));
-if(browser){const b=run('browser',process.execPath,['tests/qa-browser.mjs'],{NODE_PATH:join(repo,'tests/node_modules')});record('Browsersuite (alle menuschermen 390/1440)',b.ok&&/"errors": \[\]/.test(b.out),(b.out.match(/\{"screens".*\}/)||[''])[0]);}
+if(browser){const b=run('browser',process.execPath,['tests/qa-browser.mjs'],{NODE_PATH:join(dir,'tests/node_modules')});record('Browsersuite (alle menuschermen 390/1440)',b.ok&&/"errors": \[\]/.test(b.out),(b.out.match(/\{"screens".*\}/)||[''])[0]);}
 report.geslaagd=report.stappen.every(s=>s.ok);
 writeFileSync('/tmp/pb-integratie-rapport.json',JSON.stringify(report,null,1));
 console.log('\nRapport: /tmp/pb-integratie-rapport.json · resultaat: '+(report.geslaagd?'ALLES GESLAAGD':'NIET GESLAAGD'));
