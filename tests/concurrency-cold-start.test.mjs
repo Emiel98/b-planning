@@ -53,5 +53,12 @@ test('koude start: gelijktijdige aanvragen met sessie geven geen serverfout',{ti
    await Promise.all(Array.from({length:120},(_, i)=>{const p=ROUTES[i%ROUTES.length];return mf.dispatchFetch(origin+p,{headers:{Cookie:owner},redirect:'manual'}).then(r=>check(p,r));}));
   }
   assert.deepEqual(bad,[],'onverwachte antwoorden bij gelijktijdige aanvragen met sessie');
+  // Standaardrechten volledig na een gelijktijdige koude start: elke rol heeft elk recht precies één keer.
+  const db=await mf.getD1Database('DB');
+  const rows=(await db.prepare('SELECT role,permission FROM pb_role_rights').all()).results;
+  const roles=new Set(rows.map(r=>r.role)),perms=new Set(rows.map(r=>r.permission));
+  assert.ok(roles.size>=3,'rollen: '+[...roles].join(','));assert.ok(perms.size>100,'rechten: '+perms.size);
+  assert.equal(rows.length,roles.size*perms.size,'iedere rol/recht-combinatie aanwezig');
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM pb_role_meta').first()).n,1);
  }finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true});}
 });

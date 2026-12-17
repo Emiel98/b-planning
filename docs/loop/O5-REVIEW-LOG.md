@@ -15,3 +15,7 @@ Rollen: host en bouwer Claude Code (Opus 5.5); planbeoordelaar Codex (codex-cli 
 - Foutcodes `PLATFORM_TRANSIENT` en `CODE_ERROR`. Bestaande categorieën gaan voor.
 - Herstartbaarheid van de `pbOnce`-setups nagelopen: rights (hersteld), split-rights, exception-schema, temporary-functions-v1, rights-revision-v1, schema (pbInitDb: DDL, ALTER via pbAddColumn en een seed in één batch met INSERT OR IGNORE), shift-locks, report-revalidation, sync-log-v1 en sync-v1. Alle setups bestaan uit DDL met IF NOT EXISTS en INSERT OR IGNORE, of één batch; geen andere marker-vóór-werk-patronen.
 - Proef: npm run check 621/623 op Windows (de 2 bekende Windows-padfouten), D1 2/2.
+
+## Eindinspectie 1 – verse Codex-sessie – REVISE
+- O5-R1 (medium) De koude-starttest controleerde na de burst niet of de standaardrechten volledig waren. → Aanvaard: de test eist nu na de burst dat elke rol elk recht precies één keer heeft en dat er één marker is.
+- Beperking van de beoordelaar: races tussen isolates bij ALTER worden lokaal niet aangetoond (één instance). Het verdragen van "duplicate column name" is daarom alleen op code-niveau beoordeeld.
