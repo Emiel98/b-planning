@@ -3,8 +3,8 @@
 # is daardoor pas te starten nadat hij met de productie-integratie op main staat. Tot dan: lokaal
 # script, zie docs/opschoning/OPSCHONINGSLOGBOEK.md.
 # Verwijdert uitsluitend branches uit de nieuwste docs/opschoning/branches-te-verwijderen-*.md waarvan
-# de tip ongewijzigd is én aantoonbaar voorouder van staging of main is. main, staging, development,
-# release/*, backup/* en android* worden nooit geraakt.
+# de tip ongewijzigd is én aantoonbaar voorouder van staging of main is (of exact in het geverifieerde
+# archief in docs/opschoning/archief/ staat). main, staging en android* worden nooit geraakt.
 name: Branch-opschoning
 on:
   workflow_dispatch:
