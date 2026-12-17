@@ -133,6 +133,17 @@ Een toegepaste dagorder levert per werkzaamheid de benodigde uren (`needs`) aan 
 
 Voor een afgesloten dienst kan geen order worden toegepast.
 
+### Oudere opgeslagen gegevens (17 december 2026)
+Gegevens uit het eerste formaat (P3, 16 december 2026) worden bij het lezen in het geheugen omgezet (`upgradeConfig`). Dat gaat zo:
+- **Routes zonder `after`** worden een rechte keten in de opgeslagen volgorde. In een route die wél `after` gebruikt, is een stap zonder `after` een beginstap. Dit is dezelfde regel als bij opslaan.
+- **Stappen zonder `laborBasis` of `crew`** krijgen *per installatie-uur* en *onbekend*.
+
+Lezen schrijft niets weg. Alle routes, installaties, instellingen, de correctiegrens, opgeslagen dagorders en onbekende velden blijven behouden. Pas bij de volgende wijziging door een beheerder wordt het huidige formaat opgeslagen.
+
+Berekeningen met omgezette routes geven exact dezelfde uitkomst als de P3-versie: personeelsuren, doorlooptijd, capaciteit en knelpunt (`tests/process-compat.test.mjs`).
+
+Onleesbare werkzaamheden of dienstinstellingen van andere onderdelen blokkeren Procesbeheer niet meer. Het scherm gebruikt dan geen werkzaamhedencontrole en de standaarddiensttijden.
+
 ### Onderzoek: oude productieplanning en procesbeheer samenvoegen
 | Aspect | Oude productieplanning (`pb_factory_v1`) | Procesbeheer (`pb_process_v2`) |
 |---|---|---|

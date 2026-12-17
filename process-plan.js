@@ -411,26 +411,41 @@ export function applyProcessCorrection(result,corrections,reason,limit,actor,now
  check(why.length>=3&&why.length<=200,'Geef een reden van 3 tot 200 tekens voor de correctie.');
  return {...result,needs,computedNeeds:result.needs,correction:{reason:why,actor:String(actor||'Onbekend').slice(0,100),at:now,limit}};
 }
+// Opgeslagen gegevens van oudere versies in het geheugen naar het huidige formaat brengen.
+// - P3 (16-12-2026): routes zonder 'after' (rechte keten in lijstvolgorde), stappen zonder 'laborBasis' en 'crew'.
+// - Gemengde routes: een stap zonder 'after' in een route met 'after' is een beginstap (zoals normalizeConfig).
+// Niets wordt weggeschreven of weggelaten: onbekende velden en instellingen (zoals correctionLimit) blijven staan.
+// Pas bij de volgende wijziging door een beheerder wordt het huidige formaat opgeslagen.
+export function upgradeConfig(stored){
+ const src=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
+ const list=k=>Array.isArray(src[k])?src[k].filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
+ const steps=list('steps').map(st=>{const out={...st};for(const k of NUMERIC)if(out[k]===undefined)out[k]=null;
+  if(!Object.hasOwn(LABOR_BASIS,out.laborBasis))out.laborBasis='machine';if(out.mode===undefined||out.mode==='')out.mode=null;return out;});
+ const installations=list('installations').map(i=>({...i,stepId:i.stepId||null,active:i.active!==false,outage:i.outage&&typeof i.outage==='object'?i.outage:null}));
+ const routes=list('routes').map(route=>{
+  const raw=Array.isArray(route.steps)?route.steps.filter(x=>x&&typeof x==='object'):[];
+  const graph=raw.some(x=>Array.isArray(x.after));
+  return {...route,steps:raw.map((x,i)=>{
+   const after=graph?(Array.isArray(x.after)?[...new Set(x.after)]:[]):(i?[raw[i-1].stepId]:[]);
+   const shares=after.length>1&&x.shares&&typeof x.shares==='object'?x.shares:null;
+   return {...x,optional:x.optional===true,after,shares,timing:after.length&&Object.hasOwn(TIMINGS,x.timing)?x.timing:'na'};
+  })};
+ });
+ const products=list('products').map(p=>({...p,routes:Array.isArray(p.routes)?p.routes:[]}));
+ return {...src,units:list('units'),conversions:list('conversions'),steps,installations,routes,products};
+}
+// Gegevens van andere onderdelen (werkzaamheden, dienstinstellingen) alleen lezen; onleesbaar = niet beschikbaar.
+const readJSON=(row,fallback,ok)=>{try{const v=JSON.parse(row?.value);return ok(v)?v:fallback;}catch{return fallback;}};
 export async function readProcess(db){
  const row=await db.prepare('SELECT value,version FROM planner_data WHERE key=?').bind(PROCESS_KEY).first();
  if(!row)return {config:emptyConfig(),days:{},version:'0'};
- const v=JSON.parse(row.value),config={...emptyConfig(),...v.config};
- // Older stored routes use the list order as a linear dependency chain.
- // Upgrade in memory: preserve explicit graph edges, all settings and stored days.
- config.routes=config.routes.map(route=>{
-  if(route.steps.every(step=>Array.isArray(step.after)))return route;
-  const graph=route.steps.some(step=>Array.isArray(step.after));
-  return {...route,steps:route.steps.map((step,i)=>{
-   if(Array.isArray(step.after))return step;
-   const after=!graph&&i?[route.steps[i-1].stepId]:[];
-   return {...step,after,shares:null,timing:after.length?(step.timing||'na'):'na'};
-  })};
- });
- return {config,days:v.days||{},version:String(row.version)};
+ const v=JSON.parse(row.value)||{};
+ const days=v.days&&typeof v.days==='object'&&!Array.isArray(v.days)?v.days:{};
+ return {config:upgradeConfig(v.config??(Array.isArray(v.steps)?v:{})),days,version:String(row.version)};
 }
 export async function processDemand(db){
  const {days}=await readProcess(db);
- return Object.fromEntries(Object.entries(days).map(([d,x])=>[d,{needs:x.needs,warnings:x.warnings,source:'proces'}]));
+ return Object.fromEntries(Object.entries(days).filter(([,x])=>x&&typeof x==='object'&&x.needs&&typeof x.needs==='object').map(([d,x])=>[d,{needs:x.needs,warnings:Array.isArray(x.warnings)?x.warnings:[],source:'proces'}]));
 }
 export function processEnabled(env){return env.PB_TEST_MODE===true||env.PB_PROCESS_ENABLED==='1';}
 
@@ -438,10 +453,10 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
  if(!processEnabled(env))return respond({error:'Niet beschikbaar.'},404);
  if(!permit('productie.proces_bekijken'))return respond({error:'Geen toegang tot procesbeheer.'},403);
  const db=env.DB,data=await readProcess(db);
- const tasksRow=await db.prepare("SELECT value FROM planner_data WHERE key='tasks'").first(),tasks=tasksRow?JSON.parse(tasksRow.value):[];
+ const tasksRow=await db.prepare("SELECT value FROM planner_data WHERE key='tasks'").first(),tasks=readJSON(tasksRow,[],Array.isArray).filter(t=>typeof t==='string');
  const can={steps:permit(MANAGE.step),stepsDelete:permit(REMOVE.step),installations:permit(MANAGE.installation),installationsDelete:permit(REMOVE.installation),outage:permit('productie.storingen'),routes:permit(MANAGE.route),routesDelete:permit(REMOVE.route),products:permit(MANAGE.product),productsDelete:permit(REMOVE.product),units:permit(MANAGE.unit),unitsDelete:permit(REMOVE.unit),calculate:permit('productie.orders_berekenen'),apply:permit('productie.orders_toepassen'),correct:permit('planning.productie_correctie')&&(Number(data.config.correctionLimit)||0)>0,correctionPolicy:owner};
  const day=url.searchParams.get('date')||'';
- const shiftHours=await (async()=>{const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();const cfg=JSON.parse(row?.value||'{}');const t=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]||['06:00','14:00','22:00'][['morning','afternoon','night'].indexOf(x)]).split(':').map(Number);return h*60+m;});return ((t[1]-t[0]+1440)%1440)/60||8;})();
+ const shiftHours=await (async()=>{const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first();const cfg=readJSON(row,{},v=>v&&typeof v==='object');const t=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]||['06:00','14:00','22:00'][['morning','afternoon','night'].indexOf(x)]).split(':').map(Number);return h*60+m;});return ((t[1]-t[0]+1440)%1440)/60||8;})();
  const info=()=>({version:data.version,config:data.config,issues:configIssues(data.config,tasks),conflicts:configConflicts(data.config,shiftHours),routeStatus:routeStatus(data.config),graphs:Object.fromEntries(data.config.routes.map(r=>[r.id,routeGraph(data.config,r)])),examples:Object.fromEntries(data.config.steps.map(s=>[s.id,stepExample(data.config,s)])),wizard:wizard(data.config,tasks),fieldHelp:FIELD_HELP,laborBasis:LABOR_BASIS,day:day&&data.days[day]||null,days:Object.keys(data.days).sort(),can,tasks,modes:MODES,unitKinds:UNIT_KINDS,timings:TIMINGS});
  if(request.method==='GET')return respond(info());
  if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);
@@ -492,8 +507,8 @@ export async function processRequest(request,env,permit,url,{parseBody,respond,c
    if(action!=='preview'&&await db.prepare('SELECT 1 FROM pb_shift_locks WHERE key=?').bind('session/'+day+'_'+k).first())return respond({error:'Deze dienst is afgesloten.'},409);
    if(action==='reset'){delete data.days[day];}
    else{
-    const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first(),cfg=JSON.parse(row?.value||'{}');
-    const t=['morning','afternoon','night'].map(x=>{const [h,m]=String(cfg[x]).split(':').map(Number);return h*60+m;});
+    const row=await db.prepare("SELECT value FROM planner_data WHERE key='settings'").first(),cfg=readJSON(row,{},v=>v&&typeof v==='object');
+    const t=['morning','afternoon','night'].map((x,i)=>{const [h,m]=String(cfg[x]||['06:00','14:00','22:00'][i]).split(':').map(Number);return h*60+m;});
     const result=calculateProcess(config,body.lines,((t[(k+1)%3]-t[k]+1440)%1440)/60,day,tasks);
     if(action==='preview')return respond({result});
     if(!result.canApply)return respond({error:'De berekening is onvolledig. Vul eerst de ontbrekende gegevens in.',result},409);

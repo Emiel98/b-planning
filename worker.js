@@ -3,7 +3,7 @@ import {addIosSupport} from './ios-pwa.js';
 import {plantReader,plantRequest,orderDemand} from './production-plan.js';
 import {pbPlantDialog} from './production-ui.js';
 import {accountDetail} from './account-detail.js';
-import {processRequest,processDemand,processEnabled,readProcess,normalizeConfig as pbProcessNormalize,configIssues as pbProcessIssues} from './process-plan.js';
+import {processRequest,processDemand,processEnabled,readProcess,configIssues as pbProcessIssues} from './process-plan.js';
 import {pbRenderProcess} from './process-ui.js';
 import {settingsSchema,recordSettingsChange,readSettings,renderSettings,REGISTRY as PB_SETTINGS_REGISTRY,validateChange as pbSettingValidate,nextSettings as pbNextSettings,exportSettings,previewImport,renderImportPreview} from './app-settings.js';
 import {externalStatus} from './external-status.js';
@@ -2849,7 +2849,7 @@ export default {async fetch(request,env,ctx){
     return respond({error:'Onbekende actie.'},404);
    }
    if(request.method!=='GET'||path.startsWith('/admin-dashboard/'))return respond({error:'Methode niet toegestaan.'},405);
-   const processIssues=async()=>{if(!processEnabled(env))return [];const row=await env.DB.prepare("SELECT value FROM planner_data WHERE key='pb_process_v2'").first();if(!row)return [];const stored=JSON.parse(row.value);return pbProcessIssues(pbProcessNormalize(stored.config||stored));};
+   const processIssues=async()=>{if(!processEnabled(env))return [];const {config}=await readProcess(env.DB);return pbProcessIssues(config);};
    const external=await externalStatus(env).catch(()=>null);
    const data=await collectDashboard(env,{systemStatus,checkStaleAfter,identity,processIssues,external});
    if(path.startsWith('/api/'))return respond({...data,status:undefined});
