@@ -31,13 +31,13 @@ De proef is een script: `node scripts/integratie/proef.mjs --browser` (Node 24, 
 - Het installeert de afhankelijkheden in de werkmap.
 - Het draait alle controles: syntaxis, alle Node-tests (100% vereist: niets mislukt **en niets overgeslagen**), de D1-migratietest, `release-check`, de handboekcontrole en de browsersuite.
 
-**Uitkomst 17-12-2026** (main `0e59976` + staging na PR #171):
+**Uitkomst 17-12-2026, 10:09** (main `0e59976` + staging-commit `9410502`, de definitieve code van deze ronde; bewijs: `docs/evidence/integratieproef-2026-12-17.json`):
 
 | Controle | Uitkomst |
 |---|---|
 | Conflicten | `worker.js` (11 blokken), `tests/personnel-planning.test.mjs` (1), `wrangler.jsonc`. Alle opgelost |
 | Productieconfiguratie | In orde: versie 49.8.0, `worker.js`, productie-D1 en -R2, STAGING_HEALTH, compatibility_flags; alleen HANDBOOKS en CF_VERSION_METADATA nieuw |
-| Node-tests | zie §2a: **100% geslaagd, 0 mislukt, 0 overgeslagen** |
+| Node-tests | **583 geslaagd, 0 mislukt, 0 overgeslagen (100%)** |
 | D1-migratietest | OK |
 | release-check | geslaagd (Node 24, isolatie, geheimenscan, migratieregistratie, npm run check, D1, npm audit) |
 | Handboeken | in orde (7) |
@@ -61,7 +61,6 @@ De productieconfiguratietests draaien voortaan ook in de samengevoegde productie
 
 De functies zelf staan allemaal in staging; dat is per route en melding nagezocht: tijdelijke functies (create, revoke en legacy-remove), de vervangingsregels voor leidinggevenden, extern overwerk en de diensttaken. Er gaat geen productiefunctie verloren.
 
-### 2a. Teststand
 
 ## 3a. Scheiding productie en staging (gecontroleerd 17-12-2026)
 

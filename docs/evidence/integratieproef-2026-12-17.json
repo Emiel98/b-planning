@@ -1,5 +1,5 @@
 {
- "gemeten": "2026-12-17T08:53:14.108Z",
+ "gemeten": "2026-12-17T09:05:00.957Z",
  "stappen": [
   {
    "naam": "Productieconfiguratie (main + nieuwe bindings, gescheiden van staging)",
@@ -29,7 +29,7 @@
   {
    "naam": "Node-tests (100% vereist: niets mislukt of overgeslagen)",
    "ok": true,
-   "detail": "582 geslaagd, 0 mislukt, 0 overgeslagen"
+   "detail": "583 geslaagd, 0 mislukt, 0 overgeslagen"
   },
   {
    "naam": "D1-migratietest",
@@ -39,7 +39,7 @@
   {
    "naam": "release-check",
    "ok": true,
-   "detail": "RELEASE-BEWIJS {\"worker\":\"ploeg-b-planning\",\"commit\":\"b976cc6da83390c16ccf82bd2f5e7b53cf30e23a\",\"tijd\":\"2026-12-17T08:57:14.987Z\",\"node\":\"24.22.3\",\"controles\":[\"node24\",\"isolatie\",\"geheimenscan\",\"migratieregistratie\",\"npm run check\",\"d1-migratietests\",\"npm audit\"]}"
+   "detail": "RELEASE-BEWIJS {\"worker\":\"ploeg-b-planning\",\"commit\":\"8f2e0cc18e4f2b7398ddfdb8da7d86760f6166df\",\"tijd\":\"2026-12-17T09:09:11.407Z\",\"node\":\"24.22.3\",\"controles\":[\"node24\",\"isolatie\",\"geheimenscan\",\"migratieregistratie\",\"npm run check\",\"d1-migratietests\",\"npm audit\"]}"
   },
   {
    "naam": "Handboeken compleet",
@@ -52,8 +52,9 @@
    "detail": "{\"screens\": 82, \"browser\": \"158.0.8127.107\", \"errors\": [], \"sync\": \"passed\"}"
   }
  ],
+ "bron": "HEAD",
  "main": "0e59976878448e6b7391646813167ee7d39cdeea",
- "staging": "ca786b2fce63d7b66851fb0ef666cacfcad2f382",
+ "staging": "9410502e0781c574c257c3994d76888068f7f0ab",
  "conflicten": [
   "tests/personnel-planning.test.mjs",
   "worker.js",
@@ -120,6 +121,6 @@
    ]
   }
  ],
- "resultaat": "b976cc6da83390c16ccf82bd2f5e7b53cf30e23a",
+ "resultaat": "8f2e0cc18e4f2b7398ddfdb8da7d86760f6166df",
  "geslaagd": true
 }
