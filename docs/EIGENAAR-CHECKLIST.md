@@ -31,7 +31,7 @@ Voor de exacte stappen per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDI
 
 ## 2. Alleen jij kunt dit klaarzetten
 
-- [ ] **Branch-opschoning (P7.12).** Ga naar GitHub › Actions › *Branch-opschoning* › **Run workflow**. Laat het vakje *Echt verwijderen* eerst uit: dat is een droogloop die niets verwijdert. Beoordeel de lijst in de samenvatting. Start daarna opnieuw met *Echt verwijderen* aangevinkt. De workflow raakt alleen volledig in staging opgenomen branches uit `docs/opschoning/branches-verwijderd-2026-12-16.md`. main, staging, release/*, backup/* en android-* worden nooit geraakt.
+- [ ] **Branch-opschoning (P7.12).** 153 branches staan klaar (alles al in staging of main; lijst en droogloop van 17-12). De workflow is pas na de productie-integratie te starten, omdat GitHub die alleen vanaf `main` start. Tot dan: het lokale script, zie [OPSCHONINGSLOGBOEK.md](opschoning/OPSCHONINGSLOGBOEK.md#branchopschoning-uitvoeren-eigenaar) (eerst droogloop, dan `--uitvoeren`). Zet ook *Automatically delete head branches* aan (GitHub › Settings › General).
 
 ## 3. Besluiten
 

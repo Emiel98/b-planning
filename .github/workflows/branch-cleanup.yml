@@ -1,8 +1,10 @@
-# Handmatig te starten opschoning van volledig in staging opgenomen branches.
-# Start alleen via GitHub → Actions → "Branch-opschoning" → Run workflow. Standaard droogloop.
-# Verwijdert uitsluitend branches uit docs/opschoning/branches-verwijderd-2026-12-16.md waarvan
-# de tip ongewijzigd is én aantoonbaar voorouder van staging is. main, staging, release/*, backup/*
-# en android-* staan niet in die lijst en worden nooit geraakt.
+# Handmatig te starten opschoning van volledig opgenomen branches. Standaard droogloop.
+# Let op: GitHub start een workflow_dispatch alleen vanaf de standaardbranch (main). Deze workflow
+# is daardoor pas te starten nadat hij met de productie-integratie op main staat. Tot dan: lokaal
+# script, zie docs/opschoning/OPSCHONINGSLOGBOEK.md.
+# Verwijdert uitsluitend branches uit de nieuwste docs/opschoning/branches-te-verwijderen-*.md waarvan
+# de tip ongewijzigd is én aantoonbaar voorouder van staging of main is. main, staging, development,
+# release/*, backup/* en android* worden nooit geraakt.
 name: Branch-opschoning
 on:
   workflow_dispatch:
@@ -22,5 +24,5 @@ jobs:
         with: { ref: staging, fetch-depth: 0 }
       - name: Branches controleren en opschonen
         run: |
-          if [ "${{ inputs.uitvoeren }}" = "true" ]; then bash scripts/opschoning/verwijder-geintegreerde-branches.sh --uitvoeren; else bash scripts/opschoning/verwijder-geintegreerde-branches.sh; fi | tee resultaat.txt
+          if [ "${{ inputs.uitvoeren }}" = "true" ]; then bash scripts/opschoning/verwijder-geintegreerde-branches.sh --uitvoeren | tee resultaat.txt; else bash scripts/opschoning/verwijder-geintegreerde-branches.sh | tee resultaat.txt; fi | tee resultaat.txt
           echo "### Branch-opschoning" >> "$GITHUB_STEP_SUMMARY"; sed 's/^/    /' resultaat.txt >> "$GITHUB_STEP_SUMMARY"
