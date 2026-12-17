@@ -9,7 +9,8 @@ Openen: **Beheer & beveiliging → Testcentrum**. Het testcentrum is ingebed in 
 - Tegels: Geslaagd, Mislukt, Geblokkeerd en Niet uitgevoerd. Daarnaast de laatste run van de automatische controles en van de storingsscenario's.
 - **PDF-testrapport** (`/test-centre/report.pdf`) met voortgang, controles, storingsscenario's en alle praktijktesten (instructie, verwacht, werkelijk, wie en wanneer, of er een screenshot is).
 
-## Praktijktesten en acceptatie (22)
+## Praktijktesten en acceptatie (27)
+- Stap-voor-stapinstructies per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDING.md).
 - Gegroepeerd per categorie: testsite, toestellen, e-mail en rapporten, planning, procesbeheer, herstel, nieuw in P7.
 - Per proef: **"Zo test je"** (welk menu, welke handelingen) en het **verwachte resultaat**.
 - Vastleggen per proef:
@@ -39,7 +40,7 @@ Alles is herkenbaar fictief: id `gen-…`, naam "Fictief 001", accounts `gen-acc
 | Functie | Wat het doet |
 |---|---|
 | Ontbrekende fictieve gegevens aanvullen | Bestaande knop "Fictieve basisgegevens": medewerkers, werkzaamheden, kwalificaties, minimale bezetting, instellingen, vraag, dienstchecklists en oefendiensten. Alleen wat ontbreekt; bestaande gegevens en afgesloten diensten blijven. |
-| Afzonderlijke testgegevens genereren | Kies onderdelen: medewerkers (met kwalificaties, rollen operator/2e man/supervisor en "liever niet"-voorkeuren), accounts (zonder pincode, dus niet bruikbaar om in te loggen), vakanties (via de echte vakantieplanner), startproces in Procesbeheer, machinestoring. |
+| Afzonderlijke testgegevens genereren | Kies onderdelen: medewerkers (met kwalificaties, rollen operator/2e man/supervisor en "liever niet"-voorkeuren), accounts (zonder pincode, dus niet bruikbaar om in te loggen), vakanties (via de echte vakantieplanner), startproces in Procesbeheer, machinestoring, extern overwerk (via de echte overwerkregistratie). |
 | Voorbeeld vóór uitvoeren | Eerst een overzicht van precies wat wordt toegevoegd. Toevoegen vraagt een bevestigingsvinkje. |
 | Complete fictieve testomgeving | Alle onderdelen in één keer, ook eerst als voorbeeld. |
 | Testscenario laden | 14 dienstscenario's: volledig, onvoldoende bezetting, ontbrekende regel, uren, ziek, verlof, gedeeltelijk afwezig, opleiding, andere ploeg, NOKD, te laat, overwerk, onvoldoende kwalificatie, leidinggevende afwezig. Afgesloten diensten zijn beschermd. |
@@ -48,7 +49,8 @@ Alles is herkenbaar fictief: id `gen-…`, naam "Fictief 001", accounts `gen-acc
 | Simulaties | Simulatieboek, e-mail- en pushsimulatie, rapportage-automatisering en dagelijkse systeemcontrole. Er wordt nooit iets echt verzonden. |
 
 ### Wat (nog) niet als aparte generatoronderdelen bestaat
-- Extern overwerk, productieorders en ziekmeldingen. Ziekte en overwerk zitten in de dienstscenario's. Productieorders vragen een volledig ingesteld proces (praktijktest R1/R2).
+- Productieorders en ziekmeldingen. Ziekte zit in de dienstscenario's. Productieorders vragen een volledig ingesteld proces (praktijktest R1/R2) en worden daarom niet verzonnen.
+- **Extern overwerk** is sinds 17-12-2026 wel een generatoronderdeel (*overwerk*). Het gaat via de echte overwerkregistratie, met een eigen startwaardereeks zodat bestaande testsets gelijk blijven. *Gegenereerde gegevens verwijderen* haalt het weer weg.
 - Een verlopen tijdelijke bevoegdheid en een mislukte rapportage. Die worden gedekt door de bestaande automatische tests (`tests/temporary-functions.test.mjs` en de rapportagetests) en de rapportagesimulatie.
 
 ## Tests

@@ -2,7 +2,7 @@
 
 Deze lijst bevat alleen proeven die niet automatisch of vanuit de ontwikkelomgeving kunnen worden gedaan: echte toestellen, echte ontvangst, echte bedrijfsgegevens en de live testsite. Automatische tests staan in [TEST-RESULTS.md](TEST-RESULTS.md); de volledige acceptatielijst in [ACCEPTATIE.md](ACCEPTATIE.md). Noteer per proef datum, toestel en browser, rol, uitkomst en eventuele afwijking.
 
-Status van alle punten: **Praktijktest vereist**, tenzij anders vermeld.
+Status van alle punten: **Praktijktest vereist**, tenzij anders vermeld. De exacte stappen per proef staan in [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDING.md); de nieuwe P7-proeven N1–N8 staan in het Testcentrum.
 
 ## Testsite en Cloudflare
 
@@ -19,7 +19,7 @@ Status van alle punten: **Praktijktest vereist**, tenzij anders vermeld.
 | D1 | Android (Chrome) en iPhone (webapp op beginscherm): activeren, vergrendelen, inloggen met eigen pincode | Alleen eigen pincode werkt; vergrendelen behoudt de koppeling |
 | D2 | Biometrie / passkey op beide toestellen | Ontgrendelen met biometrie werkt; zonder geldige koppeling niet |
 | D3 | Pushmelding: browser en geïnstalleerde app, met app open en gesloten; automatische melding bij een gewijzigde dienst en bij openstaande diensttaken | Melding komt aan, zonder medische gegevens |
-| D4 | Android-APK met pushconfiguratie (Firebase) | Nu niet ingericht (eigenaar wil geen Firebase-project); browserpush is het alternatief. **Geblokkeerd op keuze eigenaar** |
+| D4 | Android-app: apart ondertekende test-APK naar de testsite, pushmeldingen aan, testmelding met app open, op de achtergrond en afgesloten | Melding van de Ploeg B-app via Web Push en notificatiedelegatie; geen eigen Firebase-project nodig (zie MOBIEL.md) |
 | D5 | Twee toestellen tegelijk: wijzig een dienst op het ene | Het andere toont de wijziging binnen 15 seconden, of binnen een minuut als het vijf minuten niet is gebruikt |
 | D6 | Schermrotatie, toetsenbord en datumkeuze op een telefoon | Geen ongewenst toetsenbord, geen horizontaal scrollen |
 

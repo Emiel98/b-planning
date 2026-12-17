@@ -15,7 +15,7 @@ export const ACCEPTANCE=[
  ['D1','Toestellen','Activeren en vergrendelen','Activeer een fictief account op een Android-telefoon en op een iPhone. Wacht tot het scherm vergrendelt en log in met de eigen pincode, daarna met een verkeerde.','Alleen de eigen pincode werkt'],
  ['D2','Toestellen','Biometrie en passkey','Accountmenu → Account → Biometrie instellen, op beide toestellen. Vergrendel en ontgrendel.','Ontgrendelen met biometrie werkt'],
  ['D3','Toestellen','Pushmelding','Meldingen → Pushmeldingen aanzetten. Testcentrum → Berichten → Push simuleren, en (alleen productie) een echte testmelding.','Melding komt aan, zonder medische gegevens; op staging alleen in het simulatieboek'],
- ['D4','Toestellen','Android-APK met push','Installeer de APK en koppel push.','Geblokkeerd op keuze eigenaar (geen Firebase)'],
+ ['D4','Toestellen','Android-app (test-APK) met push','Installeer een apart ondertekende test-APK die naar de testsite wijst. Zet in de app Meldingen → Pushmeldingen inschakelen aan en kies Testmelding sturen. Herhaal met de app op de achtergrond en afgesloten.','Melding verschijnt als melding van de Ploeg B-app (Web Push via TWA-notificatiedelegatie, zonder eigen Firebase-project)'],
  ['D5','Toestellen','Twee toestellen tegelijk','Open Mijn dienst op twee toestellen. Wijzig een uur op het ene toestel.','Het andere toont de wijziging binnen 15 s (1 min in rust)'],
  ['D6','Toestellen','Bediening op een telefoon','Draai het scherm, open een datumveld en vul een dienst in.','Geen ongewenst toetsenbord, geen horizontaal scrollen'],
  ['E1','E-mail en rapporten','Automatische rapportage (productie)','Sluit op productie een dienst af met automatische rapportages aan.','Mail met leesbare PDF'],
@@ -30,7 +30,12 @@ export const ACCEPTANCE=[
  ['H1','Herstel','Herstel in een aparte database','Volg docs/BEDRIJFSHERSTEL.md met een R2-archief en een aparte testdatabase.','Diensten, vergrendelingen, documenten en toegang kloppen'],
  ['N1','Nieuw in P7','Beheerdersdashboard','Beheer & beveiliging → Beheerdersdashboard: zet een waarschuwing op In behandeling en Opgelost, pas de indeling aan en herstel de standaard.','Status en indeling blijven bewaard'],
  ['N2','Nieuw in P7','Applicatie-instellingen','Beheer & beveiliging → Applicatie-instellingen: zoek "nachtdienst", wijzig de waarde met een reden en zet hem terug naar de standaard.','Geschiedenis toont oud, nieuw, wie en reden; het rooster gebruikt de nieuwe tijd'],
- ['N3','Nieuw in P7','Weergave licht en donker','Accountmenu → Weergave: Licht, Donker en Systeem, op telefoon en computer.','Alle schermen zijn in beide stijlen leesbaar'],
+ ['N3','Nieuw in P7','Weergave licht en donker','Accountmenu → Weergave op dit apparaat: Licht, Donker en Systeem, op telefoon en computer.','Alle schermen zijn in beide stijlen leesbaar'],
+ ['N4','Nieuw in P7','Handboeken publiceren en lezen','Documentencentrum → Handboeken beheren: per handboek Ik heb deze versie gecontroleerd aanvinken en Publiceren. Daarna als supervisor: Documentencentrum → Handboeken → Online lezen en PDF.','Alle 7 gepubliceerd; de supervisor ziet 5 handboeken, niet Hoofdbeheerder en Technisch beheer'],
+ ['N5','Nieuw in P7','Accountpagina en persoonlijke uitzondering','Rollen & rechten → Persoonlijke en tijdelijke uitzonderingen: trek bij het testaccount van de supervisor Supervisor-dashboard bekijken in. Open Medewerkersaccounts → Details en rechten. Verwijder daarna de uitzondering.','De accountpagina toont Persoonlijke uitzondering: ingetrokken; de supervisor verliest het dashboard zonder opnieuw in te loggen en krijgt het terug na verwijderen'],
+ ['N6','Nieuw in P7','Supervisor-dashboard tijdens een dienst','Registreer als supervisor in een lopende dienst één collega als Ziek en één als Te laat. Open het Supervisor-dashboard.','Bezetting van deze dienst toont aanwezig, afwezig (Ziek) en gedeeltelijk (Te laat) met de juiste uren; Procesbezetting vergelijkt met de minimale bezetting'],
+ ['N7','Nieuw in P7','Systeemstatus en herstelproef','Systeemstatus → Controles uitvoeren. Daarna Beheerdersdashboard → Onderhoud → Herstelproef registreren.','Samenvatting telt actueel/verouderd/mislukt/niet gemeten; de herstelproef staat in Onderhoud en de waarschuwing verdwijnt'],
+ ['N8','Nieuw in P7','Bediening met toetsenbord','Op een computer: druk herhaaldelijk op Tab in Mijn dienst, het menu en een beheerscherm.','Een duidelijke focusrand laat steeds zien waar je bent; alles is zonder muis te bedienen'],
 ].map(([id,group,title,how,expected])=>({id,group,title,how,expected}));
 
 export async function testCentreSchema(db){
@@ -100,6 +105,7 @@ export const GENERATOR_PARTS={
  vakanties:'Vakanties voor een deel van de fictieve medewerkers (via de echte vakantieplanner)',
  proces:'Startproces in Procesbeheer laden als het nog leeg is',
  storing:'Fictieve machinestoring op één installatie',
+ overwerk:'Extern overwerk bij een andere ploeg voor een deel van de fictieve medewerkers (via de echte overwerkregistratie)',
 };
 export function buildFictitious(state,{count=10,seed=1,today='2026-12-16'}={}){
  const r=rng(seed),tasks=(state.tasks||[]).filter(t=>!/^(pauze|anders|overwerk|ziek|verlof|overig afwezig|opleiding\/training|leiding)$/i.test(t));
@@ -112,7 +118,11 @@ export function buildFictitious(state,{count=10,seed=1,today='2026-12-16'}={}){
   for(const t of own){const q={name:p.name,task:t,level:r()<0.8?'Zelfstandig':'In opleiding',date:today,note:'Fictief (generator)'};if(t!==role&&q.level==='Zelfstandig'&&r()<0.25)q.preferenceRank=0;qualifications.push(q);}
   if(r()<0.25){const start=new Date(Date.parse(today+'T12:00Z')+Math.floor(3+r()*40)*86400000).toISOString().slice(0,10);const end=new Date(Date.parse(start+'T12:00Z')+Math.floor(1+r()*6)*86400000).toISOString().slice(0,10);vacations.push({personId:id,name:p.name,start,end,hours:8});}
  }
- return {people,qualifications,vacations};
+ // Extern overwerk met een eigen reeks, zodat bestaande startwaarden dezelfde medewerkers en vakanties blijven geven.
+ const r2=rng((seed>>>0)+7919),overtime=[];
+ for(const p of people)if(r2()<0.3){const date=new Date(Date.parse(today+'T12:00Z')-Math.floor(1+r2()*10)*86400000).toISOString().slice(0,10);const late=r2()<0.5;
+  overtime.push({personId:p.id,name:p.name,date,team:['A','C','D','E'][Math.floor(r2()*4)],start:late?'14:00':'06:00',end:late?'22:00':'14:00',pauseMinutes:30,notes:'Fictief (generator)'});}
+ return {people,qualifications,vacations,overtime};
 }
 // Wat een generatie zou toevoegen, zonder iets te schrijven.
 export function describeGeneration(gen,parts){
@@ -121,6 +131,7 @@ export function describeGeneration(gen,parts){
  if(parts.includes('accounts'))out.push(gen.people.length+' fictieve accounts (gebruikersnaam gen-…, zonder pincode)');
  if(parts.includes('vakanties'))out.push(gen.vacations.length+' vakantieperiodes: '+gen.vacations.map(v=>v.name+' '+v.start+' t/m '+v.end).join('; '));
  if(parts.includes('proces'))out.push('Startproces Ploeg B in Procesbeheer (alleen als Procesbeheer nog leeg is)');
+ if(parts.includes('overwerk'))out.push(gen.overtime.length+' extern-overwerkregistraties: '+gen.overtime.map(o=>o.name+' '+o.date+' ploeg '+o.team).join('; '));
  if(parts.includes('storing'))out.push('Storing "Fictieve storing (testcentrum)" op Centrifuge 4 (als die bestaat)');
  out.push('Bestaande gegevens en afgesloten diensten worden niet gewijzigd.');
  return out;
@@ -148,7 +159,7 @@ export function renderOverview(o,{canRecord=false,canRun=false,canGenerate=false
  ${canGenerate?`<section><h2>Fictieve gegevensgenerator</h2><p>Alle fictieve gegevens zijn herkenbaar: id <code>gen-…</code> en naam "Fictief 001". Kies wat u wilt toevoegen. U ziet eerst precies wat er verandert. Nu aanwezig: <strong>${generated}</strong> gegenereerde medewerkers.${o.lastSet?` Laatste testset: ${o.lastSet.count} medewerkers, startwaarde ${o.lastSet.seed} (${esc(when(o.lastSet.ts))}).`:''}</p>${preview||''}<form method="post" action="/test-centre"><input type="hidden" name="action" value="generate-preview"><fieldset><legend>Onderdelen</legend>${Object.entries(GENERATOR_PARTS).map(([k,l])=>`<label style="display:flex;gap:8px"><input type="checkbox" name="part" value="${k}" ${k==='medewerkers'?'checked':''} style="width:auto"> ${esc(l)}</label>`).join('')}</fieldset><label>Aantal medewerkers<input type="number" name="count" min="1" max="60" value="10"></label><label>Startwaarde (zelfde waarde = zelfde gegevens)<input type="number" name="seed" min="1" max="999999" value="${o.lastSet?.seed||1}"></label><button>Voorbeeld tonen</button></form>
  <form method="post" action="/test-centre" style="margin-top:10px"><input type="hidden" name="action" value="complete-preview"><button>Volledige fictieve testomgeving voorbereiden (alle onderdelen)</button></form>
  ${o.lastSet?`<form method="post" action="/test-centre" style="margin-top:10px"><input type="hidden" name="action" value="restore-set"><label><input type="checkbox" name="confirm" value="herstel" required style="width:auto"> Herstel de laatste testset: verwijder de gegenereerde gegevens en maak ze opnieuw met startwaarde ${o.lastSet.seed}</label><button>Testset herstellen</button></form>`:''}
- <form method="post" action="/test-centre" style="margin-top:10px"><input type="hidden" name="action" value="ungenerate"><label><input type="checkbox" name="confirm" value="verwijder" required style="width:auto"> Verwijder alleen gegenereerde (gen-) gegevens: medewerkers, kwalificaties, accounts en hun vakanties. Medewerkers die in een dienst voorkomen blijven staan.</label><button>Gegenereerde gegevens verwijderen</button></form></section>`:''}`;
+ <form method="post" action="/test-centre" style="margin-top:10px"><input type="hidden" name="action" value="ungenerate"><label><input type="checkbox" name="confirm" value="verwijder" required style="width:auto"> Verwijder alleen gegenereerde (gen-) gegevens: medewerkers, kwalificaties, accounts, hun vakanties en hun extern overwerk. Medewerkers die in een dienst voorkomen blijven staan.</label><button>Gegenereerde gegevens verwijderen</button></form></section>`:''}`;
 }
 
 export async function reportPdf(o,{environment='staging',version=''}={}){
