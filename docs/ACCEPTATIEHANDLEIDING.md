@@ -113,25 +113,31 @@ Voer deze proef uit op een Android-telefoon (Chrome) en op een iPhone (Safari).
 
 ### D3 · Pushmelding in browser en geïnstalleerde app
 
+De testsite heeft bewust **geen pushsleutels**. Zo kan staging nooit een echte melding naar medewerkers sturen. Daarom bestaat deze proef uit twee delen.
+
+**Deel 1, op de testsite:**
+
 1. Log op de telefoon in en open **Meldingen**.
-2. Kies **Pushmeldingen inschakelen** en sta meldingen toe.
-3. **Verwacht:** *Browsertoestemming*, *Pushregistratie* en *Gekoppeld account* staan op in orde, en push is **actief**.
-4. Kies **Testmelding sturen**.
-5. **Verwacht op staging:** de status bevestigt de verzending. Echte meldingen gaan op staging niet naar medewerkers; dat is bewust.
-6. Controleer de simulatie: open als hoofdbeheerder **Testcentrum (alleen staging)** en kies **Push simuleren**. Het resultaat staat daarna in het *Simulatieboek* op dezelfde pagina.
-7. **Verwacht:** het bericht staat in het simulatieboek, zonder medische gegevens.
-8. Echte ontvangst controleer je pas op productie, na publicatie: testmelding met de app open, op de achtergrond en afgesloten.
+2. **Verwacht:** in het blok *Pushmeldingen* staat *Pushregistratie: Niet beschikbaar*. Dat is juist zo op staging.
+3. Open als hoofdbeheerder **Testcentrum (alleen staging)** en kies **Push simuleren**.
+4. **Verwacht:** het bericht staat in het *Simulatieboek* op dezelfde pagina, zonder medische gegevens. Er is niets echt verzonden.
 
-### D4 · Android-app (test-APK) met push
+**Deel 2, op productie (na de publicatie):**
 
-Voorwaarde: een **apart ondertekende test-APK** die naar de testsite wijst. Gebruik de release-APK niet: die opent productie.
+1. Open de app van productie op de telefoon, zowel in de browser als vanaf het beginscherm. Open **Meldingen** en kies **Pushmeldingen inschakelen**. Sta meldingen toe.
+2. **Verwacht:** *Browsertoestemming*, *Pushregistratie* en *Gekoppeld account* zijn in orde, en push is **actief**.
+3. Kies **Testmelding sturen**.
+4. **Verwacht:** de melding verschijnt. Herhaal met de app op de achtergrond en daarna afgesloten.
 
-1. Installeer de test-APK en open de app.
-2. Activeer het account zoals bij D1.
-3. Open **Meldingen**, kies **Pushmeldingen inschakelen**, sta meldingen toe en kies **Testmelding sturen**.
-4. **Verwacht:** de melding verschijnt als melding van de **Ploeg B-app**, met het Ploeg B-icoon.
-5. Herhaal met de app op de achtergrond en daarna helemaal afgesloten.
-6. **Verwacht:** de melding komt in alle drie gevallen aan. Hiervoor is geen eigen Firebase-project nodig.
+### D4 · Android-app met push (na de productiepublicatie)
+
+De Android-app opent productie. Pushmeldingen werken alleen met de pushsleutels van productie. Voer deze proef daarom uit **na** de publicatie, met de gewone Android-app.
+
+1. Open de Ploeg B-app op een Android-telefoon en log in.
+2. Open **Meldingen**, kies **Pushmeldingen inschakelen**, sta meldingen toe en kies **Testmelding sturen**.
+3. **Verwacht:** de melding verschijnt als melding van de **Ploeg B-app**, met het Ploeg B-icoon. De app geeft webmeldingen door; een eigen Firebase-project is niet nodig.
+4. Herhaal met de app op de achtergrond en daarna helemaal afgesloten.
+5. **Verwacht:** de melding komt in alle drie gevallen aan.
 
 ### D5 · Twee toestellen tegelijk
 
@@ -336,4 +342,4 @@ Voer deze proef uit **na** de productiepublicatie.
 
 1. Controleer in het Testcentrum dat alle 27 proeven een status hebben.
 2. Download **Testrapport als PDF** voor je archief.
-3. Is alles **Geslaagd**, op E1 en de echte ontvangst bij D3 na (alleen productie)? Dan kun je toestemming geven voor de productiepublicatie. Het plan staat in [PRODUCTIEVOORBEREIDING.md](PRODUCTIEVOORBEREIDING.md).
+3. Is alles **Geslaagd**, behalve de proeven die alleen op productie kunnen (E1, D3 deel 2 en D4)? Dan kun je toestemming geven voor de productiepublicatie. Voer die drie proeven daarna op productie uit. Het plan staat in [PRODUCTIEVOORBEREIDING.md](PRODUCTIEVOORBEREIDING.md).

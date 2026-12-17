@@ -18,7 +18,7 @@ Voor de exacte stappen per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDI
 - [ ] **T1–T3** Testsite, afscherming, D1-verbruik en systeemcontroles
 - [ ] **D1** Activeren en vergrendelen, op Android en iPhone
 - [ ] **D2** Passkey of biometrie op beide toestellen; optioneel tweestapsverificatie
-- [ ] **D3** Pushmeldingen inschakelen en een testmelding sturen (staging: simulatie)
+- [ ] **D3 deel 1** Op staging: Meldingen toont *Niet beschikbaar*, en Push simuleren in het Testcentrum
 - [ ] **D5, D6** Twee toestellen tegelijk; rotatie, toetsenbord en datumvelden
 - [ ] **E2** Vier afdrukken op papier
 - [ ] **P1–P4** Planning: leidinggevende vervanging, gedeeltelijke beschikbaarheid, "liever niet", prognose
@@ -31,7 +31,6 @@ Voor de exacte stappen per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDI
 
 ## 2. Alleen jij kunt dit klaarzetten
 
-- [ ] **Test-APK voor Android (D4).** Laat een apart ondertekende APK bouwen die naar de testsite wijst. De release-APK wijst naar productie. Voer daarna D4 uit.
 - [ ] **Branch-opschoning (P7.12).** Ga naar GitHub › Actions › *Branch-opschoning* › **Run workflow**. Laat het vakje *Echt verwijderen* eerst uit: dat is een droogloop die niets verwijdert. Beoordeel de lijst in de samenvatting. Start daarna opnieuw met *Echt verwijderen* aangevinkt. De workflow raakt alleen volledig in staging opgenomen branches uit `docs/opschoning/branches-verwijderd-2026-12-16.md`. main, staging, release/*, backup/* en android-* worden nooit geraakt.
 
 ## 3. Besluiten
@@ -51,5 +50,8 @@ Voor de exacte stappen per proef: [ACCEPTATIEHANDLEIDING.md](ACCEPTATIEHANDLEIDI
   - migraties via Systeemstatus;
   - controle achteraf.
 - [ ] Kies een onderhoudsmoment buiten een dienstwissel.
-- [ ] Na publicatie: **E1** (automatische rapportage per mail) en de echte ontvangst van pushmeldingen (D3, D4) op productie.
+- [ ] Na publicatie op productie:
+  - **E1**: automatische rapportage per mail;
+  - **D3 deel 2**: pushmeldingen in browser en webapp;
+  - **D4**: pushmeldingen in de Android-app.
 - [ ] Na een volle werkdag: het D1-verbruik in Cloudflare vergelijken met [PRESTATIES.md](PRESTATIES.md).
