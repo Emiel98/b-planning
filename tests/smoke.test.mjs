@@ -237,7 +237,7 @@ test('Handmatige meldingen zijn admin-only, gecontroleerd en worden niet dubbel 
  assert.ok(route.includes('ctx.waitUntil(dispatch)'),'pushverzending na opslaan');
  assert.ok(route.includes('pbDispatchManualPush(env.DB,env,recipients,requestId,title,body)'),'gerichte verzending met aangepaste titel');
  assert.ok(source.includes('CREATE TABLE IF NOT EXISTS pb_custom_sends'));
- assert.ok(source.includes('ALTER TABLE pb_messages ADD COLUMN title TEXT'));
+ assert.ok(source.includes("pbAddColumn(db,'pb_messages','title TEXT')"));
 });
 test('Handmatige berichten worden veilig als titel en tekst getoond',()=>{
  assert.ok(source.includes("x.title?'<strong>'+pbEscape(x.title)"));

@@ -29,6 +29,10 @@ export function technicalErrorCode(error,fallback='UNEXPECTED'){
   return 'D1_FAILED';
  }
  if(error?.name==='TimeoutError'||error?.name==='AbortError')return 'TIMEOUT';
+ // Kortstondige platformfouten zonder D1-voorvoegsel (verbinding, runtime-reset).
+ if(/network connection lost|internal error|connection reset|durable object reset|exceeded timeout|object to be reset|will never generate a response/i.test(message))return 'PLATFORM_TRANSIENT';
+ // Programmeerfouten: alleen het fouttype telt, nooit de tekst.
+ if(['TypeError','ReferenceError','RangeError','SyntaxError'].includes(error?.name))return 'CODE_ERROR';
  return fallback;
 }
 // Alleen voor het Workers-logboek (niet in D1): fouttype en codeplaatsen (functie, bestand:regel:kolom).
@@ -43,7 +47,7 @@ export async function recordSystemError(env,source='request',code='UNEXPECTED',r
  // Never persist exception text, URLs, credentials, request bodies or employee data.
  const safeSource=['request','cron','monitor','backup','mail','duty','rights','dashboard_tasks','dashboard_status','dashboard_documents'].includes(source)?source:'request';
  const diagnostic=technicalErrorCode(error,code);
- const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT','MIGRATION_FAILED'].includes(diagnostic)?diagnostic:'UNEXPECTED';
+ const safeCode=['UNEXPECTED','CHECK_FAILED','JOB_FAILED','R2_FAILED','DOCUMENT_COPY_FAILED','RETENTION_FAILED','WARNING_FAILED','HEALTH_TIMEOUT','HEALTH_FETCH_FAILED','QUERY_LIMIT','IO_CONTEXT','D1_QUOTA','D1_UNAVAILABLE','D1_SCHEMA','D1_CONSTRAINT','D1_FAILED','TIMEOUT','MIGRATION_FAILED','PLATFORM_TRANSIENT','CODE_ERROR'].includes(diagnostic)?diagnostic:'UNEXPECTED';
  const id=/^[a-f0-9-]{8,36}$/.test(reference)?reference:crypto.randomUUID();
  console.error(JSON.stringify({event:'technical_error',source:safeSource,code:safeCode,reference:id,...errorLocation(error)}));
  try{await systemSchema(env.DB);const now=Date.now();await env.DB.prepare('INSERT INTO pb_system_errors(id,first_seen,last_seen,source,code) VALUES(?,?,?,?,?)').bind(id,now,now,safeSource,safeCode).run();}catch{console.error('technical_error_storage_unavailable');}
