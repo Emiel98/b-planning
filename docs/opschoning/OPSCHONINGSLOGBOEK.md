@@ -19,6 +19,8 @@ Iedere verwijderende actie volgt de verplichte procedure uit P7.13-I. Er worden 
 | 2026-12-16 | D1 `ploeg-b-opschoning-hersteltest` (tijdelijk, alleen voor de hersteltest) | Aangemaakt en na de proef verwijderd | Groen | Door deze opschoning zelf gemaakt | – | Verwijderd |
 | 2026-12-16 | R2 `ploeg-b-drill-20261210-backups` (16 obj.), `-documents` (5), `-restored` (4) | Alle objecten gekopieerd, grootte per object geverifieerd, sha256 vastgelegd → objecten en bucket verwijderd | Groen | Geen R2-binding in enige Worker | `r2://ploeg-b-opschoning-archief/r2/<bucket>/<sleutel>` | Verwijderd |
 | 2026-12-16 | Workers `ploeg-b-restore-drill-20261210`, `ploeg-b-drill-lock-20261212` | Script (317 bytes, placeholder) gearchiveerd → verwijderd | Groen | Geen bindings, geen cron, workers.dev uit, geen route | `workers/<naam>.js` sha256 `6f1122a5…` / `7aa9c01e…` | Verwijderd |
+| 2026-12-17 | Worker `ploeg-b-checkpoint-test-20261211` | Alle 20 versies (9 unieke scripts) en 10 deployments gearchiveerd, teruggelezen en sha256 bevestigd → verwijderd | Rood → toestemming eigenaar 17-12 11:27 ("Ruim meteen github en cloudflare op") | Huidige versie was een plaatshouder (410). Geen bindings, routes, cron of secrets en workers.dev uit. Geen enkele Worker verwijst ernaar (STAGING_HEALTH van productie wijst naar `ploeg-b-planning-test`). Alleen genoemd in historisch bewijs (P0-MASTER-CHECKLIST, versiewissel 14-12) | `r2://ploeg-b-opschoning-archief/workers/ploeg-b-checkpoint-test-20261211/manifest.json` sha256 `d756e413…4535` + `modules/<sha256>.mjs` (geheime waarden nooit gearchiveerd) | Verwijderd |
+| 2026-12-17 | 153 GitHub-branches (141 in staging, 12 in main) | Nieuwe lijst opgesteld en droogloop uitgevoerd: 153 veilig, 0 overgeslagen | Groen | Tip is voorouder van `origin/staging` of `origin/main`. Geen open PR's (0). Geen verwijzing in workflows, scripts of configuratie | [branches-te-verwijderen-2026-12-17.md](branches-te-verwijderen-2026-12-17.md) met naam en SHA | **Niet uitgevoerd:** de GitHub-koppeling van de assistent weigert verwijderen (HTTP 403 voor zowel `git push --delete` als de REST-API). Er is geen andere officiële koppeling beschikbaar. Uitvoeren door de eigenaar, zie onder |
 
 ## Archief
 
@@ -28,23 +30,27 @@ Nieuwe privébucket `ploeg-b-opschoning-archief` (WEUR, geen publieke toegang, g
 
 | Onderdeel | Voorgestelde actie | Waarom rood |
 |---|---|---|
-| Worker `ploeg-b-checkpoint-test-20261211` | Verwijderen | Mogelijke rollbackreferentie |
-| Worker `ploeg-b-checkpoint-production-20261211` | Behouden tot na de productie-integratie | Rollback van productie |
+| Worker `ploeg-b-checkpoint-production-20261211` | Behouden tot na de productie-integratie, daarna archiveren en verwijderen zoals de test-checkpoint | Hulp-Worker voor herstelpunten van productie. De huidige versie is een plaatshouder (410), zonder bindings of secrets, maar 17 oudere versies waren gekoppeld aan de productie-D1 en -R2 |
 
 ## Bewust behouden (oranje)
 
 - `release/*`, `backup/*`, `development` – historische en rollbackreferenties.
-- 23 branches met niet-geïntegreerde commits – inhoud wordt per branch beoordeeld voordat er iets mee gebeurt.
+- 8 branches met niet-samengevoegd werk (stand 17-12): `document-owner-delete`, `feature/expanded-bevoegdheden`, `feature/operator-verwijderen`, `feature/report-validation-hardening`, `integration/p0-browser-20261214`, `integration/staging-rebuild-20261205`, `native-push-production`, `planning-activity-cards`. Er gebeurt pas iets mee nadat de inhoud per branch is beoordeeld.
+- R2 `ploeg-b-opschoning-archief` – bevat de herstelexports en het archief van de verwijderde Workers.
 - GitHub-artifacts (7, ≈ 6,9 MB) – verlopen vanzelf volgens het bewaarbeleid van GitHub Actions.
 
 ## Branchopschoning uitvoeren (eigenaar)
 
-GitHub → Actions → **Branch-opschoning** → *Run workflow* (eerst zonder vinkje = droogloop; daarna met *Echt verwijderen*). De workflow gebruikt alleen het eigen tijdelijke token van de repository (contents: write) en dezelfde controles als het script. Of lokaal:
+De workflow *Branch-opschoning* is nu nog niet te starten. GitHub start een handmatige workflow alleen vanaf de standaardbranch (`main`), en de workflow staat alleen op staging. Na de productie-integratie kan het wel: GitHub → Actions → **Branch-opschoning** → *Run workflow* (eerst zonder vinkje).
+
+Tot dan doe je het op je eigen computer, met git en je eigen GitHub-toegang:
 
 ```bash
-git clone https://github.com/emiellotharverhagen-cpu/b-planning && cd b-planning
-bash scripts/opschoning/verwijder-geintegreerde-branches.sh             # droogloop
+git clone https://github.com/emiellotharverhagen-cpu/b-planning && cd b-planning && git checkout staging
+bash scripts/opschoning/verwijder-geintegreerde-branches.sh             # droogloop: toont "zou weg" per branch
 bash scripts/opschoning/verwijder-geintegreerde-branches.sh --uitvoeren # verwijderen
 ```
 
-Het script controleert per branch opnieuw dat de tip ongewijzigd is en volledig in staging zit; anders slaat het de branch over.
+Het script gebruikt de nieuwste lijst in deze map. Per branch controleert het opnieuw dat de tip ongewijzigd is en volledig in staging of main zit; anders slaat het de branch over. Beschermde namen worden nooit geraakt.
+
+Om te voorkomen dat er opnieuw zoveel branches blijven staan: GitHub → Settings → General → **Automatically delete head branches** aanzetten. Dan verwijdert GitHub een branch zodra de PR is samengevoegd. Dit is een repository-instelling; de assistent mag die niet wijzigen.

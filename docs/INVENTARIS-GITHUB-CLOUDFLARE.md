@@ -25,6 +25,8 @@ Alleen-lezen opgehaald via de GitHub-API en de Cloudflare-API (account van de ei
 | `release/*`, `backup/*`, `development` (wel opgenomen) | 16 | **Oranje** – behouden als rollback-/historische referentie |
 | Branches met niet-geïntegreerde commits (o.a. `android-release-1.2/1.3`, `android-v1.1`, `native-push-production`, `feature/report-validation-hardening`, `fix/*-main`) | 23 | **Oranje** – behouden; inhoud moet per branch beoordeeld worden |
 
+**Stand 17-12-2026:** 182 branches. 153 zitten volledig in staging (141) of main (12) en staan klaar om te verwijderen ([lijst](opschoning/branches-te-verwijderen-2026-12-17.md)). 21 zijn beschermd (`main`, `staging`, `development`, `release/*`, `backup/*`, `android*`). 8 bevatten niet-samengevoegd werk. Geen open PR's. Het verwijderen doet de eigenaar (zie OPSCHONINGSLOGBOEK).
+
 `android-release-1.2` is de trigger-branch van de release-workflow en blijft dus sowieso.
 
 ## Cloudflare
@@ -36,7 +38,7 @@ Alleen-lezen opgehaald via de GitHub-API en de Cloudflare-API (account van de ei
 | `ploeg-b-planning` | fetch, scheduled | 2026-12-15 | **Productie** | Rood – niet aanraken |
 | `ploeg-b-planning-test` | fetch, scheduled | 2026-12-16 | Staging (Workers Builds vanaf `staging`) | Actief |
 | `ploeg-b-checkpoint-production-20261211` | fetch | 2026-12-13 | Checkpoint/rollbackkopie productie | Rood – rollbackmogelijkheid |
-| `ploeg-b-checkpoint-test-20261211` | fetch | 2026-12-12 | Checkpoint staging | Oranje |
+| `ploeg-b-checkpoint-test-20261211` | fetch | 2026-12-12 | Checkpoint staging | **Verwijderd 17-12** na archivering (OPSCHONINGSLOGBOEK) |
 | `ploeg-b-restore-drill-20261210` | fetch | 2026-12-12 | Herstelproef | Oranje – toestemming gevraagd |
 | `ploeg-b-drill-lock-20261212` | fetch | 2026-12-12 | Herstelproef | Oranje – toestemming gevraagd |
 | `prive-huishoudboekje` | fetch | 2026-11-30 | **Ander project** | Buiten scope |
@@ -86,7 +88,7 @@ Er zijn geen lifecycle-regels geactiveerd en dat blijft zo zonder toestemming.
 |---|---|---|
 | D1-databases (account, limiet 10) | 10 | 3: `ploeg-b-planning`, `ploeg-b-planning-test`, `prive-huishoudboekje` |
 | R2-buckets | 7 | 5: productie ×2, staging ×2, `ploeg-b-opschoning-archief` |
-| Workers | 7 | 5: productie, staging, checkpoint-productie, checkpoint-test, `prive-huishoudboekje` |
+| Workers | 7 | 4 (17-12): productie, staging, checkpoint-productie, `prive-huishoudboekje` |
 | Vrijgekomen D1-opslag | – | ≈ 2,5 MB in 7 databases; belangrijker: 7 databaseplaatsen vrij (het account zat op de limiet van 10) |
 
 Productie (`ploeg-b-planning`, D1 `ploeg-b-planning`, R2 `ploeg-b-backups`/`ploeg-b-documents`) en `prive-huishoudboekje` zijn niet aangeraakt. `ploeg-b-checkpoint-production-20261211` blijft als rollbackreferentie; `ploeg-b-checkpoint-test-20261211` blijft (oranje: genoemd in P0-MASTER-CHECKLIST als bewijs van de versiewisseltest).

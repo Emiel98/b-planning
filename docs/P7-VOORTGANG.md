@@ -82,6 +82,10 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Na de publicatie gaven gelijktijdige aanvragen op diverse routes af en toe UNEXPECTED (versie d82081ce). Dat was lokaal niet te reproduceren. PR #174 (da62848) voegt aan de Workers-log het fouttype en de codeplaats toe, nooit de fouttekst. Daarna gingen 395 gelijktijdige aanvragen foutloos; zie KNOWN-ISSUES.
   - Op opgave van de eigenaar telt Centrifuges de personeelsuren nu per uur dat de stap loopt (één persoon bedient de vier centrifuges tegelijk): 11,2 → 2,8 u.
   - Main en productie zijn ongewijzigd.
+- 2026-12-17 11:45 – Opschoning op verzoek van de eigenaar ("Ruim meteen github en cloudflare op").
+  - **Cloudflare:** Worker `ploeg-b-checkpoint-test-20261211` volledig gearchiveerd (20 versies, sha256 bevestigd) en verwijderd. Verder was alles al opgeschoond. Er resteren productie, staging, `prive-huishoudboekje` (niet aangeraakt), de productie-checkpoint (behouden tot na de productie-integratie) en de archiefbucket.
+  - **GitHub:** 153 volledig opgenomen branches staan op een nieuwe lijst, met een droogloop (153/0). Verwijderen lukt niet vanuit de omgeving van de assistent (HTTP 403) en er is geen andere officiële koppeling. Bovendien is de workflow niet te starten, omdat `main` de standaardbranch is. De eigenaar voert het lokale script uit (OPSCHONINGSLOGBOEK).
+  - Ook hersteld: de workflow schreef geen `resultaat.txt` voor de samenvatting.
 
 ## Hervatten
 
