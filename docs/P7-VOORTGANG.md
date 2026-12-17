@@ -86,6 +86,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - **Cloudflare:** Worker `ploeg-b-checkpoint-test-20261211` volledig gearchiveerd (20 versies, sha256 bevestigd) en verwijderd. Verder was alles al opgeschoond. Er resteren productie, staging, `prive-huishoudboekje` (niet aangeraakt), de productie-checkpoint (behouden tot na de productie-integratie) en de archiefbucket.
   - **GitHub:** 153 volledig opgenomen branches staan op een nieuwe lijst, met een droogloop (153/0). Verwijderen lukt niet vanuit de omgeving van de assistent (HTTP 403) en er is geen andere officiële koppeling. Bovendien is de workflow niet te starten, omdat `main` de standaardbranch is. De eigenaar voert het lokale script uit (OPSCHONINGSLOGBOEK).
   - Ook hersteld: de workflow schreef geen `resultaat.txt` voor de samenvatting.
+- 2026-12-17 12:00 – De eigenaar heeft de 153 branches verwijderd (gecontroleerd: 0 over, 30 branches resterend). Automatisch verwijderen na samenvoegen staat aan.
 
 ## Hervatten
 
