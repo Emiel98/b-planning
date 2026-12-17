@@ -1,0 +1,125 @@
+{
+ "gemeten": "2026-12-17T08:53:14.108Z",
+ "stappen": [
+  {
+   "naam": "Productieconfiguratie (main + nieuwe bindings, gescheiden van staging)",
+   "ok": true,
+   "detail": "Productieconfiguratie in orde (versie 49.8.0); geschreven naar wrangler.jsonc"
+  },
+  {
+   "naam": "Alle conflicten opgelost",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "naam": "npm ci",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "naam": "npm ci --prefix tests",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "naam": "node --check worker.js",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "naam": "Node-tests (100% vereist: niets mislukt of overgeslagen)",
+   "ok": true,
+   "detail": "582 geslaagd, 0 mislukt, 0 overgeslagen"
+  },
+  {
+   "naam": "D1-migratietest",
+   "ok": true,
+   "detail": "OK"
+  },
+  {
+   "naam": "release-check",
+   "ok": true,
+   "detail": "RELEASE-BEWIJS {\"worker\":\"ploeg-b-planning\",\"commit\":\"b976cc6da83390c16ccf82bd2f5e7b53cf30e23a\",\"tijd\":\"2026-12-17T08:57:14.987Z\",\"node\":\"24.22.3\",\"controles\":[\"node24\",\"isolatie\",\"geheimenscan\",\"migratieregistratie\",\"npm run check\",\"d1-migratietests\",\"npm audit\"]}"
+  },
+  {
+   "naam": "Handboeken compleet",
+   "ok": true,
+   "detail": "Handboeken in orde (7)."
+  },
+  {
+   "naam": "Browsersuite (alle menuschermen 390/1440)",
+   "ok": true,
+   "detail": "{\"screens\": 82, \"browser\": \"158.0.8127.107\", \"errors\": [], \"sync\": \"passed\"}"
+  }
+ ],
+ "main": "0e59976878448e6b7391646813167ee7d39cdeea",
+ "staging": "ca786b2fce63d7b66851fb0ef666cacfcad2f382",
+ "conflicten": [
+  "tests/personnel-planning.test.mjs",
+  "worker.js",
+  "wrangler.jsonc"
+ ],
+ "beoordeling": [
+  {
+   "bestand": "tests/personnel-planning.test.mjs",
+   "blokken": 1,
+   "mainRegelsNietInStaging": []
+  },
+  {
+   "bestand": "worker.js",
+   "blokken": 11,
+   "mainRegelsNietInStaging": [
+    "const PAGE_TEMPLATE = \"<!DOCTYPE html>\\n<html lang=\\\"nl\\\">\\n<head>\\n<meta charset=\\\"UTF-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1",
+    "async function accountPage(db,session){if(!session.userId)return screen('Mijn account','<p>Je gebruikt momenteel het oorspronkelijke supervisoraccount. De behee",
+    "const rows=(await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(role).all()).results;",
+    "const effective=new Set(rows.map(x=>x.permission));",
+    "if(temporary?.mode==='selected'){",
+    "const allowed=new Set((await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(temporary.role).all()).results.map(x=>x.permiss",
+    "return `<article class=\"pb-account\"><header class=\"pb-account-head\"><span class=\"pb-avatar\">${htmlEsc(u.name.trim().slice(0,1).toUpperCase())}</span><div class=",
+    "}).join('');",
+    "const create=eligible.length?postForm('/accounts/create',`<label for=\"employee\">Actieve operator</label><select name=\"person_id\" id=\"employee\" required>${choice",
+    "const role=employee?.temporaryPlanningRoleOverrides?.[date]||employee?.planningRoleOverrides?.[date]||employee?.planningRole||'operator';",
+    "const desired=(state.minimum||[]).filter(m=>(!orders||!Object.hasOwn(orders,m.task))&&processTasks().includes(m.task)&&!pbPersonnelShared(m.task)&&Number(m[key+",
+    "if(desired.length){const more=pbPersonnelMatch(free.filter(p=>!reserved.some(a=>a.name===p.name)&&!(strategy==='training'&&reserved.some(a=>state.qualifications",
+    "await initDb(env.DB);const data=await getBootstrap(env.DB);const external=(permit('extern_overwerk.beheren')||permit('extern_overwerk.eigen_bekijken'))?(await e",
+    "const advanced=['planning.intelligent','planning.prognose','vakantie.bewerken','dienst.bewerken','rooster.bewerken','controle.bekijken','uren.bekijken','rapport",
+    "const id=String(f.get('id')||'');const u=await env.DB.prepare('SELECT * FROM user_accounts WHERE id=?').bind(id).first();if(!u)return accountsPage(env.DB,'Accou",
+    "if(path==='/accounts/role'){const next=String(f.get('role')||'');if(!PB_STAFF_ROLES.includes(next))return respond({error:'Ongeldige rol.'},400);await env.DB.bat",
+    "if(path==='/accounts/temporary-create'){",
+    "const db=env.DB,start=String(f.get('start_date')||''),end=String(f.get('end_date')||''),target=String(f.get('temporary_role')||''),mode=String(f.get('temporary_",
+    "const person=(await staffPeople(db)).find(p=>p.id===u.person_id);",
+    "if(!u.active||!person||!PB_STAFF_ROLES.includes(target)||!Object.hasOwn(PB_TEMP_MODES,mode)||!start||!end||!pbValidEmploymentDate(start)||!pbValidEmploymentDate",
+    "const dates=pbTemporaryDates({start_date:start,end_date:end});if(!dates.length||dates.some(d=>!pbStaffOn(person,d)))return accountsPage(db,'Kies een periode met",
+    "if(mode==='full'&&f.get('confirm_full')!=='yes')return accountsPage(db,'Bevestig de volledige functievervanging expliciet.');",
+    "await pbInitRoleRights(db);await pbMigrateSplitRights(db);await pbInitTemporaryFunctions(db);",
+    "const allowed=new Set((await db.prepare('SELECT permission FROM pb_role_rights WHERE role=? AND enabled=1').bind(target).all()).results.map(x=>x.permission));",
+    "const selected=mode==='selected'?[...new Set(f.getAll('temporary_permission').map(String))]:[];",
+    "if(mode==='selected'&&(!selected.length||selected.some(k=>!allowed.has(k)||!PB_RIGHTS.some(([key])=>key===k))))return accountsPage(db,'Selecteer alleen bestaand",
+    "const assignment=crypto.randomUUID(),now=Date.now();",
+    "const settings=await db.prepare(\"SELECT value FROM planner_data WHERE key='settings'\").first();",
+    "let windows;try{const state={settings:JSON.parse(settings.value)};windows=dates.map(date=>({date,start:pbDutyStart(state,date,scheduledServer(date)),end:pbRepor",
+    "const result=await db.prepare(\"INSERT INTO pb_temporary_functions(id,user_id,role,mode,start_date,end_date,permissions,windows,created) SELECT ?,?,?,?,?,?,?,?,?",
+    "if(!result.meta?.changes)return accountsPage(db,'Er bestaat al een tijdelijke functie in deze periode. Trek die eerst in of kies andere datums.');",
+    "await pbRightHistory(db,identity,'medewerker',id,u.name,null,'Tijdelijke functie toegekend','',pbStaffRoleLabel(target)+' · '+PB_TEMP_MODES[mode],Math.max(...wi",
+    "for(const key of selected)await pbRightHistory(db,identity,'medewerker',id,u.name,key,'Tijdelijke bevoegdheid toegekend','','Geselecteerd · '+start+' t/m '+end,",
+    "await pbLog(db,identity,'Tijdelijke functie ingesteld',u.name+' · '+start+' t/m '+end+' · '+target+' · '+mode);",
+    "return accountsPage(db,'Tijdelijke functie opgeslagen. Bevoegdheden gelden alleen tijdens de ingeroosterde diensten.');",
+    "}",
+    "if(path==='/accounts/temporary-revoke'){",
+    "const assignment=String(f.get('assignment_id')||'');",
+    "const result=await env.DB.prepare('UPDATE pb_temporary_functions SET revoked=? WHERE id=? AND user_id=? AND revoked IS NULL').bind(Date.now(),assignment,id).run",
+    "if(result.meta?.changes){await pbRightHistory(env.DB,identity,'medewerker',id,u.name,null,'Tijdelijke functie ingetrokken','','Ingetrokken');await pbLog(env.DB,",
+    "return accountsPage(env.DB,result.meta?.changes?'Tijdelijke functie ingetrokken.':'Tijdelijke functie niet gevonden of al ingetrokken.');",
+    "}",
+    "if(path==='/accounts/temporary-legacy-remove'){",
+    "const date=String(f.get('date')||'');if(!u.person_id||!date||!pbValidEmploymentDate(date))return accountsPage(env.DB,'Ongeldige datum.');",
+    "await env.DB.prepare(\"UPDATE planner_data SET value=json_remove(value,(SELECT '$['||p.key||'].planningRoleOverrides.'||? FROM json_each(planner_data.value) p WH",
+    "await pbLog(env.DB,identity,'Oude tijdelijke planningsfunctie ingetrokken',u.name+' · '+date);return accountsPage(env.DB,'Tijdelijke planningsfunctie ingetrokke",
+    "}",
+    "if(path==='/api/duty-tasks')return pbDutyRoute(request,env,url,identity,permit);"
+   ]
+  }
+ ],
+ "resultaat": "b976cc6da83390c16ccf82bd2f5e7b53cf30e23a",
+ "geslaagd": true
+}

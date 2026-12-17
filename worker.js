@@ -2766,7 +2766,7 @@ export default {async fetch(request,env,ctx){
    return granted?respond({ok:true}):respond({error:'Geen afdrukrecht voor dit overzicht.'},403);
   }
   if(path==='/api/production-plan')return await plantRequest(request,env,role,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,owner:identity?.userId===null,actor:identity?.name||'Beheerder'});
-  if(path==='/api/process')return await processRequest(request,env,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,actor:identity?.name||'Beheerder'});
+  if(path==='/api/process')return await processRequest(request,env,permit,url,{parseBody,respond,csrfOK,scheduledServer,pbShiftLocks,actor:identity?.name||'Beheerder',owner:identity.userId===null});
   if(path==='/api/business-restore')return await pbBusinessRestore(request,env,url,identity,permit);
   if(path==='/api/personnel-forecast/print'||path==='/api/personnel-planning/print'){
    if(request.method!=='POST')return respond({error:'Methode niet toegestaan.'},405);

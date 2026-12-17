@@ -494,7 +494,7 @@
    "id": "procesbeheer",
    "title": "Procesbeheer en productieplanning",
    "subtitle": "Processtappen, installaties, routes, dagorders en de rekenmodule",
-   "version": "1.1",
+   "version": "1.2",
    "published": "2026-12-16",
    "updated": "2026-12-17",
    "audience": [
@@ -507,7 +507,7 @@
     {
      "id": "over-dit-handboek",
      "title": "Over dit handboek",
-     "hash": "bbb3cdb0140c6528"
+     "hash": "3a99aa65bc238044"
     },
     {
      "id": "de-tabbladen-van-procesbeheer",
@@ -537,7 +537,7 @@
     {
      "id": "een-dagorder-berekenen",
      "title": "Een dagorder berekenen",
-     "hash": "289c595b27c9f302"
+     "hash": "ac6e2348e5354ad6"
     },
     {
      "id": "de-rekenmodule-oude-productieplanning",
@@ -557,12 +557,12 @@
    ],
    "pdf": {
     "file": "procesbeheer.pdf",
-    "sha256": "d61fb847e584bbcbdfd50e83da1d3e549a0e48136fa184a8a2e6c4dd5ac13e8f",
-    "size": 1143392
+    "sha256": "01e9f53e68fdeeefbe911a77164dabb7edb9a90c24148f2db547261a398490f7",
+    "size": 1158257
    },
    "content": {
     "file": "procesbeheer.json",
-    "sha256": "b595a0799aa1f4e0332e5fd245997022f4bed50d270423ede94d0e3589925692"
+    "sha256": "ef1b36adad18ae33e975b3e2cfd2bf0e40ac47b2c71399002741fefbccb0f980"
    },
    "images": [
     {
@@ -606,8 +606,8 @@
      "sha256": "d81b493d124439a077027e3d7289759739e7887ce019b9b2f1bc9c882bef8b15"
     }
    ],
-   "sourceHash": "27eb13d3732fea9917b7a5d4",
-   "printHash": "eddc34cd110589701205040d958310691488097b14cf65550d0ff78b658b6b87",
+   "sourceHash": "22dae8282f23280aae4319c7",
+   "printHash": "6fdec04d25740d8eed8d8f8ab3a6b15014dd979725d56c0ce3222171f3014a0c",
    "checks": {
     "errors": [],
     "warnings": []

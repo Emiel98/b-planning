@@ -281,7 +281,7 @@ Voer deze proef uit **na** de productiepublicatie.
 
 1. Open **Documentencentrum** en kies **Handboeken beheren**.
 2. Lees per handboek de gewijzigde hoofdstukken na. Vink **Ik heb deze versie gecontroleerd** aan en kies **Publiceren**. Doe dit voor alle 7 handboeken.
-3. **Verwacht:** de gepubliceerde versie is **1.1** en alle controles staan op geslaagd.
+3. **Verwacht:** de gepubliceerde versie is **1.1** (Procesbeheer **1.2**) en alle controles staan op geslaagd.
 4. Kies **Gepubliceerde bestanden controleren**.
 5. **Verwacht:** alles is volledig.
 6. Log in met het supervisor-testaccount en open **Documentencentrum › Handboeken**.

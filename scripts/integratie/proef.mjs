@@ -3,7 +3,8 @@
 // Daarna draaien alle controles op het samengevoegde resultaat.
 //
 // Gebruik (vanuit de repository, Node 24):
-//   node scripts/integratie/proef.mjs [--browser] [--werkmap=/tmp/pb-integratie]
+//   node scripts/integratie/proef.mjs [--browser] [--werkmap=/tmp/pb-integratie] [--bron=origin/staging]
+//   --bron=HEAD toetst een nog niet samengevoegde stagingbranch vóór de PR.
 //
 // Werkwijze bij conflicten (zie docs/PRODUCTIEVOORBEREIDING.md):
 //  - wrangler.jsonc: ALTIJD de main-versie (productie), aangevuld via productieconfig.mjs. Dit geldt ook als
@@ -15,7 +16,7 @@ import {existsSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 const repo=new URL('../../',import.meta.url).pathname.replace(/\/$/,'');
 const arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.split('=')[1];
-const dir=arg('werkmap')||'/tmp/pb-integratie',browser=process.argv.includes('--browser');
+const dir=arg('werkmap')||'/tmp/pb-integratie',browser=process.argv.includes('--browser'),bron=arg('bron')||'origin/staging';
 const git=(args,cwd=repo,opts={})=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe'],...opts}).trim();
 const step=(t)=>console.log('\n== '+t);
 const report={gemeten:new Date().toISOString(),werkmap:dir,stappen:[]};
@@ -23,9 +24,9 @@ const record=(naam,ok,detail='')=>{report.stappen.push({naam,ok,detail});console
 
 step('Ophalen');
 git(['fetch','-q','origin','main','staging']);
-const mainSha=git(['rev-parse','origin/main']),stagingSha=git(['rev-parse','origin/staging']);
+const mainSha=git(['rev-parse','origin/main']),stagingSha=git(['rev-parse',bron]);report.bron=bron;
 report.main=mainSha;report.staging=stagingSha;
-console.log('main '+mainSha.slice(0,7)+' · staging '+stagingSha.slice(0,7));
+console.log('main '+mainSha.slice(0,7)+' · '+bron+' '+stagingSha.slice(0,7));
 
 step('Tijdelijke werkmap (alleen lokaal)');
 if(existsSync(dir)){try{git(['worktree','remove','--force',dir]);}catch{rmSync(dir,{recursive:true,force:true});git(['worktree','prune']);}}
@@ -34,12 +35,12 @@ git(['worktree','add','-q','-b',branch,dir,'origin/main']);
 // Vangnet: deze lokale branch kan niet worden gepusht.
 git(['config','branch.'+branch+'.pushRemote','geen-push']);
 
-step('Samenvoegen origin/staging in main (lokaal)');
-spawnSync('git',['merge','--no-ff','--no-commit','origin/staging'],{cwd:dir,encoding:'utf8'});
+step('Samenvoegen '+bron+' in main (lokaal)');
+spawnSync('git',['merge','--no-ff','--no-commit',stagingSha],{cwd:dir,encoding:'utf8'});
 const conflicts=git(['diff','--name-only','--diff-filter=U'],dir).split('\n').filter(Boolean);
 report.conflicten=conflicts;
 console.log('Conflicten: '+(conflicts.join(', ')||'geen'));
-const stagingText=f=>{try{return git(['show','origin/staging:'+f]);}catch{return '';}};
+const stagingText=f=>{try{return git(['show',stagingSha+':'+f]);}catch{return '';}};
 report.beoordeling=[];
 for(const f of conflicts){
  if(f==='wrangler.jsonc')continue;

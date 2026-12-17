@@ -87,7 +87,7 @@ Geteste API-routes (GET): 40. Routes waarop een bevoegdheid geen GET-effect heef
 | `werkzaamheden.bekijken` | Werkzaamheden bekijken | Supervisor, 2e man, Operator | `production-plan.js`, `worker.js` | ja | `/api/personnel-forecast`, `/api/production-plan` | — |
 | `operators.minimum_bekijken` | Minimale bezetting bekijken | Supervisor, 2e man, Operator | `production-plan.js`, `worker.js` | ja | `/api/personnel-forecast`, `/api/production-plan` | — |
 | `uren.eigen_bekijken` | Eigen uren bekijken | Supervisor, 2e man, Operator | `worker.js` | ja | — | — |
-| `planning.productie_correctie` | Productieberekening handmatig corrigeren binnen de ingestelde grens | alleen hoofdbeheerder | `production-plan.js`, `worker.js` | ja | — | — |
+| `planning.productie_correctie` | Productieberekening handmatig corrigeren binnen de ingestelde grens | alleen hoofdbeheerder | `process-plan.js`, `production-plan.js`, `worker.js` | ja | — | — |
 | `productie.proces_bekijken` | Procesbeheer bekijken | Supervisor, 2e man | `process-plan.js`, `worker.js` | ja | `/api/process` | `/api/process` |
 | `productie.stappen_beheren` | Processtappen toevoegen, wijzigen en ordenen | alleen hoofdbeheerder | `process-plan.js`, `worker.js` | ja | — | — |
 | `productie.stappen_verwijderen` | Processtappen verwijderen | alleen hoofdbeheerder | `process-plan.js`, `test-centre.js`, `worker.js` | ja | — | — |
