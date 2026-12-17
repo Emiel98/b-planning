@@ -11,7 +11,7 @@
 //  - Overige bestanden: de staging-versie. Main kreeg in het verleden overgezette versies van stagingfuncties.
 //    Per conflict worden de regels van main getoond die niet letterlijk in staging staan, ter beoordeling.
 import {execFileSync,spawnSync} from 'node:child_process';
-import {existsSync,mkdirSync,rmSync,symlinkSync,writeFileSync,readFileSync} from 'node:fs';
+import {existsSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 const repo=new URL('../../',import.meta.url).pathname.replace(/\/$/,'');
 const arg=n=>process.argv.find(a=>a.startsWith('--'+n+'='))?.split('=')[1];
@@ -45,7 +45,9 @@ for(const f of conflicts){
  if(f==='wrangler.jsonc')continue;
  const text=readFileSync(join(dir,f),'utf8'),st=stagingText(f);
  const hunks=[...text.matchAll(/<<<<<<< [^\n]*\n([\s\S]*?)=======\n[\s\S]*?>>>>>>> [^\n]*\n/g)];
- const missing=hunks.flatMap(h=>h[1].split('\n').filter(l=>l.trim()&&!st.includes(l)));
+ // Witruimte telt niet mee: een regel die in staging alleen anders is ingesprongen, is gelijk.
+ const norm=x=>x.replace(/\s+/g,''),stn=norm(st);
+ const missing=hunks.flatMap(h=>h[1].split('\n').filter(l=>l.trim()&&!stn.includes(norm(l))));
  report.beoordeling.push({bestand:f,blokken:hunks.length,mainRegelsNietInStaging:missing.map(l=>l.trim().slice(0,160))});
  git(['checkout','--theirs','--',f],dir);git(['add',f],dir);
 }
@@ -61,20 +63,21 @@ record('Alle conflicten opgelost',!left,left);
 git(['-c','user.name=integratieproef','-c','user.email=proef@invalid','commit','-q','-m','LOKALE integratieproef (niet pushen)'],dir);
 report.resultaat=git(['rev-parse','HEAD'],dir);
 
-step('Afhankelijkheden koppelen');
-for(const p of ['node_modules','tests/node_modules'])if(!existsSync(join(dir,p)))symlinkSync(join(repo,p),join(dir,p));
+step('Afhankelijkheden installeren (eigen kopie in de werkmap)');
+// Geen symbolische koppelingen naar de eigen repository: release-check voert `npm ci` uit en zou die anders leegmaken.
+for(const args of [['ci','--no-audit','--no-fund'],['ci','--prefix','tests','--ignore-scripts','--no-audit','--no-fund']]){const r=spawnSync('npm',args,{cwd:dir,encoding:'utf8'});record('npm '+args.slice(0,args.includes('--prefix')?3:1).join(' '),r.status===0,(r.stderr||'').trim().split('\n').at(-1)||'');}
 
 const run=(naam,cmd,args,extra={})=>{const r=spawnSync(cmd,args,{cwd:dir,encoding:'utf8',maxBuffer:64*1024*1024,env:{...process.env,...extra}});const out=(r.stdout||'')+(r.stderr||'');return {ok:r.status===0,out};};
 step('Controles op het samengevoegde resultaat');
 const syntax=run('syntax',process.execPath,['--check','worker.js']);record('node --check worker.js',syntax.ok);
 const tests=run('tests','npm',['test']);
-const pass=Number(/ℹ pass (\d+)/.exec(tests.out)?.[1]||0),fail=Number(/ℹ fail (\d+)/.exec(tests.out)?.[1]||0);
-record('Node-tests',tests.ok&&fail===0,pass+' geslaagd, '+fail+' mislukt');
+const pass=Number(/ℹ pass (\d+)/.exec(tests.out)?.[1]||0),fail=Number(/ℹ fail (\d+)/.exec(tests.out)?.[1]||0),skip=Number(/ℹ skipped (\d+)/.exec(tests.out)?.[1]||0);
+record('Node-tests (100% vereist: niets mislukt of overgeslagen)',tests.ok&&fail===0&&skip===0&&pass>0,pass+' geslaagd, '+fail+' mislukt, '+skip+' overgeslagen');
 if(fail)report.mislukt=[...tests.out.matchAll(/^not ok \d+ - (.*)$/gm)].map(m=>m[1]);
 const d1=run('d1','python3',['-m','unittest','discover','-s','tests','-p','test_d1*.py']);record('D1-migratietest',d1.ok,d1.out.trim().split('\n').at(-1));
 const rel=run('release',process.execPath,['scripts/release-check.mjs']);record('release-check',rel.ok,(rel.out.match(/RELEASE-BEWIJS[^\n]*/)||[rel.out.trim().split('\n').at(-1)])[0]);
 const hb=run('handboeken',process.execPath,['scripts/handboeken/build.mjs','--check']);record('Handboeken compleet',hb.ok,hb.out.trim().split('\n').at(-1));
-if(browser){const b=run('browser',process.execPath,['tests/qa-browser.mjs'],{NODE_PATH:join(repo,'tests/node_modules')});record('Browsersuite (alle menuschermen 390/1440)',b.ok&&/"errors": \[\]/.test(b.out),(b.out.match(/\{"screens".*\}/)||[''])[0]);}
+if(browser){const b=run('browser',process.execPath,['tests/qa-browser.mjs'],{NODE_PATH:join(dir,'tests/node_modules')});record('Browsersuite (alle menuschermen 390/1440)',b.ok&&/"errors": \[\]/.test(b.out),(b.out.match(/\{"screens".*\}/)||[''])[0]);}
 report.geslaagd=report.stappen.every(s=>s.ok);
 writeFileSync('/tmp/pb-integratie-rapport.json',JSON.stringify(report,null,1));
 console.log('\nRapport: /tmp/pb-integratie-rapport.json · resultaat: '+(report.geslaagd?'ALLES GESLAAGD':'NIET GESLAAGD'));
