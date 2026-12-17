@@ -59,14 +59,6 @@ const b64ToArray=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),
 async function hmacKey(secret){return crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
 async function sign(value,secret){return arrayToB64(new Uint8Array(await crypto.subtle.sign('HMAC',await hmacKey(secret),enc.encode(value))));}
 async function checkAuth(request,env){try{await initDb(env.DB);return Boolean(await tokenSession(request,env));}catch{return false;}}
-async function getRole(request,env){
- const cookies=request.headers.get('Cookie')||'';const token=cookies.split(';').map(s=>s.trim()).find(s=>s.startsWith('pb_session='))?.slice(11);
- if(!token)return null;const [expiry,nonce,mac]=token.split('.');if(!expiry||!nonce||!mac||!/^[0-9]+$/.test(expiry)||Number(expiry)<Date.now()||nonce.length<10)return null;
- try{const ok=await crypto.subtle.verify('HMAC',await hmacKey(env.SESSION_SECRET),b64ToArray(mac),enc.encode(expiry+'.'+nonce));if(!ok)return null;
- await initDb(env.DB);const active=await env.DB.prepare('SELECT nonce FROM active_sessions WHERE nonce=? AND expires>?').bind(nonce,Date.now()).first();if(!active)return null;
- const role=await env.DB.prepare('SELECT role FROM session_roles WHERE nonce=?').bind(nonce).first();return role?.role==='viewer'?'viewer':'admin';
- }catch{return null;}
-}
 function loginPage(message='',boundName=null,passkey=false){
  const error=message?`<p class="error" role="alert">${htmlEsc(message)}</p>`:'';
  const bound=boundName?'<p class="device-bound">Dit apparaat hoort bij <strong>'+htmlEsc(boundName)+'</strong>. Alleen de eigen pincode of de supervisorcode kan hier inloggen.</p>':'<p class="device-bound">Nog geen operatoraccount aan dit apparaat gekoppeld.</p>';
