@@ -15,6 +15,9 @@ export const CF_TARGETS={scripts:{staging:'ploeg-b-planning-test',production:'pl
 const SOURCES=['github','cloudflare'];
 const DEPENDABOT_MAX_PAGES=5;
 const GQL_DATASETS=['daily','r2','d1','workers'];
+// Verplichte velden per GraphQL-rij; een rij zonder deze velden maakt het hele dataset onleesbaar (nooit stil 0).
+const GQL_FIELDS={daily:[['dimensions','date','s'],['dimensions','databaseId','s'],['sum','rowsRead','n'],['sum','rowsWritten','n']],r2:[['dimensions','bucketName','s'],['max','payloadSize','n'],['max','objectCount','n']],d1:[['dimensions','databaseId','s'],['sum','rowsRead','n'],['sum','rowsWritten','n']],workers:[['dimensions','scriptName','s'],['sum','requests','n'],['sum','errors','n']]};
+const validRows=(k,rows)=>rows.every(r=>GQL_FIELDS[k].every(([g,f,t])=>t==='n'?Number.isFinite(r?.[g]?.[f]):typeof r?.[g]?.[f]==='string'));
 
 // Vaste labels: nooit externe fouttekst, responsbody's of tokens in resultaat, UI of logboek.
 const LABELS={0:'Niet bereikbaar of tijdslimiet',401:'Token ongeldig of verlopen',403:'Geen leesrecht',404:'Niet gevonden of geen toegang',429:'Aanvraaglimiet bereikt'};
@@ -110,7 +113,7 @@ export async function cloudflareStatus(env,fetcher){
  const generalError=errors.some(e=>!(Array.isArray(e?.path)&&e.path.some(p=>GQL_DATASETS.includes(p))));
  const acc=generalError?null:gql?.data?.viewer?.accounts?.[0];
  const ds={};
- for(const k of GQL_DATASETS){ds[k]=acc&&Array.isArray(acc[k])&&!errPaths.has(k)?acc[k]:null;if(ds[k])read++;else problems.push({part:'analytics:'+k,status:gqlStatus,label:gql?'Niet gelezen':problemLabel(gqlStatus===200?0:gqlStatus)});}
+ for(const k of GQL_DATASETS){const raw=acc&&Array.isArray(acc[k])&&!errPaths.has(k)?acc[k]:null;ds[k]=raw&&validRows(k,raw)?raw:null;if(ds[k])read++;else problems.push({part:'analytics:'+k,status:gqlStatus,label:raw?'Onvolledig antwoord':gql?'Niet gelezen':problemLabel(gqlStatus===200?0:gqlStatus)});}
  const daily=env=>ds.daily?ds.daily.filter(x=>x.dimensions?.databaseId===CF_TARGETS.databases[env]).map(x=>({date:x.dimensions.date,rowsRead:x.sum.rowsRead,rowsWritten:x.sum.rowsWritten})).sort((a,b)=>a.date.localeCompare(b.date)):null;
  const r2=env=>{if(!ds.r2)return null;const rows=ds.r2.filter(x=>CF_TARGETS.buckets[env].includes(x.dimensions?.bucketName));return {bytes:rows.reduce((s,x)=>s+(x.max?.payloadSize||0),0),objects:rows.reduce((s,x)=>s+(x.max?.objectCount||0),0)};};
  const usage=env=>{const db=ds.d1?ds.d1.find(x=>x.dimensions?.databaseId===CF_TARGETS.databases[env]):undefined;const w=ds.workers?ds.workers.find(x=>x.dimensions?.scriptName===CF_TARGETS.scripts[env]):undefined;

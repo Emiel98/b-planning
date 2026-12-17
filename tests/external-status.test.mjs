@@ -206,3 +206,18 @@ test('inspectie R08: Applicatiestatus en Onderhoud beoordelen dezelfde onvolledi
  const ok=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/check-runs':(u,json)=>json({total_count:2,check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success'},{name:'Workers Builds: ploeg-b-planning',status:'completed',conclusion:'success'}]})})});
  assert.match(renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:ok,maintenance:mi(ok),lastCheck:Date.now()},{can:()=>true}),/Laatste build<\/span><strong>Geslaagd/);
 });
+test('inspectie R09: overgeslagen of neutrale build is geen "Geslaagd"',()=>{
+ for(const c of ['skipped','neutral']){
+  const ext=ghWith(done(c),done(c));const m=mi(ext);assert.equal(m.buildFailed,null,c);
+  const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:ext,maintenance:m,lastCheck:Date.now()},{can:()=>true});
+  assert.doesNotMatch(html,/Laatste build<\/span><strong>Geslaagd/,c);assert.doesNotMatch(pill(html),/^ok/,c);
+ }
+});
+test('inspectie R10: GraphQL-rij zonder verplichte velden maakt het dataset onbekend, niet 0',async()=>{
+ for(const [k,row] of [['d1',{dimensions:{databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},sum:{}}],['workers',{dimensions:{scriptName:'ploeg-b-planning-test'},sum:{requests:3}}],['r2',{dimensions:{bucketName:'ploeg-b-backups-test'},max:{objectCount:1}}]]){
+  const data={daily:[],r2:[],d1:[],workers:[]};data[k]=[row];
+  const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/graphql':()=>new Response(JSON.stringify({data:{viewer:{accounts:[data]}}}),{status:200})})});
+  const cf=r.cloudflare;assert.equal(cf.state,'partial',k);assert.deepEqual(cf.problems.map(p=>p.part+' '+p.label),['analytics:'+k+' Onvolledig antwoord'],k);
+  if(k==='d1')assert.equal(cf.staging.usage.rowsRead,null);if(k==='workers')assert.equal(cf.staging.usage.requests,null);if(k==='r2')assert.equal(cf.staging.r2,null);
+ }
+});

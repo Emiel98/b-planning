@@ -185,7 +185,7 @@ export {DEFAULT_LAYOUT};
 const REPO_URL='https://github.com/emiellotharverhagen-cpu/b-planning';
 // Onderhoudsinformatie (P7.23 K) uit bestaande bronnen: systeemcontroles, schema/migraties, herstelproeven,
 // instellingenbeheer (interval), GitHub-status (indien gekoppeld) en het register tech-debt.js.
-const BUILD_FAILED=['failure','timed_out','startup_failure'],BUILD_OK=['success','neutral','skipped'];
+const BUILD_FAILED=['failure','timed_out','startup_failure'],BUILD_OK=['success']; // skipped/neutral/cancelled bewijzen geen geslaagde build: onbekend
 // Eén beoordeling voor Applicatiestatus en Onderhoud: alleen een afgeronde build met bekende uitslag in een
 // volledig gelezen verzameling is zeker geslaagd; een gelezen mislukking telt altijd.
 export function buildVerdict(c){const b=c?.build;if(!c||c.error)return 'unknown';if(b&&BUILD_FAILED.includes(b.conclusion))return 'failed';if(c.complete===false)return 'unknown';if(b&&b.status==='completed'&&BUILD_OK.includes(b.conclusion))return 'ok';return 'unknown';}
