@@ -1,0 +1,28 @@
+{
+ "datum": "2026-12-17",
+ "aanleiding": "staging-referentie e1c335d0 (TypeError: x.after is not iterable in process-plan.js)",
+ "main": "0e59976",
+ "mainTestsuite": {
+  "tests": 437,
+  "pass": 437,
+  "fail": 0
+ },
+ "databases": 57,
+ "routes": 87,
+ "aanvragen": 10032,
+ "fouten": [
+  {
+   "route": "/api/bootstrap",
+   "variant": "standaard",
+   "status": 500,
+   "database": "systeemstatustest (tasks bewust onleesbaar gemaakt)"
+  },
+  {
+   "route": "/api/bootstrap",
+   "variant": "PB_PROCESS_ENABLED",
+   "status": 500,
+   "database": "systeemstatustest (tasks bewust onleesbaar gemaakt)"
+  }
+ ],
+ "beoordeling": "Beide fouten treden met de main-code op dezelfde database identiek op (bestaand gedrag bij een beschadigde tasks-rij, geen formaatverschil). Geen andere fouten."
+}

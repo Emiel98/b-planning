@@ -1,0 +1,300 @@
+{
+ "source": "Opgeslagen staging-procesgegevens (formaat P3, 16-12-2026); productnaam fictief gemaakt.",
+ "value": {
+  "config": {
+   "units": [
+    {
+     "id": "u-kg",
+     "name": "kg",
+     "kind": "massa"
+    },
+    {
+     "id": "u-bb",
+     "name": "Bigbag (BB)",
+     "kind": "aantal"
+    },
+    {
+     "id": "u-m3",
+     "name": "m³",
+     "kind": "volume"
+    }
+   ],
+   "conversions": [
+    {
+     "id": "c-bb-kg",
+     "from": "u-bb",
+     "to": "u-kg",
+     "factor": 650,
+     "note": "Opgegeven: bigbag van 650 kg."
+    }
+   ],
+   "steps": [
+    {
+     "id": "s-autoclaven",
+     "name": "Autoclaven",
+     "task": "Autoclaven",
+     "mode": "batch",
+     "inUnit": "u-m3",
+     "outUnit": "u-m3",
+     "note": "Invoer, uitvoer, batchduur en personeelsuren nog instellen.",
+     "batchIn": 12000,
+     "batchOut": 12000,
+     "batchHours": 4,
+     "ratePerHour": null,
+     "inPerOut": null,
+     "lossPercent": null,
+     "laborPerBatch": 2,
+     "laborPerHour": null,
+     "setupHours": null,
+     "cleanupHours": null
+    },
+    {
+     "id": "s-centrifuges",
+     "name": "Centrifuges",
+     "task": "Centrifuges",
+     "mode": "continu",
+     "inUnit": null,
+     "outUnit": "u-bb",
+     "note": "Opgegeven: 4 centrifuges maken 7 BB in 2,5 uur = 0,7 BB per centrifuge-uur. Vloeibare invoer en personeelsuren nog instellen.",
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "ratePerHour": 0.7,
+     "inPerOut": null,
+     "lossPercent": null,
+     "laborPerBatch": null,
+     "laborPerHour": null,
+     "setupHours": null,
+     "cleanupHours": null
+    },
+    {
+     "id": "s-mengtanks",
+     "name": "Mengtanks",
+     "task": "Mengtanks",
+     "mode": "batch",
+     "inUnit": "u-bb",
+     "outUnit": "u-m3",
+     "note": "Opgegeven: 7 BB per tankje, ongeveer 2,5 m³ per tankje. Batchduur en personeelsuren nog instellen.",
+     "batchIn": 7,
+     "batchOut": 2.5,
+     "batchHours": 1.5,
+     "ratePerHour": null,
+     "inPerOut": null,
+     "lossPercent": null,
+     "laborPerBatch": 1.25,
+     "laborPerHour": null,
+     "setupHours": null,
+     "cleanupHours": null
+    },
+    {
+     "id": "s-jackering",
+     "name": "Jackering (na mengtanks)",
+     "task": "Jackering",
+     "mode": null,
+     "inUnit": null,
+     "outUnit": null,
+     "note": "Werkwijze en gegevens nog instellen.",
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "ratePerHour": null,
+     "inPerOut": null,
+     "lossPercent": null,
+     "laborPerBatch": null,
+     "laborPerHour": null,
+     "setupHours": null,
+     "cleanupHours": null
+    },
+    {
+     "id": "s-jackering-direct",
+     "name": "Jackering (direct)",
+     "task": "Jackering",
+     "mode": null,
+     "inUnit": null,
+     "outUnit": null,
+     "note": "Rechtstreeks vanaf de centrifuges. Werkwijze en gegevens nog instellen.",
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "ratePerHour": null,
+     "inPerOut": null,
+     "lossPercent": null,
+     "laborPerBatch": null,
+     "laborPerHour": null,
+     "setupHours": null,
+     "cleanupHours": null
+    }
+   ],
+   "installations": [
+    {
+     "id": "i-ac-groot",
+     "name": "Autoclaaf groot",
+     "stepId": "s-autoclaven",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-ac-klein-1",
+     "name": "Autoclaaf klein 1",
+     "stepId": "s-autoclaven",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-ac-klein-2",
+     "name": "Autoclaaf klein 2",
+     "stepId": "s-autoclaven",
+     "active": true,
+     "outage": {
+      "reason": "Buiten werking",
+      "until": null
+     },
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-centrifuge-1",
+     "name": "Centrifuge 1",
+     "stepId": "s-centrifuges",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-centrifuge-2",
+     "name": "Centrifuge 2",
+     "stepId": "s-centrifuges",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-centrifuge-3",
+     "name": "Centrifuge 3",
+     "stepId": "s-centrifuges",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-centrifuge-4",
+     "name": "Centrifuge 4",
+     "stepId": "s-centrifuges",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-mengtank-a",
+     "name": "Mengtank A",
+     "stepId": "s-mengtanks",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-mengtank-c",
+     "name": "Mengtank C",
+     "stepId": "s-mengtanks",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    },
+    {
+     "id": "i-mengtank-e",
+     "name": "Mengtank E",
+     "stepId": "s-mengtanks",
+     "active": true,
+     "outage": null,
+     "batchIn": null,
+     "batchOut": null,
+     "batchHours": null,
+     "note": ""
+    }
+   ],
+   "routes": [
+    {
+     "id": "r-mengtanks",
+     "name": "Via mengtanks",
+     "steps": [
+      {
+       "stepId": "s-autoclaven",
+       "optional": false,
+       "timing": "na"
+      },
+      {
+       "stepId": "s-centrifuges",
+       "optional": false,
+       "timing": "na"
+      },
+      {
+       "stepId": "s-mengtanks",
+       "optional": false,
+       "timing": "na"
+      }
+     ]
+    },
+    {
+     "id": "r-direct",
+     "name": "Direct naar jackering",
+     "steps": [
+      {
+       "stepId": "s-autoclaven",
+       "optional": false,
+       "timing": "na"
+      },
+      {
+       "stepId": "s-centrifuges",
+       "optional": false,
+       "timing": "na"
+      },
+      {
+       "stepId": "s-jackering-direct",
+       "optional": false,
+       "timing": "na"
+      }
+     ]
+    }
+   ],
+   "products": [
+    {
+     "id": "p-fictief",
+     "name": "Fictief product",
+     "routes": [
+      "r-mengtanks"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  "days": {}
+ }
+}

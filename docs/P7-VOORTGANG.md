@@ -72,6 +72,11 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 - **Stand:** alle P7-onderdelen uitgevoerd tot op eigenaarsacties en praktijktesten; niets daarvan als praktijk-geaccepteerd gemarkeerd.
 - 2026-12-17 10:20 – Opdracht 09:17 (eigenaar): productie-integratie zonder fouten. PR #170 en #171 samengevoegd (Workers Builds geslaagd). Productieconfig-script + test, voorbeeldconfig, herhaalbare integratieproef → **583/583, 0 overgeslagen**, alles geslaagd. Fout gevonden en opgelost: de eerste proefversie maakte via `npm ci` de testafhankelijkheden van de repository leeg. Handboeken 1.1 met alle schermafdrukken opnieuw. ACCEPTATIEHANDLEIDING.md (27 proeven) en EIGENAAR-CHECKLIST.md. Testcentrum N4–N8, generator extern overwerk. P7.4 handmatige correctie in procesbeheer.
 - **Stand:** alle zelfstandig uitvoerbare P7-werk is af. Open: alleen praktijktesten, eigenaarsacties en besluiten (EIGENAAR-CHECKLIST.md). Main en productie ongewijzigd.
+- 2026-12-17 11:30 – Opdracht 10:24 (eigenaar): serverfout in Procesbeheer op staging (referentie e1c335d0, eerder ook 080cd9cc op 16-12; beide `/api/process`). Oorzaak: routes waren opgeslagen in het P3-formaat, zonder `after`.
+  - PR #173 (herstelvoorstel) gecontroleerd en uitgebreid. `upgradeConfig` zet alle P3-verschillen bij het lezen om: routes, `laborBasis`, `crew` en beschadigde lijsten. Lezen schrijft niets weg. Werkzaamheden en dienstinstellingen worden beschermd gelezen.
+  - Nieuw: `tests/process-compat.test.mjs`, met de echte staging-gegevens en met gegevens gemaakt door de P3-code zelf. De berekening is gelijk aan die van P3. De tests falen op de oude code en slagen op de nieuwe.
+  - Bredere controle `scripts/integratie/compat-oude-data.mjs`: 57 databases in het productieformaat, 10.032 aanvragen, 0 formaatfouten (PRODUCTIEVOORBEREIDING §2b).
+  - Testresultaten: npm run check 595/595, 0 overgeslagen. D1-test OK. Browsersuite --process geslaagd.
 
 ## Hervatten
 

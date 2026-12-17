@@ -62,6 +62,32 @@ De productieconfiguratietests draaien voortaan ook in de samengevoegde productie
 De functies zelf staan allemaal in staging; dat is per route en melding nagezocht: tijdelijke functies (create, revoke en legacy-remove), de vervangingsregels voor leidinggevenden, extern overwerk en de diensttaken. Er gaat geen productiefunctie verloren.
 
 
+## 2b. Compatibiliteit met gegevens in het productieformaat (17-12-2026)
+
+Aanleiding: staging-referentie e1c335d0. Procesbeheer gaf een serverfout (`TypeError: x.after is not iterable`). De productieroutes op staging waren nog opgeslagen in het formaat van P3 (16-12), zonder `after`. De integratieproef van §2 vond dit niet, omdat die alleen met nieuw aangemaakte gegevens werkt.
+
+**Productie** bevat geen procesgegevens: `process-plan.js` bestaat niet op main. Het oude routeformaat komt dus alleen op staging voor.
+
+**Herhaalbare controle:** `node scripts/integratie/compat-oude-data.mjs`. Het script:
+
+1. maakt een tijdelijke werkmap van `origin/main`;
+2. laat de eigen testsuite van main databases vullen met fictieve gegevens, precies zoals de productiecode ze opslaat;
+3. opent iedere database met de staging-code;
+4. laadt als hoofdbeheerder alle GET-routes uit API.md, met en zonder Procesbeheer.
+
+Er wordt niets gepusht.
+
+**Uitkomst 17-12-2026** (main 0e59976, testsuite 437/437; [bewijs](evidence/compat-oude-data-2026-12-17.json)):
+
+| | |
+|---|---|
+| Databases | 57 |
+| Routes | 87 |
+| Aanvragen | 10.032 |
+| Fouten door het gegevensformaat | 0 |
+
+Twee aanvragen gaven 500 op `/api/bootstrap`. Het ging om één database waarin de systeemstatustest `tasks` bewust onleesbaar maakt. Main geeft op dezelfde database exact dezelfde fout; dit is dus bestaand gedrag bij beschadigde gegevens en geen formaatverschil (zie KNOWN-ISSUES). Op dezelfde database faalde ook `/api/process`. Dat is opgelost: Procesbeheer leest werkzaamheden en dienstinstellingen nu beschermd.
+
 ## 3a. Scheiding productie en staging (gecontroleerd 17-12-2026)
 
 Alleen-lezen opgevraagd uit Cloudflare en vergeleken met de configuratie na integratie:
