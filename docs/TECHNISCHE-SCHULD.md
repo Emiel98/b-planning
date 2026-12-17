@@ -2,7 +2,7 @@
 
 > Automatisch gegenereerd uit `tech-debt.js` door `node scripts/tech-debt-doc.mjs`. Wijzig het register in `tech-debt.js`; `tests/tech-debt.test.mjs` faalt als dit document achterloopt. Het beheerdersdashboard (sectie Onderhoud) toont dezelfde aantallen.
 
-Totaal 15 punten: 3 geaccepteerd, 4 open, 5 geblokkeerd, 3 opgelost. Hoge prioriteit en niet opgelost: 1. Wacht op toestemming of handeling van de eigenaar: 5.
+Totaal 15 punten: 3 geaccepteerd, 5 open, 4 geblokkeerd, 3 opgelost. Hoge prioriteit en niet opgelost: 1. Wacht op toestemming of handeling van de eigenaar: 5.
 
 Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hier als *opgelost* staan, zodat de geschiedenis zichtbaar blijft.
 
@@ -10,6 +10,7 @@ Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hi
 
 | ID | Onderwerp | Onderdeel | Oorzaak | Risico | Gevolgen voor gebruikers | Prioriteit | Voorgestelde oplossing | Afhankelijkheden | Status | Toestemming nodig |
 |---|---|---|---|---|---|---|---|---|---|---|
+| TS-08 | Live GitHub-/Cloudflare-gegevens in dashboard vragen alleen-lezen tokens | external-status.js | Tokens staan sinds 17-12-2026 op staging, maar isolatedEnv() in staging-worker.js gaf ze niet door aan de app. | Dashboard toonde “niet gekoppeld”. | Minder inzicht, geen functieverlies. | middel | Doorgifte van alleen deze drie waarden in isolatedEnv(); foutweergave per onderdeel (docs/loop/P7.22-PLAN.md); tests external-status.test.mjs en staging-external-status.test.mjs. Live bevestiging: hoofdbeheerder opent het dashboard op staging. | Eigenaar (live controle) | open | Ja |
 | TS-09 | Branches opruimen | GitHub | Vele samengevoegde werkbranches. | Onoverzichtelijke repository. | Geen. | laag | Workflow “Branch-opschoning” (handmatig starten, standaard droogtest). | Eigenaar start workflow | geblokkeerd | Ja |
 | TS-12 | Ongeldige formulierbody gaf serverfout (500) | worker.js (activatie, apparaatkoppeling e.a.) | request.formData() zonder foutafhandeling. | Onterechte foutmeldingen in het technische logboek. | Foutpagina bij kapotte invoer. | middel | pbFormData() en test route-guard.test.mjs. | — | opgelost | Nee |
 | TS-13 | Fouten in gedelegeerde routes werden niet als 400 afgehandeld | worker.js fetch-handler | return zonder await binnen try. | 500 in plaats van een duidelijke validatiefout. | Onduidelijke foutmelding. | middel | return await voor alle gedelegeerde routes; test route-guard.test.mjs. | — | opgelost | Nee |
@@ -38,7 +39,6 @@ Direct oplosbare punten worden binnen de lopende opdracht opgelost en blijven hi
 |---|---|---|---|---|---|---|---|---|---|---|
 | TS-05 | Grote versie @simplewebauthn/server 14 | Passkeys | Incompatibele wijzigingen mogelijk. | Passkey-aanmelding kan breken. | Inloggen met biometrie werkt niet meer. | laag | Eigen PR met passkeytest op een echt toestel. | Fysiek toestel | geblokkeerd | Nee (wel een praktijktest) |
 | TS-07 | Back-ups binnen hetzelfde Cloudflare-account | R2-herstelpunten | Alle opslag in één account. | Verlies van accounttoegang betekent ook verlies van herstelpunten. | Geen herstel mogelijk bij accountverlies. | hoog | Periodieke versleutelde export naar een onafhankelijke locatie (zie HERSTELPROCEDURES.md, §onafhankelijke back-up). | Keuze en toestemming eigenaar | geblokkeerd | Ja |
-| TS-08 | Live GitHub-/Cloudflare-gegevens in dashboard vragen alleen-lezen tokens | external-status.js | Tokens kunnen niet vanuit de ontwikkelomgeving worden aangemaakt. | Dashboard toont “niet gekoppeld”. | Minder inzicht, geen functieverlies. | middel | Eigenaar maakt GITHUB_STATUS_TOKEN en CF_STATUS_TOKEN aan (instructies in BEHEERDERSDASHBOARD-EN-INSTELLINGEN.md). | Eigenaar | geblokkeerd | Ja |
 | TS-10 | Android-push zonder Firebase | native-push.js | FCM vereist een Firebase-project. | Geen native pushmeldingen op Android (webpush werkt wel). | Meldingen alleen via webpush. | laag | Keuze eigenaar: Firebase-project aanmaken of bij webpush blijven. | Eigenaar | geblokkeerd | Ja |
 
 ## Uitfaseringen en runtimeversies

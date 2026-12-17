@@ -6,7 +6,7 @@ import {accountDetail} from './account-detail.js';
 import {processRequest,processDemand,processEnabled,readProcess,configIssues as pbProcessIssues} from './process-plan.js';
 import {pbRenderProcess} from './process-ui.js';
 import {settingsSchema,recordSettingsChange,readSettings,renderSettings,REGISTRY as PB_SETTINGS_REGISTRY,validateChange as pbSettingValidate,nextSettings as pbNextSettings,exportSettings,previewImport,renderImportPreview} from './app-settings.js';
-import {externalStatus} from './external-status.js';
+import {externalStatus,externalFailure} from './external-status.js';
 import {injectTheme} from './theme.js';
 import {DARK_THEME_CSS} from './theme-dark.generated.js';
 import {collectDashboard,renderDashboard,layoutFromForm,layoutKey as pbDashLayoutKey,ALERT_STATES,dashboardSchema} from './admin-dashboard.js';
@@ -2825,7 +2825,7 @@ export default {async fetch(request,env,ctx){
     }
     if(path==='/admin-dashboard/refresh-external'){
      if(!owner)return respond({error:'Alleen de hoofdbeheerder vernieuwt externe status.'},403);
-     await externalStatus(env,{force:true});
+     await externalStatus(env,{force:true}).catch(()=>null);
      return Response.redirect(url.origin+'/admin-dashboard',303);
     }
     if(path==='/admin-dashboard/restore-test'){
@@ -2850,7 +2850,7 @@ export default {async fetch(request,env,ctx){
    }
    if(request.method!=='GET'||path.startsWith('/admin-dashboard/'))return respond({error:'Methode niet toegestaan.'},405);
    const processIssues=async()=>{if(!processEnabled(env))return [];const {config}=await readProcess(env.DB);return pbProcessIssues(config);};
-   const external=await externalStatus(env).catch(()=>null);
+   const external=await externalStatus(env).catch(()=>externalFailure(env,'Status kon niet worden bepaald'));
    const data=await collectDashboard(env,{systemStatus,checkStaleAfter,identity,processIssues,external});
    if(path.startsWith('/api/'))return respond({...data,status:undefined});
    return screen('Beheerdersdashboard',renderDashboard(data,{can:k=>k==='owner'?owner:permit(k)}),'admin','admin-dashboard');

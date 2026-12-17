@@ -14,3 +14,17 @@ test('Werkelijke push- en mailsecrets en backupbindings worden niet doorgegeven'
 });
 
 test('Oude staging-hostnaam wordt niet meer geaccepteerd',()=>{assert.equal(testEnvironmentAllowed(new Request('https://ploeg-b-planning-test.emiel-lothar-verhagen.workers.dev/'),base),false);});
+
+test('Alleen-lezen statustokens (P7.22) worden doorgegeven; de allowlist is exact vastgelegd',()=>{
+ const env={...base,LOGIN_PIN:'unused',SESSION_SECRET:'unused',GITHUB_STATUS_TOKEN:'gh-fictief',CF_STATUS_TOKEN:'cf-fictief',CF_ACCOUNT_ID:'acc-fictief',VAPID_PRIVATE_KEY:'x',BACKUPS:{},DOCUMENTS:{},VIEWER_PIN:'x',ADMIN_PASSWORD:'x',EXTRA_SERVICE:{}};
+ const safe=isolatedEnv(env);
+ assert.equal(safe.GITHUB_STATUS_TOKEN,'gh-fictief');assert.equal(safe.CF_STATUS_TOKEN,'cf-fictief');assert.equal(safe.CF_ACCOUNT_ID,'acc-fictief');
+ // Een nieuwe doorgifte moet bewust hier worden toegevoegd.
+ assert.deepEqual(Object.keys(safe).sort(),['APP_VERSION','BACKUPS','BROWSER','CF_ACCOUNT_ID','CF_STATUS_TOKEN','CF_VERSION_METADATA','DB','DOCUMENTS','GITHUB_STATUS_TOKEN','GOOGLE_MAIL_SECRET','GOOGLE_MAIL_URL','HANDBOOKS','LOGIN_PIN','PB_TEST_MODE','SESSION_SECRET','TEST_OUTBOX'].sort());
+ assert.equal(safe.BACKUPS,undefined,'productiebackup niet; STAGING_BACKUPS ontbreekt hier');assert.equal(safe.DOCUMENTS,undefined);
+ assert.equal(safe.VAPID_PRIVATE_KEY,undefined);assert.equal(safe.ADMIN_PASSWORD,undefined);assert.equal(safe.EXTRA_SERVICE,undefined);
+});
+test('Zonder statustokens blijft de staging-app "niet gekoppeld"',()=>{
+ const safe=isolatedEnv({...base,LOGIN_PIN:'u',SESSION_SECRET:'u'});
+ assert.equal(safe.GITHUB_STATUS_TOKEN,undefined);assert.equal(safe.CF_STATUS_TOKEN,undefined);
+});

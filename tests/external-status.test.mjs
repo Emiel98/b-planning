@@ -1,19 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {externalStatus,EXTERNAL_TTL} from '../external-status.js';
-import {renderDashboard,normalizeLayout} from '../admin-dashboard.js';
+import {externalStatus,externalFailure,EXTERNAL_TTL,EXTERNAL_FAIL_TTL} from '../external-status.js';
+import {renderDashboard,normalizeLayout,maintenanceInfo} from '../admin-dashboard.js';
 
 const d1=()=>{const db=new DatabaseSync(':memory:');const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),run:async()=>{db.prepare(sql).run(...args);return {meta:{}};},all:async()=>({results:db.prepare(sql).all(...args)}),first:async()=>db.prepare(sql).get(...args)??null});return {prepare:sql=>wrap(sql)};};
-const fakeFetch=calls=>async(url,init={})=>{calls.push({url:String(url),method:init.method||'GET',auth:init.headers?.Authorization});const u=new URL(url);const json=b=>new Response(JSON.stringify(b),{status:200,headers:{'Content-Type':'application/json'}});
+const fakeFetch=(calls,over={})=>async(url,init={})=>{calls.push({url:String(url),method:init.method||'GET',auth:init.headers?.Authorization});const u=new URL(url);const json=(b,headers={})=>new Response(JSON.stringify(b),{status:200,headers:{'Content-Type':'application/json',...headers}});
+ for(const [k,fn] of Object.entries(over))if((u.pathname+u.search).includes(k))return fn(u,json,init);
  if(u.hostname==='api.github.com'){
   if(u.pathname.endsWith('/branches/staging'))return json({commit:{sha:'abcdef1234',commit:{committer:{date:'2026-12-16T12:00:00Z'},message:'Fictief'}}});
   if(u.pathname.endsWith('/branches/main'))return json({commit:{sha:'0e5997612',commit:{committer:{date:'2026-12-10T12:00:00Z'},message:'Main'}}});
   if(u.pathname.includes('/compare/'))return json({ahead_by:42,behind_by:0});
-  if(u.pathname.endsWith('/actions/runs'))return json({workflow_runs:[{name:'System tests',conclusion:'failure',head_branch:'staging',updated_at:new Date().toISOString(),html_url:'https://github.com/x'},{name:'System tests',conclusion:'success',head_branch:'staging',updated_at:'2026-12-16T11:00:00Z',html_url:'https://github.com/y'}]});
+  if(u.pathname.endsWith('/actions/runs')&&u.searchParams.get('status')==='failure')return json({total_count:1,workflow_runs:[{name:'System tests',conclusion:'failure',head_branch:'staging',updated_at:new Date().toISOString(),html_url:'https://github.com/x'}]});
+  if(u.pathname.endsWith('/actions/runs'))return json({total_count:1,workflow_runs:[{name:'System tests',conclusion:'success',head_branch:'staging',updated_at:'2026-12-16T11:00:00Z',html_url:'https://github.com/y'}]});
   if(u.pathname.endsWith('/pulls'))return json([{number:1,title:'Bump x',draft:false,user:{login:'dependabot[bot]'},html_url:'https://github.com/p/1'}]);
   if(u.pathname.endsWith('/dependabot/alerts'))return new Response('{}',{status:403});
-  if(u.pathname.endsWith('/check-runs'))return json({check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success',completed_at:'2026-12-16T12:06:00Z',html_url:'https://github.com/b'},{name:'check',conclusion:'success'}]});
+  if(u.pathname.endsWith('/check-runs'))return json({total_count:2,check_runs:[{name:'Workers Builds: ploeg-b-planning-test',status:'completed',conclusion:'success',completed_at:'2026-12-16T12:06:00Z',html_url:'https://github.com/b'},{name:'check',conclusion:'success'}]});
  }
  if(u.hostname==='api.cloudflare.com'){
   if(u.pathname.endsWith('/graphql'))return json({data:{viewer:{accounts:[{daily:[{sum:{rowsRead:31000,rowsWritten:90},dimensions:{date:'2026-12-15',databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}},{sum:{rowsRead:430,rowsWritten:9},dimensions:{date:'2026-12-16',databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}}],r2:[{max:{payloadSize:2097152,objectCount:12},dimensions:{bucketName:'ploeg-b-backups-test'}}],d1:[{sum:{rowsRead:430,rowsWritten:9},dimensions:{databaseId:'e7c1ea96-dd27-496d-998b-49c35bb603b4'}}],workers:[{sum:{requests:300,errors:1},dimensions:{scriptName:'ploeg-b-planning-test'}}]}]}}});
@@ -47,4 +49,94 @@ test('dashboard toont gekoppelde status en onbekend bij ontbrekend leesrecht',as
  const external=await externalStatus(env,{fetcher:fakeFetch([])});
  const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external},{can:()=>true});
  assert.ok(html.includes('abcdef1'));assert.ok(html.includes('Geen leesrecht'));assert.ok(html.includes('Nu vernieuwen'));assert.doesNotMatch(html,/Bearer|ghp_/);
+});
+
+const dash=external=>renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external},{can:()=>true});
+const tokens={GITHUB_STATUS_TOKEN:'ghp_FICTIEF_geheim',CF_STATUS_TOKEN:'cf_FICTIEF_geheim',CF_ACCOUNT_ID:'acc'};
+const captureConsole=async fn=>{const out=[];const orig={warn:console.warn,error:console.error,log:console.log};for(const k of Object.keys(orig))console[k]=(...a)=>out.push(a.map(String).join(' '));try{return {result:await fn(),logs:out.join('\n')};}finally{Object.assign(console,orig);}};
+const status=code=>()=>new Response('{"message":"Bad credentials ghp_FICTIEF_geheim"}',{status:code});
+
+test('ongeldig token (401 overal): state failed, duidelijke melding, niets als geslaagd, geen token in log of HTML',async()=>{
+ const {result:r,logs}=await captureConsole(()=>externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/repos/':status(401),'/accounts/':status(401),'/graphql':status(401)})}));
+ assert.equal(r.github.configured,true);assert.equal(r.github.state,'failed');assert.equal(r.cloudflare.state,'failed');
+ assert.ok(r.github.problems.every(p=>p.label==='Token ongeldig of verlopen'||/Niet gelezen/.test(p.label)));
+ assert.equal(r.github.failedRunsCount,null);assert.equal(r.github.openPulls,null);assert.equal(r.cloudflare.staging.usage.rowsRead,null);assert.equal(r.cloudflare.staging.r2,null);
+ const html=dash(r);
+ assert.match(html,/Koppeling mislukt: Token ongeldig of verlopen/);assert.doesNotMatch(html,/niet gekoppeld/i);assert.doesNotMatch(html,/alle gegevens gelezen/);
+ const m=maintenanceInfo({now:Date.now(),status:{schema:{pending:[],applied:[1],missingColumns:[],migrationErrors:[]}},settingsRow:[],drill:[],restoreRun:[],external:r});
+ assert.equal(m.buildFailed,null,'onbekende build is geen "Geen"');assert.equal(m.security,null);
+ for(const text of [JSON.stringify(r),html,logs])assert.doesNotMatch(text,/FICTIEF_geheim|Bad credentials/);
+ assert.match(logs,/external-status github failed/);
+});
+test('gedeeltelijk 403 noemt de onderdelen; tijdslimiet = niet bereikbaar',async()=>{
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/actions/runs':status(403),'/pulls':()=>{throw new Error('netwerk');}})});
+ assert.equal(r.github.state,'partial');
+ const parts=Object.fromEntries(r.github.problems.map(p=>[p.part,p.label]));
+ assert.equal(parts['runs:failure'],'Geen leesrecht');assert.equal(parts['runs:success'],'Geen leesrecht');assert.equal(parts.pulls,'Niet bereikbaar of tijdslimiet');assert.equal(parts.dependabot,'Geen leesrecht');
+ const html=dash(r);assert.match(html,/Gedeeltelijk gelezen/);assert.match(html,/runs:failure: Geen leesrecht/);assert.match(html,/Niet bereikbaar of tijdslimiet/);
+});
+test('mislukte ronde 1 minuut in cache, geslaagde 10 minuten',async()=>{
+ const env={DB:d1(),...tokens};const calls=[];
+ await externalStatus(env,{fetcher:fakeFetch(calls,{'/repos/':status(401),'/accounts/':status(401),'/graphql':status(401)}),now:5_000_000});
+ let n=calls.length;await externalStatus(env,{fetcher:fakeFetch(calls),now:5_000_000+EXTERNAL_FAIL_TTL-1});assert.equal(calls.length,n,'binnen 1 minuut uit cache');
+ const fixed=await externalStatus(env,{fetcher:fakeFetch(calls),now:5_000_000+EXTERNAL_FAIL_TTL+1});assert.ok(calls.length>n,'na 1 minuut opnieuw');
+ assert.equal(fixed.github.state,'partial','alleen Dependabot zonder leesrecht');assert.equal(fixed.cloudflare.state,'ok');
+ n=calls.length;await externalStatus(env,{fetcher:fakeFetch(calls),now:5_000_000+EXTERNAL_FAIL_TTL+EXTERNAL_TTL-10});assert.equal(calls.length,n,'geslaagd: 10 minuten');
+});
+test('GraphQL-deelresultaat: onleesbaar dataset blijft onbekend, gelezen lege lijst is 0, foutbericht niet letterlijk',async()=>{
+ const gql=()=>new Response(JSON.stringify({data:{viewer:{accounts:[{daily:[],r2:[],d1:null,workers:[{sum:{requests:7,errors:0},dimensions:{scriptName:'ploeg-b-planning-test'}}]}]}},errors:[{message:'quota exceeded for account acc GEHEIME-TEKST',path:['viewer','accounts',0,'d1']}]}),{status:200});
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/graphql':gql})});
+ const cf=r.cloudflare;assert.equal(cf.state,'partial');
+ assert.equal(cf.staging.usage.rowsRead,null);assert.equal(cf.staging.usage.requests,7);assert.equal(cf.production.usage.requests,0,'gelezen, geen verkeer');
+ assert.deepEqual(cf.staging.daily,[]);assert.equal(cf.staging.r2.bytes,0);
+ assert.deepEqual(cf.problems.map(p=>p.part),['analytics:d1']);assert.equal(cf.usageError,'Deels niet gelezen: d1');
+ const html=dash(r);assert.doesNotMatch(html+JSON.stringify(r),/GEHEIME-TEKST|quota exceeded/);
+ assert.match(html,/Staging: D1 gelezen rijen \(24 u\)<\/span><strong><span class="pb-dash-unknown">Onbekend/);
+});
+test('GraphQL-fout zonder datasetpad maakt alle verbruik onbekend',async()=>{
+ const gql=()=>new Response(JSON.stringify({data:{viewer:{accounts:[{daily:[],r2:[],d1:[],workers:[]}]}},errors:[{message:'not authorized'}]}),{status:200});
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/graphql':gql})});
+ assert.equal(r.cloudflare.staging.usage.rowsRead,null);assert.equal(r.cloudflare.staging.usage.requests,null);assert.equal(r.cloudflare.problems.length,4);
+});
+test('Dependabot: kritieke melding op pagina 2 telt mee; meer dan 5 pagina\'s is onvolledig; volgende pagina alleen op api.github.com',async()=>{
+ const page=(u,json)=>{const p=Number(u.searchParams.get('page')||1);const alerts=Array.from({length:100},(_, i)=>({security_advisory:{severity:p===2&&i===0?'critical':'low'}}));return json(alerts,p<2?{Link:'<https://api.github.com/repos/emiellotharverhagen-cpu/b-planning/dependabot/alerts?state=open&per_page=100&page='+(p+1)+'>; rel="next"'}:{});};
+ let r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/dependabot/alerts':page})});
+ assert.deepEqual(r.github.dependabotAlerts,{open:200,critical:1,high:0,complete:true});
+ const endless=(u,json)=>{const p=Number(u.searchParams.get('page')||1);return json([{security_advisory:{severity:'low'}}],{Link:'<https://api.github.com/repos/x/dependabot/alerts?page='+(p+1)+'>; rel="next"'});};
+ const calls=[];r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch(calls,{'/dependabot/alerts':endless})});
+ assert.equal(calls.filter(c=>c.url.includes('/dependabot/')).length,5);assert.equal(r.github.dependabotAlerts.complete,false);assert.equal(r.github.state,'partial');
+ const m=maintenanceInfo({now:Date.now(),status:{schema:{pending:[],applied:[1],missingColumns:[],migrationErrors:[]}},settingsRow:[],drill:[],restoreRun:[],external:r});
+ assert.equal(m.securityComplete,false);
+ const elsewhere=(u,json)=>json([],{Link:'<https://evil.example/steal>; rel="next"'});
+ const c2=[];await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch(c2,{'/dependabot/alerts':elsewhere})});
+ assert.ok(c2.every(c=>['api.github.com','api.cloudflare.com'].includes(new URL(c.url).hostname)),'token gaat nooit naar een andere host');
+});
+test('mislukte workflows uit total_count; 100 open PR\'s is ≥ 100; onvolledige check-runs maken de build onbekend',async()=>{
+ const over={'status=failure':(u,json)=>json({total_count:37,workflow_runs:Array.from({length:5},()=>({name:'CI',head_branch:'x',updated_at:new Date().toISOString(),html_url:'https://github.com/r'}))}),
+  '/pulls':(u,json)=>json(Array.from({length:100},(_, i)=>({number:i,title:'PR',user:{login:'dependabot[bot]'}}))),
+  '/check-runs':(u,json)=>json({total_count:150,check_runs:[{name:'lint',conclusion:'success'}]})};
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],over)});
+ assert.equal(r.github.failedRunsCount,37);assert.equal(r.github.failedRuns.length,5);assert.equal(r.github.pullsComplete,false);
+ const html=dash(r);assert.match(html,/Mislukte workflows \(7 d\)<\/span><strong>37/);assert.match(html,/Open pull requests<\/span><strong>≥ 100/);
+ const m=maintenanceInfo({now:Date.now(),status:{schema:{pending:[],applied:[1],missingColumns:[],migrationErrors:[]}},settingsRow:[],drill:[],restoreRun:[],external:r});
+ assert.equal(m.buildFailed,null);assert.equal(m.updatesComplete,false);
+});
+test('cache- en databasefouten: geen exceptie, koppeling blijft gekoppeld; corrupte cacherij wordt opnieuw opgehaald',async()=>{
+ const broken={prepare:()=>{throw new Error('D1_ERROR geheim pad');}};
+ const {result:r,logs}=await captureConsole(()=>externalStatus({DB:broken,...tokens},{fetcher:fakeFetch([])}));
+ assert.equal(r.github.configured,true);assert.equal(r.github.staging.sha,'abcdef1');assert.equal(r.github.cacheError,'Cache niet opgeslagen');
+ assert.doesNotMatch(logs,/geheim pad/);assert.doesNotMatch(dash(r),/niet gekoppeld/i);assert.match(dash(r),/Cache niet opgeslagen/);
+ const db=d1();await db.prepare('CREATE TABLE IF NOT EXISTS pb_external_status(source TEXT PRIMARY KEY,fetched INTEGER NOT NULL,data TEXT,error TEXT)').run();
+ await db.prepare("INSERT INTO pb_external_status VALUES('github',?,'{',NULL)").bind(Date.now()).run();
+ const calls=[];const again=await externalStatus({DB:db,...tokens},{fetcher:fakeFetch(calls)});
+ assert.equal(again.github.cached,false);assert.ok(calls.some(c=>c.url.includes('api.github.com')));
+ const fail=externalFailure({...tokens});assert.deepEqual(fail.github,{configured:true,state:'failed',problems:[],error:'Status kon niet worden bepaald'});
+ assert.deepEqual(externalFailure({}).github,{configured:false});
+ const html=dash(fail);assert.match(html,/Koppeling mislukt: Status kon niet worden bepaald/);assert.doesNotMatch(html,/niet gekoppeld/i);
+});
+test('volledig geslaagd: groene status, en geen schrijfmethode naar GitHub of Cloudflare',async()=>{
+ const calls=[];const over={'/dependabot/alerts':(u,json)=>json([])};
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch(calls,over)});
+ assert.equal(r.github.state,'ok');assert.equal(r.cloudflare.state,'ok');assert.match(dash(r),/Gekoppeld – alle gegevens gelezen/);
+ assert.ok(calls.every(c=>c.method==='GET'||(c.method==='POST'&&c.url==='https://api.cloudflare.com/client/v4/graphql')));
 });
