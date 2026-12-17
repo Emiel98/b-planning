@@ -45,7 +45,9 @@ for(const f of conflicts){
  if(f==='wrangler.jsonc')continue;
  const text=readFileSync(join(dir,f),'utf8'),st=stagingText(f);
  const hunks=[...text.matchAll(/<<<<<<< [^\n]*\n([\s\S]*?)=======\n[\s\S]*?>>>>>>> [^\n]*\n/g)];
- const missing=hunks.flatMap(h=>h[1].split('\n').filter(l=>l.trim()&&!st.includes(l)));
+ // Witruimte telt niet mee: een regel die in staging alleen anders is ingesprongen, is gelijk.
+ const norm=x=>x.replace(/\s+/g,''),stn=norm(st);
+ const missing=hunks.flatMap(h=>h[1].split('\n').filter(l=>l.trim()&&!stn.includes(norm(l))));
  report.beoordeling.push({bestand:f,blokken:hunks.length,mainRegelsNietInStaging:missing.map(l=>l.trim().slice(0,160))});
  git(['checkout','--theirs','--',f],dir);git(['add',f],dir);
 }
@@ -68,8 +70,8 @@ const run=(naam,cmd,args,extra={})=>{const r=spawnSync(cmd,args,{cwd:dir,encodin
 step('Controles op het samengevoegde resultaat');
 const syntax=run('syntax',process.execPath,['--check','worker.js']);record('node --check worker.js',syntax.ok);
 const tests=run('tests','npm',['test']);
-const pass=Number(/ℹ pass (\d+)/.exec(tests.out)?.[1]||0),fail=Number(/ℹ fail (\d+)/.exec(tests.out)?.[1]||0);
-record('Node-tests',tests.ok&&fail===0,pass+' geslaagd, '+fail+' mislukt');
+const pass=Number(/ℹ pass (\d+)/.exec(tests.out)?.[1]||0),fail=Number(/ℹ fail (\d+)/.exec(tests.out)?.[1]||0),skip=Number(/ℹ skipped (\d+)/.exec(tests.out)?.[1]||0);
+record('Node-tests (100% vereist: niets mislukt of overgeslagen)',tests.ok&&fail===0&&skip===0&&pass>0,pass+' geslaagd, '+fail+' mislukt, '+skip+' overgeslagen');
 if(fail)report.mislukt=[...tests.out.matchAll(/^not ok \d+ - (.*)$/gm)].map(m=>m[1]);
 const d1=run('d1','python3',['-m','unittest','discover','-s','tests','-p','test_d1*.py']);record('D1-migratietest',d1.ok,d1.out.trim().split('\n').at(-1));
 const rel=run('release',process.execPath,['scripts/release-check.mjs']);record('release-check',rel.ok,(rel.out.match(/RELEASE-BEWIJS[^\n]*/)||[rel.out.trim().split('\n').at(-1)])[0]);
