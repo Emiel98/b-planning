@@ -141,7 +141,7 @@ Stel secrets in met `npx wrangler secret put <NAAM> --name <worker>` of in het C
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | secret | webpush | maken met `npm run generate:vapid` |
 | `GOOGLE_MAIL_URL`, `GOOGLE_MAIL_SECRET` | secret | e-mailrelay | zie GOOGLE-MAIL.md |
 | `PB_FCM_PROJECT_ID`, `PB_FCM_CLIENT_EMAIL`, `PB_FCM_PRIVATE_KEY` | secret | Android-push (optioneel) | alleen na een keuze van de eigenaar |
-| `GITHUB_STATUS_TOKEN` | secret | alleen-lezen GitHub-status in het dashboard | fine-grained, alleen-lezen, alleen deze repository |
+| `GITHUB_STATUS_TOKEN` | secret | alleen-lezen GitHub-status in het dashboard | fine-grained, alleen deze repository: Metadata, Contents, Actions, Checks, Pull requests, Dependabot alerts (Read). Op staging doorgegeven door `isolatedEnv()` |
 | `CF_STATUS_TOKEN` | secret | alleen-lezen Cloudflare-status | Workers Scripts Read, D1 Read, Account Analytics Read |
 | `APP_VERSION` | var | versielabel | `<package.json-versie>-staging` of `<versie>` |
 | `CF_ACCOUNT_ID` | var | account voor statusopvragen | geen geheim |
