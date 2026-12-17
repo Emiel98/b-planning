@@ -170,3 +170,17 @@ test('inspectie R03: zonder GitHub-koppeling is het onderhoudsoverzicht onbekend
  const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:null,maintenance:m,lastCheck:Date.now()},{can:()=>true});
  assert.equal(pill(html),'unk Onbekend – GitHub niet gekoppeld (build en beveiligingsmeldingen niet gecontroleerd)');
 });
+test('inspectie R04: kritieke melding op pagina 1 blijft zichtbaar als pagina 2 mislukt',async()=>{
+ const pages=(u,json)=>{const p=Number(u.searchParams.get('page')||1);if(p===2)return new Response('{}',{status:403});return json([{security_advisory:{severity:'critical'}},{security_advisory:{severity:'high'}}],{Link:'<https://api.github.com/repos/emiellotharverhagen-cpu/b-planning/dependabot/alerts?page=2>; rel="next"'});};
+ const r=await externalStatus({DB:d1(),...tokens},{fetcher:fakeFetch([],{'/dependabot/alerts':pages})});
+ assert.deepEqual(r.github.dependabotAlerts,{open:2,critical:1,high:1,complete:false});
+ assert.equal(r.github.state,'partial');assert.ok(r.github.problems.some(p=>p.part==='dependabot:pagina 2'&&p.label==='Geen leesrecht'));
+ const m=mi(r);assert.equal(m.security.critical,1);assert.equal(m.securityComplete,false);
+ const html=renderDashboard({now:Date.now(),environment:'staging',version:'x',issueSummary:{},alerts:[],layout:normalizeLayout({}),rightsRecent:[],changes:[],external:r,maintenance:m,lastCheck:Date.now()},{can:()=>true});
+ assert.match(pill(html),/^err Aandacht nodig: .*beveiligingsmeldingen/);assert.match(html,/≥ 2/);
+});
+test('inspectie R05: onvolledige check-runs met geslaagde build blijven onbekend; een gelezen mislukking telt wel',()=>{
+ const partial=c=>({build:{status:'completed',conclusion:c},complete:false});
+ assert.equal(mi(ghWith(partial('success'),partial('success'))).buildFailed,null);
+ assert.deepEqual(mi(ghWith(partial('failure'),partial('success'))).buildFailed,['staging']);
+});

@@ -52,7 +52,12 @@ export async function githubStatus(env,fetcher){
  const since=new Date(Date.now()-7*86400000).toISOString().replace(/\.\d{3}Z$/,'Z');
  const dependabot=async()=>{
   let url=base+'/dependabot/alerts?state=open&per_page=100',pages=0;const alerts=[];
-  while(url&&pages<DEPENDABOT_MAX_PAGES){const r=await getJson(fetcher,url,h);if(!r.ok)return r;if(!Array.isArray(r.body))return {ok:false,status:200,error:'Onverwacht antwoord'};alerts.push(...r.body);pages++;url=nextLink(r.link,'api.github.com');}
+  while(url&&pages<DEPENDABOT_MAX_PAGES){
+   const r=await getJson(fetcher,url,h),bad=!r.ok?r:!Array.isArray(r.body)?{ok:false,status:200,error:'Onverwacht antwoord'}:null;
+   // Eerste pagina mislukt: niets gelezen. Latere pagina mislukt: gelezen meldingen blijven tellen (onvolledig).
+   if(bad){if(!pages)return bad;problems.push({part:'dependabot:pagina '+(pages+1),status:bad.status,label:bad.error});return {ok:true,status:200,body:alerts,complete:false};}
+   alerts.push(...r.body);pages++;url=nextLink(r.link,'api.github.com');
+  }
   return {ok:true,status:200,body:alerts,complete:!url};
  };
  const [staging,main,compare,okRuns,failRuns,pulls,alerts]=await Promise.all([api('/branches/staging'),api('/branches/main'),api('/compare/main...staging'),api('/actions/runs?status=success&per_page=1'),api('/actions/runs?status=failure&created='+encodeURIComponent('>='+since)+'&per_page=5'),api('/pulls?state=open&per_page=100'),dependabot()]);

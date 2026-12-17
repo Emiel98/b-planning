@@ -196,7 +196,7 @@ export function maintenanceInfo({now,status,settingsRow,drill,restoreRun,externa
  const prs=gh?.configured&&gh.openPulls?gh.openPulls:null;
  const buildFailed=(()=>{if(!gh?.configured)return null;const parts=[['stagingChecks','staging'],['mainChecks','main']];
   // Alleen een afgeronde build met een bekende uitslag is zeker; ontbrekend of lopend is onbekend.
-  const verdict=c=>{const b=c?.build;if(!c||c.error)return 'unknown';if(b&&BUILD_FAILED.includes(b.conclusion))return 'failed';if(b&&b.status==='completed'&&BUILD_OK.includes(b.conclusion))return 'ok';return 'unknown';};
+  const verdict=c=>{const b=c?.build;if(!c||c.error)return 'unknown';if(b&&BUILD_FAILED.includes(b.conclusion))return 'failed';if(c.complete===false)return 'unknown';if(b&&b.status==='completed'&&BUILD_OK.includes(b.conclusion))return 'ok';return 'unknown';};
   const v=parts.map(([k,l])=>[l,verdict(gh[k])]),failed=v.filter(x=>x[1]==='failed').map(x=>x[0]);
   if(failed.length)return failed;
   return v.some(x=>x[1]==='unknown')?null:[];})();
