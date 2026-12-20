@@ -14,12 +14,21 @@ De app gebruikt de actuele website, bestaande accounts en het bestaande webpushs
 - De privéondertekeningssleutel en het wachtwoord zijn afzonderlijk opgeslagen; ze horen nooit in Git of CI-artifacts.
 - De publieke certificaatvingerafdruk staat in `release-certificate.json` en moet terugkomen in `/.well-known/assetlinks.json` op het productiedomein.
 
+## Bouwen en ondertekenen in Android Studio (aanbevolen)
+
+1. `git fetch && git checkout android-release-1.4` in de map `b-planning`.
+2. Android Studio › **Open** › kies de map `b-planning/android`. Laat Gradle synchroniseren; ontbrekende Android SDK-onderdelen worden zo nodig aangeboden.
+3. **Build › Generate Signed App Bundle or APK › APK**. Kies de bestaande sleutel `ploeg-b-android.jks`, alias `ploeg-b-android`, en vul de wachtwoorden in. Kies **release** en **Create**.
+4. De ondertekende APK staat in `android/app/release/app-release.apk`. Zet die op de telefoon en installeer hem over de bestaande app heen.
+
+Bestanden `*.jks` worden door `.gitignore` nooit meegenomen in Git.
+
 ## Bouwen
 
 Vereist: JDK 17, Android SDK 35, Gradle 8.9.
 
 ```sh
-gradle -p android :app:assembleRelease :app:lintRelease --no-daemon
+cd android && ./gradlew :app:assembleRelease :app:lintRelease --no-daemon   # Gradle 8.9 via de wrapper
 ```
 
 De GitHub-workflow `Android release APK` doet dezelfde controles. De output is bewust **niet ondertekend**. Onderteken die lokaal met Android Build Tools 35:
