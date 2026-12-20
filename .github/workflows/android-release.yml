@@ -21,6 +21,30 @@ jobs:
           gradle-version: '8.9'
       - name: Build and lint release APK
         run: gradle -p android :app:assembleRelease :app:lintRelease --no-daemon
+      - name: Sign release APK (only when the signing secrets are set)
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then echo "Geen ondertekeningsgeheimen; alleen de niet-ondertekende APK."; exit 0; fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          KS="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          VERSION=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
+          OUT="android/app/build/outputs/apk/release/Ploeg-B-Planning-$VERSION.apk"
+          "$BT/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias ploeg-b-android --ks-pass env:KEYSTORE_PASSWORD --out "$OUT" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$KS"
+          "$BT/apksigner" verify --verbose --print-certs "$OUT" | grep -E "Verified using|SHA-256 digest"
+          echo "apk=$OUT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.apk != ''
+        with:
+          name: Ploeg-B-Planning-${{ github.ref_name }}-ondertekend
+          path: ${{ steps.sign.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: Ploeg-B-Planning-${{ github.ref_name }}-unsigned

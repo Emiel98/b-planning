@@ -9,7 +9,8 @@ De app gebruikt de actuele website, bestaande accounts en het bestaande webpushs
 
 - Application ID: `nl.ploegb.planning.android`
 - Versie: `1.4`, versionCode `5`; Android 6.0 en hoger, target SDK 35. (versionCode 4 is gebruikt door de niet-uitgebrachte branch `android-release-1.3`.)
-- Dit is een afzonderlijke release-identiteit; de eerdere `nl.ploegb.planning`-sleutel was niet beschikbaar en de `.test`-build gebruikt een andere sleutel.
+- Vanaf 1.4 (20-12-2026) wordt met een nieuwe sleutel ondertekend; de sleutel van 1.2 was niet meer beschikbaar. Een 1.2-installatie moet daarom eenmalig worden verwijderd voordat 1.4 geïnstalleerd kan worden.
+- GitHub Actions ondertekent de APK wanneer de geheimen `ANDROID_KEYSTORE_BASE64` en `ANDROID_KEYSTORE_PASSWORD` zijn ingesteld (Settings › Secrets and variables › Actions). Het artefact heet dan `…-ondertekend`.
 - Gebruik bij alle volgende updates dezelfde privéondertekeningssleutel en een hogere versionCode.
 - De privéondertekeningssleutel en het wachtwoord zijn afzonderlijk opgeslagen; ze horen nooit in Git of CI-artifacts.
 - De publieke certificaatvingerafdruk staat in `release-certificate.json` en moet terugkomen in `/.well-known/assetlinks.json` op het productiedomein.
