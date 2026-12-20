@@ -1,6 +1,6 @@
 {
  "format": 1,
- "generated": "2026-12-17",
+ "generated": "2026-12-20",
  "appVersion": "49.8.0",
  "handbooks": [
   {
@@ -639,7 +639,7 @@
     {
      "id": "mijn-dienst-registreren",
      "title": "Mijn dienst: registreren",
-     "hash": "3385a1be140f94e2"
+     "hash": "78b76490b8e052ed"
     },
     {
      "id": "dienstcontrole-en-definitief-afsluiten",
@@ -714,12 +714,12 @@
    ],
    "pdf": {
     "file": "supervisor.pdf",
-    "sha256": "1e29fe0280dde16fc6764ee2218ce4d40ce4535334f3536f76687da50483cd6a",
-    "size": 3668656
+    "sha256": "6502c120f12d7670ac1c4dee117fc4b6d0497f2dd6a9ba46de412d9490dea2ca",
+    "size": 3684861
    },
    "content": {
     "file": "supervisor.json",
-    "sha256": "a779a32c7a3ebc414e09a6633522d25bd4791bd7c91e758a2dc288a5142d32ae"
+    "sha256": "6a95d1c3ca7d59893363ed5f39611a9af1ea90aa35a94027bf9221cf4c2ba64f"
    },
    "images": [
     {
@@ -871,8 +871,8 @@
      "sha256": "5655ecc79dd94169da0df97ea6f3d7045f5445e9c618198f1f9d3cb613f6249c"
     }
    ],
-   "sourceHash": "fd44b4ab11ce4462bfd678c3",
-   "printHash": "ac4fc441b92bf2cc32c35e2445e910ef61cdf44dee9fdc58531c88e81c0a279b",
+   "sourceHash": "1cf7e9424712f0a6a2b12b7c",
+   "printHash": "5aa06906c5d2d3ea56db79972c2069c6f6d72d06d39c7de38574da089176598b",
    "checks": {
     "errors": [],
     "warnings": []

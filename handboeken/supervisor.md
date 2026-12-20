@@ -100,7 +100,20 @@ Onder de kaarten:
 
 Met **Planning genereren (1)** maakt de intelligente planning een voorstel voor deze dienst. Zie het handboek *Intelligente personeelsplanning*. Je neemt een voorstel pas over na jouw controle.
 
-> **Goed om te weten:** Wijzigingen worden tussentijds opgeslagen en met andere toestellen gesynchroniseerd. Krijg je een melding dat de gegevens intussen zijn gewijzigd? Bekijk dan eerst wat je collega heeft ingevoerd voordat je verder gaat.
+> **Goed om te weten:** Werken twee mensen tegelijk in dezelfde dienst, dan zie je elkaars wijzigingen binnen enkele seconden. Jullie werken in één gedeeld concept; wat je zelf aan een operator wijzigt, wordt niet door je collega overschreven. Typ je in een veld, dan verschijnt de wijziging van je collega zodra je het veld verlaat.
+
+### Roostervrij melden
+
+Werkt een medewerker een dienst niet omdat hij die dienst niet is ingeroosterd (bijvoorbeeld de laatste nachtdienst van het blok), meld hem dan **Roostervrij** bovenaan *Bezetting & werkzaamheden*: kies de medewerker en tik op **Roostervrij melden**. Dat geldt alleen voor die ene dienst. Kies voor een andere datum eerst die dienst.
+
+- Roostervrij is geen afwezigheid: het telt niet als ziekte, verlof of overig afwezig.
+- De planning, de personeelsprognose, de dienstcontrole en de rapportages rekenen die dienst niet op deze medewerker.
+- Vult iemand toch uren in, dan telt hij gewoon mee; de melding toont dan *heeft uren, telt mee*.
+- Met **×** zet je de medewerker weer in het rooster.
+
+**Vaste roostervrije diensten.** Werkt iemand vast een bepaalde dienst niet, bijvoorbeeld elke laatste nachtdienst van het blok, stel dat dan één keer in bij **Operators beheren → Bewerken → Vaste roostervrije diensten**: kies *Eerste*, *Laatste* of *Elke*, de dienst en de periode, en tik op **Vaste dienst toevoegen**. Je ziet direct de komende roostervrije diensten. In de dienst staat zo iemand met *vast* in het blok Roostervrij; met **×** zet je hem voor die ene keer toch in het rooster. Met **Beëindigen** stopt de regel vanaf vandaag; eerdere diensten blijven zoals ze waren.
+
+Je hebt hiervoor het recht *Roostervrije diensten van medewerkers instellen* nodig (Rollen & rechten, groep Intelligente planning en prognose). Supervisors hebben dit standaard.
 
 ### Als de supervisor afwezig is
 

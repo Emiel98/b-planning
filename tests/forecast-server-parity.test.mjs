@@ -205,3 +205,10 @@ test('P1.7: an absence without hours is named, and proposals never carry clock t
  for(const r of plan.hourPlan.rows)assert.deepEqual(Object.keys(r).filter(k=>/start|end|time|window/i.test(k)),[],r.name);
  assert.doesNotMatch(JSON.stringify(plan.hourPlan.rows),/\d\d:\d\d/);
 });
+
+test('Roostervrij geeft dezelfde prognose in browser en server',()=>{
+ const s=structuredClone(fixture);s.people[0].rosterFree=['2026-11-10','2026-11-11'];
+ const r=compare(s,'range','2026-11-10',7);
+ const first=r.plans.find(p=>p.date==='2026-11-10');
+ assert.ok(first.rosterFree.includes('A'));assert.ok(!first.people.some(p=>p.name==='A'));
+});
