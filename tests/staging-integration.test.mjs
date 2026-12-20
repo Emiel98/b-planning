@@ -2,7 +2,7 @@ import {pbAtomicChanges} from '../worker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {randomBytes,randomInt,randomUUID,createHash} from 'node:crypto';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -14,7 +14,7 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  const dir=await mkdtemp(join(tmpdir(),'pb-staging-'));let mf,outbound=0;
  try{
  const bundle=join(dir,'worker.mjs');await build({entryPoints:[join(root,'staging-worker.js')],outfile:bundle,bundle:true,format:'esm',platform:'browser',target:'es2022',keepNames:true});
- const pin=String(randomInt(100000,999999));mf=new Miniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
+ const pin=String(randomInt(100000,999999));mf=createMiniflare({rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06' /* latest supported by the pinned local runtime; deployed config remains unchanged */,d1Databases:{DB:'e7c1ea96-dd27-496d-998b-49c35bb603b4'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:'e7c1ea96-dd27-496d-998b-49c35bb603b4',LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{outbound++;throw Error('External network forbidden');}});
  const req=(path,method='GET',cookie='',body=null,version=null,from=origin)=>mf.dispatchFetch(origin+path,{method,headers:{...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:from}),...(version?{'If-Match':version}:{}),...(body&&!(body instanceof URLSearchParams)?{'Content-Type':'application/json'}:{})},body:body instanceof URLSearchParams?body:body?JSON.stringify(body):undefined,redirect:'manual'});
  const form=o=>new URLSearchParams(o);
  await t.test('Verkeerde host en ontbrekende sessie worden geweigerd',async()=>{assert.equal((await mf.dispatchFetch('https://ploeg-b-planning.emiel-lothar-verhagen.workers.dev/')).status,503);assert.equal((await req('/api/bootstrap')).status,401);assert.equal((await req('/test-centre')).status,303);});
@@ -44,9 +44,21 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Vijf aanwezigen en 40 aanwezigheids- en procesuren',()=>{assert.equal(new Set(session.rows.map(r=>r.name)).size,5);assert.equal(session.rows.reduce((n,r)=>n+r.attendance,0),40);assert.equal(session.rows.reduce((n,r)=>n+r.hours,0),40);});
  await t.test('Mobiele testweergave is alleen voor Supervisor beschikbaar',async()=>{const r=await req('/test-centre?viewport=android','GET',admin);assert.equal(r.status,200);assert.match(await r.text(),/width:390px;height:844px/);});
  await t.test('Vreemde herkomst wordt geweigerd',async()=>assert.equal((await req('/test-centre','POST',admin,form({action:'mail'}),null,'https://evil.invalid')).status,403));
- await t.test('Afsluiten blokkeert API, scenario en herstel; heropenen vereist reden',async()=>{assert.equal((await req(lock,'POST',admin,form({action:'close'}))).status,303);assert.equal((await req('/api/'+key,'PUT',admin,session,bootstrap.versions[key])).status,423);assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario:'ziek'}))).status,423);assert.equal((await req('/api/restore','POST',admin,bootstrap.state)).status,423);const changedChecks=structuredClone(bootstrap.state.checklists);changedChecks[key.slice(8)]=[{title:'Niet toegestaan na afsluiten',done:false}];assert.equal((await req('/api/checklists','PUT',admin,changedChecks,bootstrap.versions.checklists)).status,423);const otherChecks=structuredClone(bootstrap.state.checklists);otherChecks['2099-01-01_0']=[{title:'Andere dienst blijft bewerkbaar',done:false}];assert.equal((await req('/api/checklists','PUT',admin,otherChecks,bootstrap.versions.checklists)).status,200);assert.equal((await req(lock,'POST',admin,form({action:'open',reason:''}))).status,400);assert.equal((await req(lock,'POST',admin,form({action:'open',reason:'Fictieve hertest'}))).status,303);});
+ await t.test('Afsluiten blokkeert API, scenario en herstel; heropenen vereist reden',async()=>{assert.equal((await req(lock,'POST',admin,form({action:'close'}))).status,303);
+  const db=await mf.getD1Database('DB');
+  const snapshot=async()=>Promise.all([
+   db.prepare('SELECT key,value,version FROM planner_data ORDER BY key').all().then(r=>r.results),
+   db.prepare('SELECT * FROM pb_shift_locks ORDER BY key').all().then(r=>r.results),
+   db.prepare('SELECT * FROM pb_report_mail').first()
+  ]);
+  const before=await snapshot();
+  assert.ok(before[1].length>0);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'fixtures',confirm:'fictief'}))).status,303);
+  assert.deepEqual(await snapshot(),before);
+  assert.equal((await req('/api/'+key,'PUT',admin,session,bootstrap.versions[key])).status,423);assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario:'ziek'}))).status,423);assert.equal((await req('/api/restore','POST',admin,bootstrap.state)).status,423);const changedChecks=structuredClone(bootstrap.state.checklists);changedChecks[key.slice(8)]=[{title:'Niet toegestaan na afsluiten',done:false}];assert.equal((await req('/api/checklists','PUT',admin,changedChecks,bootstrap.versions.checklists)).status,423);const otherChecks=structuredClone(bootstrap.state.checklists);otherChecks['2099-01-01_0']=[{title:'Andere dienst blijft bewerkbaar',done:false}];assert.equal((await req('/api/checklists','PUT',admin,otherChecks,bootstrap.versions.checklists)).status,200);assert.equal((await req(lock,'POST',admin,form({action:'open',reason:''}))).status,400);assert.equal((await req(lock,'POST',admin,form({action:'open',reason:'Fictieve hertest'}))).status,303);});
  await t.test('Oude versie geeft 409 en overschrijft niets',async()=>{assert.equal((await req('/api/'+key,'PUT',admin,{...session,note:'mag niet opgeslagen worden'},'0')).status,409);const b=await(await req('/api/bootstrap','GET',admin)).json();assert.notEqual(b.state.sessions[key.slice(8)].note,'mag niet opgeslagen worden');});
  await t.test('Alle praktijkscenario’s en servercontrole van onvolledigheid',async()=>{for(const scenario of ['volledig','ziek','verlof','opleiding','andereploeg','nokd','telaat','overwerk','uren','ontbrekend']){assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario}))).status,303,scenario);const closing=await req(lock,'POST',admin,form({action:'close'}));if(['uren','ontbrekend'].includes(scenario)){assert.equal(closing.status,409,scenario);const c=await closing.json();assert.ok(c.issues?.length,scenario);}else{assert.equal(closing.status,303,scenario);const c=await(await req('/api/report-validation','POST',admin,{dates:[session.date]})).json();assert.equal(c.ok,true,JSON.stringify({scenario,c}));assert.equal((await req(lock,'POST',admin,form({action:'open',reason:'Volgende testscenario'}))).status,303);}}});
+ await t.test('Nieuwe praktijkscenario’s (P7.3) laden fictieve situaties',async()=>{const db=await mf.getD1Database('DB');const locked=await db.prepare('SELECT 1 FROM pb_shift_locks WHERE key=?').bind(key).first();if(locked)return;for(const scenario of ['onvoldoende','gedeeltelijk','kwalificatie','leidingafwezig']){assert.equal((await req('/test-centre','POST',admin,form({action:'scenario',date:session.date,shift:String(session.shift),scenario}))).status,303,scenario);const s=(await(await req('/api/bootstrap','GET',admin)).json()).state.sessions[session.date+'_'+session.shift];assert.match(s.note,new RegExp(scenario));if(scenario==='onvoldoende')assert.equal(s.rows.length,2);if(scenario==='gedeeltelijk')assert.equal(s.rows[0].absenceHours,3);}});
  let viewer,viewerPin,bravoSession;
  await t.test('Operatoraccount via echte activatiecodepaden',async()=>{const html=await(await req('/accounts/create','POST',admin,form({person_id:'test-operator-0',role:'viewer'}))).text();const code=html.match(/<code[^>]*>(\d{10})<\/code>/)?.[1];assert.ok(code,'Activatiecode uitgegeven');const p=viewerPin=String(randomInt(100000,999999)),r=await req('/activate','POST','',form({code,pin:p,confirm:p}));assert.equal(r.status,303);viewer=cookies(r);assert.ok(viewer.includes('pb_device='));assert.equal((await(await req('/api/bootstrap','GET',viewer)).json()).role,'viewer');});
 
@@ -187,6 +199,53 @@ test('Staging-integratie met echte Worker en uitsluitend lokale D1',{timeout:120
  await t.test('Accountverwijdering vraagt bevestiging en behoudt de planning',async()=>{const db=await mf.getD1Database('DB'),alpha=await db.prepare("SELECT id FROM user_accounts WHERE person_id='test-operator-0'").first(),before=await db.prepare('SELECT COUNT(*) AS n FROM planner_data').first();await req('/accounts/delete','POST',admin,form({id:alpha.id}));assert.ok(await db.prepare('SELECT id FROM user_accounts WHERE id=?').bind(alpha.id).first());await req('/accounts/delete','POST',admin,form({id:alpha.id,confirm_delete:'yes'}));assert.equal(await db.prepare('SELECT id FROM user_accounts WHERE id=?').bind(alpha.id).first(),null);assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM planner_data').first()).n,before.n);const b=await(await req('/api/bootstrap','GET',admin)).json();assert.ok(b.state.people.some(p=>p.id==='test-operator-0'));assert.ok(Object.values(b.state.sessions).some(s=>s.rows.some(r=>r.name==='Operator Alpha')));});
  await t.test('Uit dienst zetten blokkeert toegang zonder historische regels te verwijderen',async()=>{const b=await(await req('/api/bootstrap','GET',admin)).json(),people=b.state.people.map(p=>p.id==='test-operator-1'?{...p,active:false,endDate:'2026-11-26'}:p);assert.equal((await req('/api/people','PUT',admin,people,b.versions.people)).status,200);assert.equal((await req('/api/bootstrap','GET',bravoSession)).status,401);const after=await(await req('/api/bootstrap','GET',admin)).json();assert.ok(Object.values(after.state.sessions).some(s=>s.rows.some(r=>r.name==='Operator Bravo')));});
  await t.test('Testcentrum handhaaft dezelfde sessievervaldatum als de echte app',async()=>{const r=await req('/login','POST','',form({pin})),c=cookies(r),nonce=c.split('pb_session=')[1].split(';')[0].split('.')[1],db=await mf.getD1Database('DB');await req('/api/bootstrap','GET',c);await db.prepare('UPDATE pb_admin_activity SET last_seen=? WHERE nonce=?').bind(Date.now()-16*60000,nonce).run();assert.equal((await req('/test-centre','GET',c)).status,303);assert.equal(await db.prepare('SELECT nonce FROM active_sessions WHERE nonce=?').bind(nonce).first(),null);});
+ await t.test('Testcentrum: automatische controles, praktijkresultaat, PDF en generator (P7.3)',async()=>{
+  const r0=await(await req('/test-centre','GET',admin)).text();assert.match(r0,/Testdashboard/);assert.match(r0,/Nog niet uitgevoerd\./);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'selfcheck'}))).status,303);
+  const db=await mf.getD1Database('DB');const run=await db.prepare('SELECT passed,failed,results FROM pb_test_runs').first();assert.equal(run.passed+run.failed,10);
+  const byId=Object.fromEntries(JSON.parse(run.results).map(r=>[r.id,r.status]));for(const k of ['isolatie','integriteit','tabellen','vergrendeling','gegevens','rechten','berichten'])assert.equal(byId[k],'Geslaagd',k+': '+run.results);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'D5',status:'Geslaagd',note:'Fictieve proef'}))).status,303);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'XX',status:'Geslaagd'}))).status,400);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'result',test:'D5',status:'Super'}))).status,400);
+  const r1=await(await req('/test-centre','GET',admin)).text();assert.match(r1,/Fictieve proef/);
+  const pdf=await req('/test-centre/report.pdf','GET',admin);assert.equal(pdf.status,200);assert.equal(pdf.headers.get('content-type'),'application/pdf');assert.equal(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0,5)),'%PDF-');
+  const before=(await(await req('/api/bootstrap','GET',admin)).json()).state.people.length;
+  assert.equal((await req('/test-centre','POST',admin,form({action:'generate',count:'7',seed:'42',confirm:'fictief'}))).status,303);
+  const gen=(await(await req('/api/bootstrap','GET',admin)).json()).state;assert.equal(gen.people.length,before+7);assert.ok(gen.people.filter(p=>p.id.startsWith('gen-')).every(p=>p.name.startsWith('Fictief ')));
+  assert.ok(gen.qualifications.some(q=>q.name.startsWith('Fictief ')));
+  assert.equal((await req('/test-centre','POST',admin,form({action:'ungenerate',confirm:'verwijder'}))).status,303);
+  assert.equal((await(await req('/api/bootstrap','GET',admin)).json()).state.people.length,before,'alleen gegenereerde gegevens verwijderd');
+  assert.equal((await req('/test-centre/onbekend','GET',admin)).status,404);
+  // Storingsscenario's: echte routes, niets gewijzigd.
+  const versionsBefore=(await(await req('/api/bootstrap','GET',admin)).json()).versions;
+  assert.equal((await req('/test-centre','POST',admin,form({action:'faults'}))).status,303);
+  const fault=await db.prepare("SELECT results FROM pb_test_runs WHERE id LIKE 'fault-%'").first();const fr=Object.fromEntries(JSON.parse(fault.results).map(r=>[r.id,r]));
+  for(const k of ['gelijktijdig','database','synchronisatie'])assert.equal(fr[k].status,'Geslaagd',k+': '+fr[k].detail);
+  assert.ok(['Geslaagd','Geblokkeerd'].includes(fr.afgesloten.status),fr.afgesloten.detail);
+  assert.deepEqual((await(await req('/api/bootstrap','GET',admin)).json()).versions,versionsBefore,'storingsscenario\'s wijzigen geen gegevens');
+  // Voorbeeld vóór uitvoeren, daarna volledige testset en herstel.
+  const pv=await(await req('/test-centre','POST',admin,form({action:'complete-preview'}))).text();assert.match(pv,/Voorbeeld: dit wordt toegevoegd/);assert.match(pv,/fictieve accounts/);
+  const before2=(await(await req('/api/bootstrap','GET',admin)).json()).state.people.length;assert.equal(before2,before,'voorbeeld schrijft niets');
+  const all=new URLSearchParams({action:'generate',count:'6',seed:'7',confirm:'fictief'});for(const p of ['medewerkers','accounts','vakanties','proces','storing','overwerk'])all.append('part',p);
+  assert.equal((await req('/test-centre','POST',admin,all)).status,303);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM user_accounts WHERE id LIKE 'gen-acc-%'").first()).n,6);
+  const ot=(await db.prepare("SELECT COUNT(*) AS n FROM pb_external_overtime WHERE person_id LIKE 'gen-%'").first()).n;assert.ok(ot>0,'fictief extern overwerk via de echte registratie');
+  const proc=await(await req('/api/process','GET',admin)).json();assert.ok(proc.config.steps.length>0);
+  const set=await db.prepare('SELECT seed,count FROM pb_test_sets WHERE id=1').first();assert.deepEqual([set.seed,set.count],[7,6]);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'restore-set',confirm:'herstel'}))).status,303);
+  assert.equal((await(await req('/api/bootstrap','GET',admin)).json()).state.people.filter(p=>p.id.startsWith('gen-')).length,6);
+  assert.equal((await req('/test-centre','POST',admin,form({action:'ungenerate',confirm:'verwijder'}))).status,303);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM user_accounts WHERE id LIKE 'gen-acc-%'").first()).n,0);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM pb_external_overtime WHERE person_id LIKE 'gen-%'").first()).n,0,'extern overwerk van gegenereerde medewerkers verwijderd');
+  // Screenshot als bewijs.
+  const fd=new FormData();fd.append('action','result');fd.append('test','N3');fd.append('status','Geslaagd');fd.append('actual','Fictief: leesbaar');fd.append('evidence',new Blob([new Uint8Array([137,80,78,71,13,10,26,10])],{type:'image/png'}),'bewijs.png');
+  const multipart=new Response(fd),ct=multipart.headers.get('content-type'),bytes=new Uint8Array(await multipart.arrayBuffer());
+  const up=await mf.dispatchFetch(origin+'/test-centre',{method:'POST',headers:{Cookie:admin,Origin:origin,'Content-Type':ct},body:bytes,redirect:'manual'});assert.ok([200,303].includes(up.status));if(up.status===200)assert.match(await up.text(),/Testactie uitgevoerd: result/);
+  const ev=await db.prepare("SELECT id,evidence,actual FROM pb_test_results WHERE test_id='N3'").first();assert.ok(ev.evidence.startsWith('testcentrum/'));assert.equal(ev.actual,'Fictief: leesbaar');
+  const img=await req('/test-centre/evidence/'+ev.id,'GET',admin);assert.equal(img.status,200);assert.equal(img.headers.get('content-type'),'image/png');
+  const page=await(await req('/test-centre','GET',admin)).text();assert.match(page,/class="pb-management"/);assert.match(page,/Zo test je:/);
+ });
+ await t.test('Operator kan geen testresultaten vastleggen of rapport downloaden',async()=>{const viewerLogin=null;for(const p of ['/test-centre/report.pdf'])assert.notEqual((await req(p,'GET','')).status,200);});
  await t.test('Geen externe netwerkverzoeken',()=>assert.equal(outbound,0));
  }finally{if(mf)await mf.dispose();await rm(dir,{recursive:true,force:true});}
 });

@@ -1,5 +1,31 @@
 # Ploeg B · Personeelsplanning
 
+## Actueel overzicht
+
+Personeelsplanning voor Ploeg B als één Cloudflare Worker met D1 en R2. Productie: https://ploeg-b-planning.planningb.workers.dev (branch `main`). Test: https://ploeg-b-planning-test.planningb.workers.dev (branch `staging`).
+
+| Onderwerp | Document |
+|---|---|
+| Handleidingen per rol | [operator](docs/HANDLEIDING-OPERATOR.md), [supervisor en 2e man](docs/HANDLEIDING-SUPERVISOR.md), [hoofdbeheerder](docs/HANDLEIDING-HOOFDBEHEERDER.md), testwebsite: [docs/GEBRUIK.md](docs/GEBRUIK.md) |
+| Rollen en bevoegdheden (gegenereerd) | [docs/ROLLEN-EN-RECHTEN.md](docs/ROLLEN-EN-RECHTEN.md) |
+| Intelligente personeelsplanning | [docs/PLANNING.md](docs/PLANNING.md) |
+| Procesbeheer (configureerbare productieketen, staging) | [docs/PROCESBEHEER.md](docs/PROCESBEHEER.md) |
+| Productieplanning, oude vaste keten (alleen staging) | [docs/PRODUCTIEPLANNING.md](docs/PRODUCTIEPLANNING.md) |
+| Technische handleiding | [docs/TECHNISCH.md](docs/TECHNISCH.md) |
+| Technisch beheer en noodherstel | [docs/BEHEER.md](docs/BEHEER.md) |
+| Back-up en bedrijfsherstel | [docs/BEDRIJFSHERSTEL.md](docs/BEDRIJFSHERSTEL.md) |
+| Acceptatietests en praktijktesten | [docs/ACCEPTATIE.md](docs/ACCEPTATIE.md), [docs/PRAKTIJKTESTEN.md](docs/PRAKTIJKTESTEN.md) |
+| Eindoverzicht P1–P6 | [docs/EINDOVERZICHT.md](docs/EINDOVERZICHT.md) |
+| Releases en beveiliging | [SECURITY-OPERATIONS.md](SECURITY-OPERATIONS.md), [STAGING.md](STAGING.md) |
+| E-mail | [GOOGLE-MAIL.md](GOOGLE-MAIL.md) (Resend wordt niet meer gebruikt) |
+| Voortgang en open punten | [docs/ROADMAP.md](docs/ROADMAP.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |
+
+Controle: `npm ci && npm ci --prefix tests --ignore-scripts && npm run check` (Node.js 24).
+
+De secties hieronder beschrijven eerdere versies (v42 t/m v49) en de eerste Cloudflare-koppeling. Ze blijven bewaard als historie; bij verschillen gelden de documenten hierboven.
+
+## Historie: eerste versies
+
 Versie 42: wijzigingsgeschiedenis, persoonlijke meldingen en jaaruren, flexibele roosterjaren en dagelijkse D1-herstelpunten. Bestaande planningsgegevens en medewerkersaccounts blijven behouden.
 
 ## Eerste koppeling in Cloudflare

@@ -1,0 +1,1086 @@
+{
+ "format": 1,
+ "generated": "2026-12-17",
+ "appVersion": "49.8.0",
+ "handbooks": [
+  {
+   "id": "hoofdbeheerder",
+   "title": "Handboek voor de hoofdbeheerder",
+   "subtitle": "Accounts, rechten, instellingen, beheerdersdashboard en handboeken",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [],
+   "confidential": false,
+   "order": 1,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "bc89010493c71f09"
+    },
+    {
+     "id": "het-menu-beheer-en-beveiliging",
+     "title": "Het menu Beheer & beveiliging",
+     "hash": "15821f79ed9009c9"
+    },
+    {
+     "id": "beheerdersdashboard",
+     "title": "Beheerdersdashboard",
+     "hash": "10f3f4742587ad05"
+    },
+    {
+     "id": "applicatie-instellingen",
+     "title": "Applicatie-instellingen",
+     "hash": "4c5b3e31cbcf91f5"
+    },
+    {
+     "id": "medewerkersaccounts",
+     "title": "Medewerkersaccounts",
+     "hash": "c7a6af484bdd9b50"
+    },
+    {
+     "id": "rollen-en-rechten",
+     "title": "Rollen & rechten",
+     "hash": "7005b47ab00780c3"
+    },
+    {
+     "id": "gekoppelde-apparaten-en-beveiliging",
+     "title": "Gekoppelde apparaten en beveiliging",
+     "hash": "de9b9362aad62d3e"
+    },
+    {
+     "id": "back-up-en-herstel-wijzigingslogboek",
+     "title": "Back-up & herstel, wijzigingslogboek",
+     "hash": "3999e9a87314645e"
+    },
+    {
+     "id": "menuvolgorde-meldingen-en-rapportages",
+     "title": "Menuvolgorde, meldingen en rapportages",
+     "hash": "97a7114c8514dfbb"
+    },
+    {
+     "id": "handboeken-beheren-en-publiceren",
+     "title": "Handboeken beheren en publiceren",
+     "hash": "f724d78ed4343e7d"
+    },
+    {
+     "id": "testcentrum-alleen-testomgeving",
+     "title": "Testcentrum (alleen testomgeving)",
+     "hash": "d032f81ba3a3df45"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "699cdefc4db5184e"
+    },
+    {
+     "id": "foutmeldingen",
+     "title": "Foutmeldingen",
+     "hash": "ebeaa3f3f80feaf5"
+    }
+   ],
+   "pdf": {
+    "file": "hoofdbeheerder.pdf",
+    "sha256": "f8bf6450e3ce225998ed2292c0f34dd7e1fc2ee4d503721fc06d7dfacfc43fdb",
+    "size": 2230871
+   },
+   "content": {
+    "file": "hoofdbeheerder.json",
+    "sha256": "0e4fe75071ae8d8add462514056e3397cf0d2150d290af47a50c1f1a6c70ca09"
+   },
+   "images": [
+    {
+     "file": "ow-account-detail-desktop.jpg",
+     "sha256": "4deb0c4e68e1e659e92b768a3acaf4a8a22b99e8162eaa86b8f88c55334c3452"
+    },
+    {
+     "file": "ow-account-detail-mobiel.jpg",
+     "sha256": "dd5d877baaf509fd714ca155ef26c4a7ba824a5b3f2252728f6ac13775a3187d"
+    },
+    {
+     "file": "ow-accounts-desktop.jpg",
+     "sha256": "f593bb742ac0826726dfbb5e19cb3d21e37c9d26bd5d0a24d935323905ef9efa"
+    },
+    {
+     "file": "ow-accounts-mobiel.jpg",
+     "sha256": "dabd7b2ac5c24d31d7ebce526457dabd2874c9e0e71b83992e6db836ce9b0f99"
+    },
+    {
+     "file": "ow-apparaten-desktop.jpg",
+     "sha256": "265754db4596afc8f4133318d1e37daf2dfa0f35d7df1ffcb5609845659886b2"
+    },
+    {
+     "file": "ow-backups-desktop.jpg",
+     "sha256": "e285fa1a06181c2224c9b3410f8233f829a99df301fc4c8df332d660f564cd34"
+    },
+    {
+     "file": "ow-beveiliging-desktop.jpg",
+     "sha256": "ce9c16ab63adbac82be09dad8bd70de1d6e9c20e03f0bc4c1e62c825987666d1"
+    },
+    {
+     "file": "ow-beveiliging-mobiel.jpg",
+     "sha256": "0994ff440d50021443f88facb11ab68460bbaabd087452652a73e6afb98ae403"
+    },
+    {
+     "file": "ow-dashboard-desktop.jpg",
+     "sha256": "5ae3c7dfb13d801f6df3fcf7e047360707a5a1b729ea54afc3c3b0ebef76f953"
+    },
+    {
+     "file": "ow-dashboard-mobiel.jpg",
+     "sha256": "3bc6324abed016c794c0c9d2df976e0bec16f1d23d0db0856330428d38885765"
+    },
+    {
+     "file": "ow-handboeken-desktop.jpg",
+     "sha256": "b1409fbee7405c00cfa9322ffa4b194041ffb0526abb639b0adeac5d8028ea7c"
+    },
+    {
+     "file": "ow-instelling-wijzigen-desktop.jpg",
+     "sha256": "9aeda88c10459149deb058dabadf0fc53be31e3ceb89e7af237c77aab981a58c"
+    },
+    {
+     "file": "ow-instellingen-desktop.jpg",
+     "sha256": "a6b6f68cdbc9e956498636b4df3cfabe84040c810e533ac4ca579af7db56a14f"
+    },
+    {
+     "file": "ow-instellingen-mobiel.jpg",
+     "sha256": "8a2fdfd615eeca4b22e4356dd1c75590c9d1ecc0c426dd045ccdb180f471eed2"
+    },
+    {
+     "file": "ow-menu-desktop.jpg",
+     "sha256": "a5fde134f376d4c2a13efb9194a8d707c24ba1053d04824ca9241f18b6f71788"
+    },
+    {
+     "file": "ow-menuvolgorde-desktop.jpg",
+     "sha256": "f712c56595cacf987ff6ea8ecd082107abad064399930c5035b86970e356e075"
+    },
+    {
+     "file": "ow-onderhoud-desktop.jpg",
+     "sha256": "5d1746497152ee8ab37456e74b349ddf668cfdf36e80ced024257f6b6f868c1f"
+    },
+    {
+     "file": "ow-rollen-desktop.jpg",
+     "sha256": "a1bb38086b030df5c150afb483c5009f930655c9f0ae1a6036fd28e8e26b4084"
+    },
+    {
+     "file": "ow-testcentrum-desktop.jpg",
+     "sha256": "00e2fcad68ac3bcf2a35570a6ad2cf99fde41d9c702a412c5cd475703ece7806"
+    },
+    {
+     "file": "ow-wijzigingslog-desktop.jpg",
+     "sha256": "c67e78b942e06b1c16f4493ea82f1fbca6d5e2a609e2600c2e681c0557b54da5"
+    }
+   ],
+   "sourceHash": "68eddf74ddac8b08059c2d0a",
+   "printHash": "0eb3aee1dd756471b91e8a61c620688f2eaa4c78bd39ac05dd726e32546441ea",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "intelligente-planning",
+   "title": "Intelligente personeelsplanning",
+   "subtitle": "Dagvoorstellen, prognose, kwalificaties en bezetting",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [
+    "supervisor",
+    "second"
+   ],
+   "confidential": false,
+   "order": 5,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "b32f61ddc14ace09"
+    },
+    {
+     "id": "welke-gegevens-gebruikt-de-planner",
+     "title": "Welke gegevens gebruikt de planner?",
+     "hash": "ac03922c5541f679"
+    },
+    {
+     "id": "een-dagvoorstel-maken",
+     "title": "Een dagvoorstel maken",
+     "hash": "14fdddab4d252b36"
+    },
+    {
+     "id": "planningsinstellingen-leidinggevende-uren",
+     "title": "Planningsinstellingen: leidinggevende uren",
+     "hash": "4cc8b3a1bdeb1240"
+    },
+    {
+     "id": "kwalificaties-en-voorkeuren",
+     "title": "Kwalificaties en voorkeuren",
+     "hash": "d842c6f783100042"
+    },
+    {
+     "id": "minimale-bezetting",
+     "title": "Minimale bezetting",
+     "hash": "298af9d4d83d2ad8"
+    },
+    {
+     "id": "personeelsprognose",
+     "title": "Personeelsprognose",
+     "hash": "59905dcfd30eca66"
+    },
+    {
+     "id": "bevoegdheden",
+     "title": "Bevoegdheden",
+     "hash": "0c8fc50e16d80b3b"
+    },
+    {
+     "id": "beperkingen-van-de-planner",
+     "title": "Beperkingen van de planner",
+     "hash": "fd1f8d86e1b00aed"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "4e57350554e2f6a6"
+    },
+    {
+     "id": "foutmeldingen-en-waarschuwingen",
+     "title": "Foutmeldingen en waarschuwingen",
+     "hash": "87c6787040e53ed7"
+    }
+   ],
+   "pdf": {
+    "file": "intelligente-planning.pdf",
+    "sha256": "77b9e43b0c9d68e0fd277b2a8b857f9c41e0ea4d081a8a2a111624925380d16a",
+    "size": 1109915
+   },
+   "content": {
+    "file": "intelligente-planning.json",
+    "sha256": "bb00fda58a5cb154105dbabd0df453693e9aae4801977f426467706c44c5f27a"
+   },
+   "images": [
+    {
+     "file": "ip-kwalificatiematrix-desktop.jpg",
+     "sha256": "d8aa7913707b4031b6dd813f946e72fce98f4dc7d0e53309e31ad79c2fc1efab"
+    },
+    {
+     "file": "ip-leiding-desktop.jpg",
+     "sha256": "9dca0cde104d8e6eacdbea4309be86d56e85473f27e29b140a76c2df4c572405"
+    },
+    {
+     "file": "ip-minimum-instellen-desktop.jpg",
+     "sha256": "9c3ef13599779df033ab712fef9f7b214d978f675efff0cb939209cdf315bad8"
+    },
+    {
+     "file": "ip-planning-desktop.jpg",
+     "sha256": "0c57116db7c9f22568070e73030f9d2a343cf7a6df49a34bdc3ce227a54cd15e"
+    },
+    {
+     "file": "ip-planning-detail-desktop.jpg",
+     "sha256": "fb20196d62e4ef3036fb018a64966b59ef2b3e7de7f7eba27e7e5a1b38741357"
+    },
+    {
+     "file": "ip-planning-mobiel.jpg",
+     "sha256": "2498011af9b29561a52b0349e72d048d3c3cf8fe622cee749565f1363e5ecec1"
+    },
+    {
+     "file": "ip-prognose-desktop.jpg",
+     "sha256": "cd318491a3d57557a874c070994ff6eebcbc560e6d4629068d0c5b3d176b5249"
+    },
+    {
+     "file": "ip-prognose-mobiel.jpg",
+     "sha256": "1825f8a513a6d3d77f83ad9bcf6c4bfc35d8e3c7b0a5ff6d2397f21430074a07"
+    }
+   ],
+   "sourceHash": "01a2db2fce41c77f0fd083f5",
+   "printHash": "6e53ac84e84aacb83e904432b4b3439a185af4fb0fb2a399302b98583a3ee06d",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "operator",
+   "title": "Handboek voor operators",
+   "subtitle": "Inloggen, je planning, rooster, vakanties, overwerk en meldingen",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [
+    "operator",
+    "second",
+    "supervisor"
+   ],
+   "confidential": false,
+   "order": 4,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "b9017f1afdc7fb87"
+    },
+    {
+     "id": "je-toestel-koppelen-activeren",
+     "title": "Je toestel koppelen (activeren)",
+     "hash": "c20bf794f17cf406"
+    },
+    {
+     "id": "inloggen-vergrendelen-en-afmelden",
+     "title": "Inloggen, vergrendelen en afmelden",
+     "hash": "6f260b602d47e12b"
+    },
+    {
+     "id": "mijn-planning",
+     "title": "Mijn planning",
+     "hash": "217221244c81411b"
+    },
+    {
+     "id": "rooster",
+     "title": "Rooster",
+     "hash": "2c3128e3c78ccc27"
+    },
+    {
+     "id": "mijn-vakanties",
+     "title": "Mijn vakanties",
+     "hash": "a8ba11b37f73d8b3"
+    },
+    {
+     "id": "mijn-extern-overwerk",
+     "title": "Mijn extern overwerk",
+     "hash": "d06a97e036a4af55"
+    },
+    {
+     "id": "mijn-medewerkeroverzicht-en-jaaroverzicht",
+     "title": "Mijn medewerkeroverzicht en jaaroverzicht",
+     "hash": "0a41baaaf98f1056"
+    },
+    {
+     "id": "meldingen-en-pushmeldingen",
+     "title": "Meldingen en pushmeldingen",
+     "hash": "931e373844188079"
+    },
+    {
+     "id": "documentencentrum-en-handboeken",
+     "title": "Documentencentrum en handboeken",
+     "hash": "c3b353683a84dc80"
+    },
+    {
+     "id": "instellingen-op-de-telefoon",
+     "title": "Instellingen op de telefoon",
+     "hash": "635296573834461c"
+    },
+    {
+     "id": "foutmeldingen-en-waarschuwingen",
+     "title": "Foutmeldingen en waarschuwingen",
+     "hash": "3df47ece71837725"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "6bf08435062a60de"
+    },
+    {
+     "id": "probleemoplossing",
+     "title": "Probleemoplossing",
+     "hash": "b8e76ef91ba726b8"
+    }
+   ],
+   "pdf": {
+    "file": "operator.pdf",
+    "sha256": "cc58dd10cf1e687013c66de4d310c148fd9371ae7ef57809310509ceeb73c276",
+    "size": 1949582
+   },
+   "content": {
+    "file": "operator.json",
+    "sha256": "3aee3cb9c389baf332e157fe4f8b8c5c468afee0215441f1012577b0cb7d2a5b"
+   },
+   "images": [
+    {
+     "file": "op-activeren-desktop.jpg",
+     "sha256": "5ce3811b5c3d98a77690765f95fc5221f216da75fd6ba26063f10b45c632a82f"
+    },
+    {
+     "file": "op-activeren-mobiel.jpg",
+     "sha256": "f4a4b05f0a433ed813df57a581edb0319f4b69fc63214719fd19d4031bf0ad37"
+    },
+    {
+     "file": "op-documenten-desktop.jpg",
+     "sha256": "287f386d9585d688dc30751666b9b492964fb2e3be56350c67008d47a77c38f3"
+    },
+    {
+     "file": "op-documenten-mobiel.jpg",
+     "sha256": "1c418d09cd4410817529de0a2fd966bd59a188025381b4b807592dad9d7054ed"
+    },
+    {
+     "file": "op-extern-desktop.jpg",
+     "sha256": "945131857cd387dd3eb521860d61d5bc8694ef7e19539de3d7d7d505c1da7fbd"
+    },
+    {
+     "file": "op-extern-mobiel.jpg",
+     "sha256": "174d2f6f2fcc11e83ad5b3dce6183537020d74a654fe14994ce09573796d72a9"
+    },
+    {
+     "file": "op-handboek-lezen-desktop.jpg",
+     "sha256": "912cc7773904ca66d89c749a4a99afb6c469eb3838381006b346e1e03289ea60"
+    },
+    {
+     "file": "op-handboek-lezen-mobiel.jpg",
+     "sha256": "f72835c4d2bc434f8cbcfd2d466fa031d8a637fedfe979b9f52625a6366a0604"
+    },
+    {
+     "file": "op-inloggen-desktop.jpg",
+     "sha256": "0cf1eecd29c70826b4f1efc09e67d2422a2915b516f639d226f377a7cf430d30"
+    },
+    {
+     "file": "op-inloggen-mobiel.jpg",
+     "sha256": "53d380260c3b4eebd5569a2175b5e562d2ac2cf0310243000011bc78908a685d"
+    },
+    {
+     "file": "op-instellingen-mobiel.jpg",
+     "sha256": "a261f5141c62b4c494c3e7fe2cb2e7af1ac0f978325146457863c1d644756765"
+    },
+    {
+     "file": "op-meldingen-desktop.jpg",
+     "sha256": "92bcbe716d7ffa975da5798d5829c4f14034deaaa765eec91fa7c86909fe96bc"
+    },
+    {
+     "file": "op-meldingen-mobiel.jpg",
+     "sha256": "b189841f21846c15bda0d5060d5c5a2824ceff3cd69b5ffe10c984dcba4356c6"
+    },
+    {
+     "file": "op-overzicht-desktop.jpg",
+     "sha256": "1dd95bc23abd375cfbbc0c7c3408f88c7464ddfc058126ed6dfaa6ece555ec59"
+    },
+    {
+     "file": "op-overzicht-mobiel.jpg",
+     "sha256": "dfd16254d91d137b943725a2c8c2d07f044507f91e57fd2e3f1a52a5b6df090a"
+    },
+    {
+     "file": "op-planning-desktop.jpg",
+     "sha256": "d39d584102c69a8b42654a5c57f0a6f496ffeeb92eaf31747e2d6cba904c56a4"
+    },
+    {
+     "file": "op-planning-mobiel.jpg",
+     "sha256": "2949822ecf78fceed154fe7cb11985ba6ada79cc9981e3665ba8872b8a609639"
+    },
+    {
+     "file": "op-rooster-desktop.jpg",
+     "sha256": "59849c23a93ab5e3e3d770e2cf01e5086b60ed17e290e80048f769f4ddf777d7"
+    },
+    {
+     "file": "op-rooster-mobiel.jpg",
+     "sha256": "295e06ad4908d41c24c2b87b7bf98d67efa2c241eb2593669864e8838b56a1fa"
+    },
+    {
+     "file": "op-vakanties-desktop.jpg",
+     "sha256": "881bdde928b730d56d079de4b7622ed9119fe803272541a2f6a738a4780f6a77"
+    },
+    {
+     "file": "op-vakanties-mobiel.jpg",
+     "sha256": "7c4b7de30700a5a84d3e0e98b5ec43660e654860ba049ff99c86f227e58bd13e"
+    },
+    {
+     "file": "op-vergrendelen-desktop.jpg",
+     "sha256": "902ff459e2529ad58071a2036347eae124007a195379178c45814945400ac10e"
+    }
+   ],
+   "sourceHash": "efff1f5e097f9a533cbd0ca6",
+   "printHash": "c170c899941f2f2e8c1794bcd039a477d987600b20858856636b4a92c8d55db5",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "procesbeheer",
+   "title": "Procesbeheer en productieplanning",
+   "subtitle": "Processtappen, installaties, routes, dagorders en de rekenmodule",
+   "version": "1.2",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [
+    "supervisor",
+    "second"
+   ],
+   "confidential": false,
+   "order": 6,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "3a99aa65bc238044"
+    },
+    {
+     "id": "de-tabbladen-van-procesbeheer",
+     "title": "De tabbladen van Procesbeheer",
+     "hash": "999365f2ad86267b"
+    },
+    {
+     "id": "configuratiehulp",
+     "title": "Configuratiehulp",
+     "hash": "6fdeeb422745319d"
+    },
+    {
+     "id": "processtappen",
+     "title": "Processtappen",
+     "hash": "ab0540fc3c2935e6"
+    },
+    {
+     "id": "installaties-en-storingen",
+     "title": "Installaties en storingen",
+     "hash": "a98e6d271a384e3e"
+    },
+    {
+     "id": "routes-en-de-route-editor",
+     "title": "Routes en de route-editor",
+     "hash": "84640f597c5cecd7"
+    },
+    {
+     "id": "een-dagorder-berekenen",
+     "title": "Een dagorder berekenen",
+     "hash": "ac6e2348e5354ad6"
+    },
+    {
+     "id": "de-rekenmodule-oude-productieplanning",
+     "title": "De rekenmodule (oude productieplanning)",
+     "hash": "44ea72eb87db39d8"
+    },
+    {
+     "id": "controles-en-meldingen",
+     "title": "Controles en meldingen",
+     "hash": "3f99831a42eb8e88"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "34ca3ed5138a5472"
+    }
+   ],
+   "pdf": {
+    "file": "procesbeheer.pdf",
+    "sha256": "01e9f53e68fdeeefbe911a77164dabb7edb9a90c24148f2db547261a398490f7",
+    "size": 1158257
+   },
+   "content": {
+    "file": "procesbeheer.json",
+    "sha256": "ef1b36adad18ae33e975b3e2cfd2bf0e40ac47b2c71399002741fefbccb0f980"
+   },
+   "images": [
+    {
+     "file": "pb-dagorder-desktop.jpg",
+     "sha256": "b1f45e1e8905413877f87778ca3dfc94a6494810bc12577d389c777ffe2ee7df"
+    },
+    {
+     "file": "pb-hulp-desktop.jpg",
+     "sha256": "622746ff6345d488cd99d9e54b514a928ec75ca90396f6deed659ca61c5f0e29"
+    },
+    {
+     "file": "pb-installaties-desktop.jpg",
+     "sha256": "211b42bfe7ee8813babcf73c554e123126f23f7f1ea29111c5abbaddec83189b"
+    },
+    {
+     "file": "pb-overzicht-desktop.jpg",
+     "sha256": "729226d7b5d34fb4858e12b382eebb5e60a98740e455960ccdb491ff0b39d611"
+    },
+    {
+     "file": "pb-overzicht-mobiel.jpg",
+     "sha256": "f7b84eb2efe6beca14241a932e77f3285bba04696a4d7590a28fc3ae16d173c4"
+    },
+    {
+     "file": "pb-rekenmodule-desktop.jpg",
+     "sha256": "93aeb492f593db0ca16a77f1f9767c1e91afcb9bf67f62d2ad0949351540a9e0"
+    },
+    {
+     "file": "pb-route-editor-desktop.jpg",
+     "sha256": "0abe51688a21eb9feb598faef2d9ba98914368ef70fa92034763a16fb5cf1f17"
+    },
+    {
+     "file": "pb-routes-desktop.jpg",
+     "sha256": "f3fefad48c5d21391c75e15db911e8e475bffa9b8fc30554f7f26ba7ef7b4002"
+    },
+    {
+     "file": "pb-stap-bewerken-desktop.jpg",
+     "sha256": "fab78ce41aa2f7575d4c88c9f869a12c1ab7609908a9333ba5f1aa23fa7e062d"
+    },
+    {
+     "file": "pb-stappen-desktop.jpg",
+     "sha256": "d81b493d124439a077027e3d7289759739e7887ce019b9b2f1bc9c882bef8b15"
+    }
+   ],
+   "sourceHash": "22dae8282f23280aae4319c7",
+   "printHash": "6fdec04d25740d8eed8d8f8ab3a6b15014dd979725d56c0ce3222171f3014a0c",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "supervisor",
+   "title": "Handboek voor supervisors",
+   "subtitle": "Dienst leiden, registreren, controleren en afsluiten",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [
+    "supervisor"
+   ],
+   "confidential": false,
+   "order": 2,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "3926eebb8973ee49"
+    },
+    {
+     "id": "je-dag-beginnen-het-supervisor-dashboard",
+     "title": "Je dag beginnen: het supervisor-dashboard",
+     "hash": "c30e59da3332bf6d"
+    },
+    {
+     "id": "mijn-dienst-registreren",
+     "title": "Mijn dienst: registreren",
+     "hash": "3385a1be140f94e2"
+    },
+    {
+     "id": "dienstcontrole-en-definitief-afsluiten",
+     "title": "Dienstcontrole en definitief afsluiten",
+     "hash": "cadfb887a0ce4249"
+    },
+    {
+     "id": "dienstchecklists-en-diensttaken",
+     "title": "Dienstchecklists en diensttaken",
+     "hash": "636734db4afe3398"
+    },
+    {
+     "id": "ploegenrooster-en-vakantieplanner",
+     "title": "Ploegenrooster en vakantieplanner",
+     "hash": "0e65252eda2c88c4"
+    },
+    {
+     "id": "operators-beheren",
+     "title": "Operators beheren",
+     "hash": "0e11e3af19c0135e"
+    },
+    {
+     "id": "kwalificaties",
+     "title": "Kwalificaties",
+     "hash": "b4e8405dccfdb901"
+    },
+    {
+     "id": "minimale-bezetting",
+     "title": "Minimale bezetting",
+     "hash": "71fc958c0c6f61bd"
+    },
+    {
+     "id": "overzichten-week-operatoruren-uren-per-proces-en-statistieke",
+     "title": "Overzichten: week, operatoruren, uren per proces en statistieken",
+     "hash": "c321899e9866bca8"
+    },
+    {
+     "id": "rapportages-en-automatische-rapportages",
+     "title": "Rapportages en automatische rapportages",
+     "hash": "77a6778c514dc67b"
+    },
+    {
+     "id": "extern-overwerk",
+     "title": "Extern overwerk",
+     "hash": "d932c426cee95a4d"
+    },
+    {
+     "id": "werkzaamheden-back-ups-wijzigingslogboek-en-meldingen",
+     "title": "Werkzaamheden, back-ups, wijzigingslogboek en meldingen",
+     "hash": "624433796d7f6c87"
+    },
+    {
+     "id": "documentencentrum-beheren",
+     "title": "Documentencentrum beheren",
+     "hash": "0fcb02f861e51c84"
+    },
+    {
+     "id": "foutmeldingen-en-waarschuwingen",
+     "title": "Foutmeldingen en waarschuwingen",
+     "hash": "1ec64f45e56e3454"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "df96a4ff8097b6f0"
+    },
+    {
+     "id": "probleemoplossing",
+     "title": "Probleemoplossing",
+     "hash": "31689b9b7807b526"
+    }
+   ],
+   "pdf": {
+    "file": "supervisor.pdf",
+    "sha256": "1e29fe0280dde16fc6764ee2218ce4d40ce4535334f3536f76687da50483cd6a",
+    "size": 3668656
+   },
+   "content": {
+    "file": "supervisor.json",
+    "sha256": "a779a32c7a3ebc414e09a6633522d25bd4791bd7c91e758a2dc288a5142d32ae"
+   },
+   "images": [
+    {
+     "file": "sv-backups-desktop.jpg",
+     "sha256": "4b3cba3fde724f524168760b1442df4979e8be6337125ff5274ddcbd7b8376fc"
+    },
+    {
+     "file": "sv-checklists-desktop.jpg",
+     "sha256": "be411007b87511ea163bdcd8bdffe19df577413a74ac4f937005efa09feb3181"
+    },
+    {
+     "file": "sv-checklists-mobiel.jpg",
+     "sha256": "d43e5774a75f9031f563ade1fe769dd1955a68e16cb3f8976ebb97f6dc579369"
+    },
+    {
+     "file": "sv-controle-desktop.jpg",
+     "sha256": "d6aa2286d309c5c71bfb4e783082c53e409e24e06e9d56c51c87db2c0c903049"
+    },
+    {
+     "file": "sv-controle-mobiel.jpg",
+     "sha256": "d43d5e9cb229bb5ab753081fb695cb47ffd5cc5c9f77571c11afc97127bedbb7"
+    },
+    {
+     "file": "sv-dashboard-desktop.jpg",
+     "sha256": "f9c0b00a36e58069273f41211d85d1b26d6d46a9f537da648229ca604ddd3907"
+    },
+    {
+     "file": "sv-dashboard-mobiel.jpg",
+     "sha256": "52c8b22f2e94121f9f6065fe105963db9ce08a7e3864a6bd28014bb67e3606d0"
+    },
+    {
+     "file": "sv-dienst-desktop.jpg",
+     "sha256": "713bf5acb022ed277f8d06e2cce698253e8bb87f85ee2cee0e18fff396e9fcb1"
+    },
+    {
+     "file": "sv-dienst-invoer-desktop.jpg",
+     "sha256": "0e55a448529f938636aba8735236e8ac4bcc818e20b4b8642127ca132d844e83"
+    },
+    {
+     "file": "sv-dienst-invoer-mobiel.jpg",
+     "sha256": "683e4177183fd61656ead06a172d70dd6f27adf67e3e62fc5169830c1697b55b"
+    },
+    {
+     "file": "sv-dienst-mobiel.jpg",
+     "sha256": "01ee3d2a5b95a3e6896a7ec5186581b0403295e01861d3e366c5742a522fd6b6"
+    },
+    {
+     "file": "sv-documenten-desktop.jpg",
+     "sha256": "438a3156416e8e31fe89b6af81954459b650a1c9e00b0a4e6fea81a4dad6bddc"
+    },
+    {
+     "file": "sv-documenten-mobiel.jpg",
+     "sha256": "eb610d984d0cae4f4528de747c20855507c1c8b419ab78d68a4f56be765a9290"
+    },
+    {
+     "file": "sv-extern-desktop.jpg",
+     "sha256": "8e35c35f52232928c3c1c5e41ff8aacf1f14ab9f4e5b72570da965fe79031834"
+    },
+    {
+     "file": "sv-extern-mobiel.jpg",
+     "sha256": "60085dbf7b5c52d283ef17b0ea4f1be203eedb8256e522a367231e3969865f27"
+    },
+    {
+     "file": "sv-kwalificaties-desktop.jpg",
+     "sha256": "76dc3e7ce78191a70ace4295bf0d22315cd8db88f2826f98ee5436d92983a896"
+    },
+    {
+     "file": "sv-kwalificaties-mobiel.jpg",
+     "sha256": "e96c500d321806b16e1c35358b9b4bb8e6de1fa1ce16927f40cc30002e79cb6b"
+    },
+    {
+     "file": "sv-medewerker-bewerken-desktop.jpg",
+     "sha256": "7f5d6e9005516a1f7a6e269f5a942631c71d549a0be79245669163c7791ac471"
+    },
+    {
+     "file": "sv-medewerkers-desktop.jpg",
+     "sha256": "c128e6dbd9599829d04229334a6bca0ee1843469a91882fa68dbc87b84b55170"
+    },
+    {
+     "file": "sv-medewerkers-mobiel.jpg",
+     "sha256": "34d2367791ecff618030fa764354f1ccc791130a9b00b95794e8cabee40adb29"
+    },
+    {
+     "file": "sv-meldingen-desktop.jpg",
+     "sha256": "299e3365bf4bfa755d73c3940e5112b1b8244641a18cfa18154e894043820f38"
+    },
+    {
+     "file": "sv-minimum-desktop.jpg",
+     "sha256": "eb7d1b95205ee8511765f659aadadb347575ba6acb014a968e927dce24a0a7ad"
+    },
+    {
+     "file": "sv-minimum-mobiel.jpg",
+     "sha256": "3e61df5dc149e8934b2cfcf814fdec09774f42ffe6f8536c9b0108c62eea7edb"
+    },
+    {
+     "file": "sv-processen-desktop.jpg",
+     "sha256": "3b54ddce1a34291f93f2a8596e5fb0780e34763bb35c70b5b99b6fdb50506fbe"
+    },
+    {
+     "file": "sv-rapportage-desktop.jpg",
+     "sha256": "537ec21d3a5a3493bd14b3ce8c77862481d2f88b6abd3b73f8dae820f04eccc5"
+    },
+    {
+     "file": "sv-rapportage-mobiel.jpg",
+     "sha256": "8d9bbbfc045581445b55ab1077fc9054ee176c10d30b5e9f4bda15bf1e99315a"
+    },
+    {
+     "file": "sv-rapportmail-desktop.jpg",
+     "sha256": "552b20bd6b98018cf71947066519ce54f816149293b04ddc167555f1a96da231"
+    },
+    {
+     "file": "sv-rooster-desktop.jpg",
+     "sha256": "7e39fe9bc593ee585266c51b9c2829de53603fc8ee6b329b553f3f184d7c9fab"
+    },
+    {
+     "file": "sv-statistieken-desktop.jpg",
+     "sha256": "2a9eb8409b87f695b02d105c7eca717d550d93f7c9bf13b539ef8093473c0355"
+    },
+    {
+     "file": "sv-uren-desktop.jpg",
+     "sha256": "0c2a8bbffdcc89d7fb9031555cc7c932b5a45f969629cf8e0cfb88fe34abc5cc"
+    },
+    {
+     "file": "sv-uren-mobiel.jpg",
+     "sha256": "46da8f9e2bce57d216f8f223fa9c2f11f5a250d8f4b50c8f8f32d235578b1d46"
+    },
+    {
+     "file": "sv-vakantie-desktop.jpg",
+     "sha256": "c06d6d9d1471bd62bda8b3465fede84364529c883cef4d04f7f6d6c7fb2301e0"
+    },
+    {
+     "file": "sv-vakantie-mobiel.jpg",
+     "sha256": "ec59f11154ecc103da4974203fc663ced94b3eb266509cf8c04d914ba9f9fac9"
+    },
+    {
+     "file": "sv-week-desktop.jpg",
+     "sha256": "239c05a445907c55647e856df82e947a3a2770936215924b9c34afca39d9770f"
+    },
+    {
+     "file": "sv-week-mobiel.jpg",
+     "sha256": "206004ccbfd0cdd295565a308679686d7f10163e735d85dd19a3cc8d6654ab4b"
+    },
+    {
+     "file": "sv-werkzaamheden-desktop.jpg",
+     "sha256": "0e81eee65750d956249437b6b6962c0bd908240f2f949936a773ab8167c38c45"
+    },
+    {
+     "file": "sv-wijzigingen-desktop.jpg",
+     "sha256": "5655ecc79dd94169da0df97ea6f3d7045f5445e9c618198f1f9d3cb613f6249c"
+    }
+   ],
+   "sourceHash": "fd44b4ab11ce4462bfd678c3",
+   "printHash": "ac4fc441b92bf2cc32c35e2445e910ef61cdf44dee9fdc58531c88e81c0a279b",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "technisch-beheer",
+   "title": "Technisch beheer, beveiliging en bedrijfsherstel",
+   "subtitle": "Systeemstatus, migraties, back-ups, herstel en onderhoud",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [],
+   "confidential": true,
+   "order": 7,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "c947d237c0fba74e"
+    },
+    {
+     "id": "hoe-ploeg-b-technisch-in-elkaar-zit",
+     "title": "Hoe Ploeg B technisch in elkaar zit",
+     "hash": "bf3ebe3f42471093"
+    },
+    {
+     "id": "systeemstatus",
+     "title": "Systeemstatus",
+     "hash": "f860442999c9bff0"
+    },
+    {
+     "id": "databaseschema-en-migraties",
+     "title": "Databaseschema en migraties",
+     "hash": "1ac4cabd401c1eb7"
+    },
+    {
+     "id": "back-ups-en-herstelpunten",
+     "title": "Back-ups en herstelpunten",
+     "hash": "22a22381b1d8f8e8"
+    },
+    {
+     "id": "bedrijfsgegevens-terugzetten",
+     "title": "Bedrijfsgegevens terugzetten",
+     "hash": "198179927bb3328e"
+    },
+    {
+     "id": "beveiliging",
+     "title": "Beveiliging",
+     "hash": "99971f1554a404de"
+    },
+    {
+     "id": "onderhoud",
+     "title": "Onderhoud",
+     "hash": "c8de140b7306bb45"
+    },
+    {
+     "id": "wanneer-is-jouw-toestemming-nodig",
+     "title": "Wanneer is jouw toestemming nodig?",
+     "hash": "f282222bdd3e4bb6"
+    },
+    {
+     "id": "storingen-wat-te-doen",
+     "title": "Storingen: wat te doen",
+     "hash": "46c52e804e5d5a1d"
+    }
+   ],
+   "pdf": {
+    "file": "technisch-beheer.pdf",
+    "sha256": "115170a73b11d6628862fe20e28bea4443cc25a4cbfca88ce41c0b2077adad37",
+    "size": 752543
+   },
+   "content": {
+    "file": "technisch-beheer.json",
+    "sha256": "3fe77bee47a5c2ded069046c9fcf9c73b4cdb63269bceab278c9b23d0608c942"
+   },
+   "images": [
+    {
+     "file": "ow-backups-desktop.jpg",
+     "sha256": "e285fa1a06181c2224c9b3410f8233f829a99df301fc4c8df332d660f564cd34"
+    },
+    {
+     "file": "ow-onderhoud-desktop.jpg",
+     "sha256": "5d1746497152ee8ab37456e74b349ddf668cfdf36e80ced024257f6b6f868c1f"
+    },
+    {
+     "file": "ow-schema-desktop.jpg",
+     "sha256": "ea8735b405355165481fc273ac3e4873be0b3e2a45aeb3cc635f26e2bf599639"
+    },
+    {
+     "file": "ow-systeemstatus-desktop.jpg",
+     "sha256": "d727ef443d8492b4b2273ef618cd031f16f15d92b25f18cbb742d433591b16c7"
+    },
+    {
+     "file": "ow-systeemstatus-mobiel.jpg",
+     "sha256": "67ea2f1a794e326ca142f40ad3914645d0db853db0b8e26ff3ec35086fcc67b4"
+    }
+   ],
+   "sourceHash": "5f06fdaf03d2dfb38e94a270",
+   "printHash": "5776de7987d45b1340c66329d55867e5fd828cb4b24b04051686a4330f05ede7",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  },
+  {
+   "id": "tweede-man",
+   "title": "Handboek voor de 2e man",
+   "subtitle": "De supervisor ondersteunen en vervangen",
+   "version": "1.1",
+   "published": "2026-12-16",
+   "updated": "2026-12-17",
+   "audience": [
+    "second",
+    "supervisor"
+   ],
+   "confidential": false,
+   "order": 3,
+   "chapters": [
+    {
+     "id": "over-dit-handboek",
+     "title": "Over dit handboek",
+     "hash": "c22046f671c6b139"
+    },
+    {
+     "id": "wat-je-als-2e-man-ziet",
+     "title": "Wat je als 2e man ziet",
+     "hash": "02363e05b561a6e3"
+    },
+    {
+     "id": "de-leiding-overnemen",
+     "title": "De leiding overnemen",
+     "hash": "36941d89d678b6f4"
+    },
+    {
+     "id": "de-dienst-registreren",
+     "title": "De dienst registreren",
+     "hash": "48558648d7be8a5f"
+    },
+    {
+     "id": "dienstcontrole",
+     "title": "Dienstcontrole",
+     "hash": "61195cf14f36c92f"
+    },
+    {
+     "id": "checklists-en-diensttaken",
+     "title": "Checklists en diensttaken",
+     "hash": "c624cce4eba1f4b5"
+    },
+    {
+     "id": "planning-prognose-en-procesbeheer-bekijken",
+     "title": "Planning, prognose en procesbeheer bekijken",
+     "hash": "3db8f989ca53e698"
+    },
+    {
+     "id": "overzichten-en-rapportages",
+     "title": "Overzichten en rapportages",
+     "hash": "a9f9679b94271a1e"
+    },
+    {
+     "id": "meldingen",
+     "title": "Meldingen",
+     "hash": "6e412304e04998d0"
+    },
+    {
+     "id": "veelgestelde-vragen",
+     "title": "Veelgestelde vragen",
+     "hash": "92ae8712bd9f5f89"
+    },
+    {
+     "id": "foutmeldingen-en-probleemoplossing",
+     "title": "Foutmeldingen en probleemoplossing",
+     "hash": "c01b1115ec7cda3c"
+    }
+   ],
+   "pdf": {
+    "file": "tweede-man.pdf",
+    "sha256": "930d98ab018516ab3a98bcc0fe5eab3a75d54e4566d94c152778d5cde1c859dc",
+    "size": 545706
+   },
+   "content": {
+    "file": "tweede-man.json",
+    "sha256": "2d17050bdf37b344c33a85baf385d1492ab1084c63cc553e0219a0f60430b405"
+   },
+   "images": [
+    {
+     "file": "tm-checklists-mobiel.jpg",
+     "sha256": "78b5c53580f6bb72c93d0254065469a4316b67d92d72d7d5a777781dbf75fa46"
+    },
+    {
+     "file": "tm-controle-desktop.jpg",
+     "sha256": "cfe642e4f8c6556a29d906173d95b4a842a4da6831ef7b68c43656f5073d866c"
+    },
+    {
+     "file": "tm-dienst-desktop.jpg",
+     "sha256": "8b25849fa703d1cea9285cd609b63d5cae5a663da89ad056ba231537b3d42dc2"
+    },
+    {
+     "file": "tm-dienst-mobiel.jpg",
+     "sha256": "ad7387e35309e7b5753a03dad25949627b3213fb37bd2e151954bb5434b2d611"
+    }
+   ],
+   "sourceHash": "5a554ca832d17e85dc201963",
+   "printHash": "2c5102620aafbdaecb13ece23780888fd31d8c1c72b2dfa8af64260138ccc933",
+   "checks": {
+    "errors": [],
+    "warnings": []
+   }
+  }
+ ]
+}

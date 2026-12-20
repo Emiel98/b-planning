@@ -1,0 +1,10 @@
+// Local synthetic measurement of rows read per authenticated request (300 fictitious shifts). A full scan counts all table rows.
+import {app} from '../../tests/helpers/app.mjs';
+const a=await app();const {DB}=a;
+for(let n=0;n<300;n++){const date=new Date(Date.UTC(2026,0,n+1)).toISOString().slice(0,10);await DB.prepare("INSERT INTO planner_data(key,value,version) VALUES(?,?,1)").bind('session/'+date+'_0',JSON.stringify({date,shift:0,note:'',rows:a.state.people.map(p=>({name:p.name,attendance:8,task:'Mengtanks',hours:8}))})).run();}
+let rows=0,per=new Map();const prep=DB.prepare.bind(DB);
+DB.prepare=sql=>{const st=prep(sql);for(const name of ['first','all','run']){const o=st[name].bind(st);st[name]=async(...x)=>{const r=await o(...x);let n=0;try{if(/^\s*SELECT/i.test(sql)){const plan=DB.sqlite.prepare('EXPLAIN QUERY PLAN '+sql).all(...st.args).map(r=>r.detail).join('|');const m=plan.match(/SCAN (\w+)(?! USING)/);n=m&&!/USING/.test(plan.split('|').find(x=>x.includes('SCAN '+m[1]))||'')?Number(DB.sqlite.prepare('SELECT COUNT(*) n FROM '+m[1]).get().n):DB.sqlite.prepare(sql).all(...st.args).length;}}catch{}rows+=n;per.set(sql.slice(0,100),(per.get(sql.slice(0,100))||0)+n);return r}}return st};
+const c=a.cookies.supervisor;
+const full=await (await a.request('/api/bootstrap',{cookie:c})).json();
+for(const [label,fn] of [['bootstrap full',()=>a.request('/api/bootstrap',{cookie:c})],['bootstrap unchanged',()=>a.request('/api/bootstrap',{cookie:c,headers:{'X-PB-Sync':full.syncToken}})],['access-status',()=>a.request('/api/access-status',{cookie:c})],['mobile-navigation',()=>a.request('/api/mobile-navigation',{cookie:c})],['notifications/unread',()=>a.request('/api/notifications/unread',{cookie:c})],['session-idle',()=>a.request('/api/session-idle',{cookie:c})]]){rows=0;per.clear();await fn();console.log(label.padEnd(22),rows);if(label==='bootstrap full'||label==='access-status')console.log([...per].sort((x,y)=>y[1]-x[1]).slice(0,6).map(([s,n])=>'   '+n+' '+s).join('\n'));}
+await a.close();

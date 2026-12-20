@@ -22,7 +22,8 @@ test('Persoonlijke instellingen zijn rechtgebonden; operators behouden Meldingen
  const restricted=vm.runInNewContext(h.slice(a,b)+';pbViewerNavigation;', {icon:()=>'',pbMay:()=>false});
  assert(!restricted('viewer').includes('Instellingen'));
  assert(h.includes("pbAdminNavigation(view==='shift-history'?'controle':view)"));
- assert(h.includes("['beheer','Beheer & beveiliging','shield',['notifications',...Object.keys(PB_MANAGEMENT_PATHS)"));
+ // Definitieve menustructuur (P7 §3): Meldingen blijft in Beheer & beveiliging; volgorde wordt bewaakt door quality.test.mjs.
+ assert(/\['beheer','Beheer & beveiliging','shield',\[[^\]]*'notifications'/.test(h));
  assert(!h.includes('Algemene instellingen'));
  assert(!s.includes("instellingen:'Algemene instellingen'"));
  assert(h.includes("if(key==='instellingen')return 'instellingen'"));

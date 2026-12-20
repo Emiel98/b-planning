@@ -1,5 +1,6 @@
 // Full application archives. Backup catalogues are excluded to avoid recursive growth.
-export const ARCHIVE_EXCLUSIONS = ['pb_backups', 'pb_backup_values'];
+// The sync change log and its floor are runtime coordination data; restoring an old copy could make delta sync skip changes.
+export const ARCHIVE_EXCLUSIONS = ['pb_backups', 'pb_backup_values', 'pb_sync_log', 'pb_sync_floor'];
 const identifier = value => {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)) throw Error('Ongeldige tabel of kolom');
   return '"' + value + '"';

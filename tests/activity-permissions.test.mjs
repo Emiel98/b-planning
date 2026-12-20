@@ -82,7 +82,7 @@ test('API validation rejects duplicate staffing and qualification identities, in
 test('cleaning up legacy duplicate records requires every affected planning right',()=>{
  const norm={task:'X',morning:1,morningDesired:2,priority:3};
  const qual={name:'A',task:'X',level:'Zelfstandig',preferred:false};
- const minRights=['operators.gewenst','operators.minimum','operators.prioriteit','planning.intelligente_procesuren'];
+ const minRights=['operators.gewenst','operators.minimum','operators.prioriteit','planning.combineerbaarheid','planning.functiebeperkingen','planning.intelligente_procesuren'];
  const qualRights=['werkzaamheden.kwalificaties','werkzaamheden.voorkeuren'];
  for(const [key,a,b,expected] of [
   ['minimum',[{...norm,morning:99},norm],[norm],minRights],
@@ -101,3 +101,26 @@ test('removing actual qualifications or staffing norms cannot be disguised as an
 });
 
 test('intelligent process hours have independent rights and validated values',()=>{const base={task:'X',morning:1};const configured={...base,planMode:'fixed',planHours:4};assert.deepEqual(Array.from(changed('minimum',[base],[configured])),['planning.intelligente_procesuren']);assert.equal(validatePlanning('minimum',[configured]),true);assert.equal(validatePlanning('minimum',[{...configured,planHours:25}]),false);assert.equal(validatePlanning('minimum',[{...configured,planMode:'full'}]),false);assert.equal(validatePlanning('minimum',[{...base,planMode:'full'}]),true);});
+
+test('role limits and combinations require independent explicit rights',()=>{
+ const base={task:'X',morning:1,planMode:'fixed',planHours:4,supervisorLimit:1,secondLimit:2,parallelTask:'Y'};
+ for(const [field,value,right] of [
+  ['planHours',3,'planning.intelligente_procesuren'],
+  ['supervisorLimit',0,'planning.functiebeperkingen'],
+  ['secondLimit',4,'planning.functiebeperkingen'],
+  ['parallelTask','Z','planning.combineerbaarheid']
+ ]){
+  assert.deepEqual(Array.from(changed('minimum',[base],[{...base,[field]:value}])),[right]);
+  const next={...base};delete next[field];
+  assert.deepEqual(Array.from(changed('minimum',[base],[next])),[right]);
+ }
+ assert.deepEqual(Array.from(changed('minimum',[base],[{...base,planHours:2,supervisorLimit:0,parallelTask:'Z'}])).sort(),['planning.combineerbaarheid','planning.functiebeperkingen','planning.intelligente_procesuren']);
+});
+test('new planning policy rights are registered but never inherited from a broad supervisor grant',()=>{
+ const {defaults,split,rights}=rightsFixture();
+ for(const key of ['planning.functiebeperkingen','planning.combineerbaarheid']){
+  assert.ok(rights.some(r=>r[0]===key));
+  assert.ok(!split.some(r=>r[0]===key));
+  for(const list of Object.values(defaults))assert.ok(!list.includes(key));
+ }
+});

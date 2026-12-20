@@ -21,7 +21,21 @@ assert.equal(config.observability?.logs?.invocation_logs,false,'Request invocati
 assert.equal(config.observability?.logs?.enabled,true,'Operational logs required');
 assert.equal(config.observability?.traces?.enabled,false,'Trace collection disabled for privacy');
 if(!staging)assert.ok(!readFileSync('worker.js','utf8').includes("from './staging-fixtures.js'"),'Staging fixtures in production');
+// Geheimen horen nooit in de repository (alleen naam-/patroonherkenning; waarden worden nooit getoond).
+{const files=spawnSync('git',['ls-files'],{encoding:'utf8'}).stdout.split('\n').filter(f=>f&&!/\.(png|jpe?g|webp|pdf|ico|jar|keystore)$/i.test(f));
+ const patterns=[/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----\s*[A-Za-z0-9+/]{40}/,/ghp_[A-Za-z0-9]{30,}/,/github_pat_[A-Za-z0-9_]{30,}/,/AKIA[0-9A-Z]{16}/,/xox[bp]-[0-9]{6,}/];
+ const hits=files.filter(f=>{try{const t=readFileSync(f,'utf8');return patterns.some(p=>p.test(t));}catch{return false;}});
+ assert.deepEqual(hits,[],'Mogelijk geheim in repository: '+hits.join(', '));}
+// Versie: package.json, release.js en APP_VERSION horen bij elkaar (zie docs/VERSIEBEHEER.md).
+{const pkg=JSON.parse(readFileSync('package.json','utf8'));const {CURRENT}=await import('../release.js');
+ assert.equal(CURRENT.version,pkg.version,'release.js loopt niet gelijk met package.json');
+ if(staging||config.vars?.APP_VERSION!==undefined)assert.equal(config.vars?.APP_VERSION,staging?pkg.version+'-staging':pkg.version,'APP_VERSION past niet bij package.json');}
+// Migratieregistratie: unieke, oplopende nummers en herstelpunt-eis bij niet-omkeerbare migraties.
+{const {validateRegistry}=await import('../migrations.js');assert.deepEqual(validateRegistry(),[],'Ongeldige migratieregistratie');}
 for(const [command,args] of [['npm',['ci','--prefix','tests','--ignore-scripts','--no-audit','--no-fund']],['npm',['run','check']],['python3',['-m','unittest','discover','-s','tests','-p','test_d1*.py']],['npm',['audit','--omit=dev','--audit-level=low']]]){
  const result=spawnSync(command,args,{stdio:'inherit'});if(result.status!==0)process.exit(result.status||1);
 }
-console.log('Release gate passed: Node 24, isolation, application tests, database migrations, dependency audit.');
+const sha=spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).stdout.trim()||process.env.WORKERS_CI_COMMIT_SHA||'onbekend';
+// Bewijs per release: deze regel staat in het Workers Builds-log van de betreffende deployment.
+console.log('RELEASE-BEWIJS '+JSON.stringify({worker:config.name,commit:sha,tijd:new Date().toISOString(),node:process.versions.node,controles:['node24','isolatie','geheimenscan','migratieregistratie','npm run check','d1-migratietests','npm audit']}));
+console.log('Release gate passed: Node 24, isolation, secret scan, migration registry, application tests, database migrations, dependency audit.');

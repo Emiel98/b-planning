@@ -152,3 +152,81 @@ test('Autoclaafmeting gebruikt de verwerkte fracties en de meetgroep, ook bij mi
   assert.throws(()=>normalizePlant({...c,products:[{...p,measure:{...p.measure,...x}}]}));
  }
 });
+
+test('Resturen van verschillende machines vormen geen extra volle batch',()=>{
+ const c=fixture();
+ c.products[0].tankTime=5;
+ const r=calc({id:'a',tank:12000,ready:5000},c);
+ const tanks=r.machineHours[3];
+ assert.equal(tanks.needed,20);
+ assert.equal(tanks.available,24);
+ assert.equal(tanks.pending,1);
+ assert.deepEqual(tanks.installations.map(x=>x.hours),[5,5,5]);
+ assert.equal(r.orders[0].minDuration,10);
+ assert.ok(r.warnings.some(x=>x.includes('Mengtanks')));
+ assert.equal(r.needs.Mengtanks,2);
+});
+
+test('Resttijd blijft per autoclaaf behouden over producten in dezelfde dienst',()=>{
+ const c=fixture();c.machines[2]=true;
+ const p={...profile,large:0,small:1000,batchTime:5};
+ c.products=[p,{...p,id:'b',name:'Fictief tweede',batchTime:4}];
+ const r=calculateDay(c,[{id:'a',direct:2500},{id:'b',direct:1250}],8);
+ assert.deepEqual(r.machineHours[1].installations.map(x=>x.hours),[5,5]);
+ assert.equal(r.machineHours[1].pending,1);
+ assert.equal(r.machineHours[1].utilization,87.5);
+ assert.equal(r.orders[1].pending,1);
+});
+
+test('Beginvoorraad verkort de keten. Zonder actieve installatie blijft een geblokkeerde route een voorstel',()=>{
+ const c=fixture();c.products[0].tankTime=6;
+ const r=calc(line,c);
+ assert.equal(r.orders[0].minDuration,8.63);
+ assert.ok(r.warnings.some(x=>x.includes('doorlooptijd')));
+ assert.equal(calc({...line,ready:2500},c).orders[0].minDuration,6);
+ for(let i=3;i<=6;i++)c.machines[i]=false;
+ const blocked=calc(line,c);
+ assert.equal(blocked.machineHours[2].utilization,null);
+ assert.equal(blocked.orders[0].minDuration,null);
+ assert.equal(blocked.canApply,false);
+ assert.equal(calc({...line,ready:2500},c).canApply,true);
+});
+
+test('Handmatige correctie: alleen met grens van de hoofdbeheerder, apart recht, binnen de marge en met reden',async()=>{
+ const a=await app();try{
+ a.env.PB_TEST_MODE=true;
+ const post=(json,cookie=a.cookies.owner)=>a.request(url,{cookie,method:'POST',json});
+ const version=async()=>(await(await a.request(url,{cookie:a.cookies.owner})).json()).version;
+ assert.equal((await post({action:'catalog',version:'0',catalog:fixture()})).status,200);
+ const preview=async()=>(await(await post({action:'preview',version:await version(),lines:[line]})).json()).result;
+ const apply=async(extra,cookie)=>{const result=await preview();return post({action:'apply',version:await version(),lines:[line],confirm:true,preview:result,...extra},cookie);};
+ assert.equal((await apply({corrections:{Centrifuges:2.6},reason:'Ombouw'})).status,400,'zonder ingestelde grens');
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:20},a.cookies.supervisor)).status,403);
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:51})).status,400);
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:20})).status,200);
+ const info=await(await a.request(url,{cookie:a.cookies.owner})).json();
+ assert.equal(info.catalog.correctionLimit,20);assert.equal(info.canCorrect,true);
+ assert.equal((await apply({corrections:{Centrifuges:3.1},reason:'Ombouw'})).status,400,'boven 20%');
+ assert.equal((await apply({corrections:{Centrifuges:2.9}})).status,400,'reden verplicht');
+ assert.equal((await apply({corrections:{Onbekend:1},reason:'Ombouw'})).status,400);
+ const ok=await apply({corrections:{Centrifuges:3,Autoclaven:2},reason:'Extra ombouw centrifuge'});
+ assert.equal(ok.status,200,await ok.clone().text());
+ const day=(await ok.json()).day;
+ assert.equal(day.needs.Centrifuges,3);assert.equal(day.computedNeeds.Centrifuges,2.5);
+ assert.equal(day.correction.reason,'Extra ombouw centrifuge');assert.equal(day.correction.limit,20);
+ const boot=await(await a.request('/api/bootstrap',{cookie:a.cookies.owner})).json();
+ assert.equal(boot.state.productionDays[date].needs.Centrifuges,3,'de gecorrigeerde vraag gaat naar de personeelsplanning');
+ const tasks=['Autoclaven','Centrifuges','Mengtanks','Jackering','Pauze','Schoonmaak'];
+ const qualifications=a.state.people.flatMap(p=>tasks.map(task=>({name:p.name,task,level:'Zelfstandig'})));
+ for(const [k,v] of Object.entries({tasks,qualifications}))await a.DB.prepare('UPDATE planner_data SET value=? WHERE key=?').bind(JSON.stringify(v),k).run();
+ const sup=await(await a.request(url,{cookie:a.cookies.supervisor})).json();
+ assert.equal(sup.canCorrect,false,'supervisor heeft het recht standaard niet');
+ assert.equal((await apply({corrections:{Centrifuges:2.8},reason:'Test'},a.cookies.supervisor)).status,403);
+ assert.equal((await apply({},a.cookies.supervisor)).status,200,'zonder correctie blijft toepassen werken');
+ const machines=info.catalog.machines.map(()=>true);
+ assert.equal((await post({action:'machines',version:await version(),equipment:info.catalog.equipment,machines})).status,200);
+ assert.equal((await(await a.request(url,{cookie:a.cookies.owner})).json()).catalog.correctionLimit,20,'machinebeheer behoudt de grens');
+ assert.equal((await post({action:'correction-policy',version:await version(),limit:0})).status,200);
+ assert.equal((await(await a.request(url,{cookie:a.cookies.owner})).json()).catalog.correctionLimit,undefined);
+ }finally{a.close();}
+});

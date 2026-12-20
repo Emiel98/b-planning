@@ -1,5 +1,5 @@
 import {build} from 'esbuild';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import {randomBytes,randomInt} from 'node:crypto';
 import {writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -7,7 +7,7 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'pb-browser-')),bundle=join(dir,'worker.mjs');
 await build({entryPoints:['staging-worker.js'],outfile:bundle,bundle:true,format:'esm',platform:'browser',target:'es2022',keepNames:true});
 const pin=String(randomInt(100000,999999)),id='e7c1ea96-dd27-496d-998b-49c35bb603b4';
-const mf=new Miniflare({host:'127.0.0.1',rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06',d1Databases:{DB:'local-only'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:id,LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{throw Error('External network forbidden');}});
+const mf=createMiniflare({host:'127.0.0.1',rootPath:dir,modulesRoot:dir,modules:true,scriptPath:bundle,compatibilityDate:'2026-08-06',d1Databases:{DB:'local-only'},r2Buckets:['STAGING_DOCUMENTS','STAGING_BACKUPS'],bindings:{STAGING_MODE:'isolated',TEST_DATABASE_ID:id,LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex')},outboundService:()=>{throw Error('External network forbidden');}});
 const origin=(await mf.ready).origin;
 if(process.argv.includes('--planning')){
  const {initDb,pbShiftLocks,scheduledServer}=await import('../worker.js');
@@ -27,5 +27,5 @@ writeFileSync(join(dir,'local.json'),JSON.stringify({origin,pin}),{mode:0o600});
 console.log(dir);
 process.on('SIGTERM',async()=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});process.exit(0)});
 const {spawn}=await import('node:child_process');
-const child=spawn('python3',['-u',process.argv.includes('--print-access')?'scripts/qa/print-access.py':process.argv.includes('--production')?'scripts/qa/production-browser.py':process.argv.includes('--planning')?'scripts/qa/planning-browser.py':process.argv.includes('--forecast-pdf')?'scripts/qa/forecast-pdf.py':process.argv.includes('--reports-pdf')?'scripts/qa/reports-pdf.py':process.argv.includes('--recovery')?'scripts/qa/recovery-browser.py':'scripts/qa/browser-check.py',dir],{stdio:'inherit'});
+const child=spawn('python3',['-u',process.argv.includes('--print-access')?'scripts/qa/print-access.py':process.argv.includes('--production')?'scripts/qa/production-browser.py':process.argv.includes('--planning')?'scripts/qa/planning-browser.py':process.argv.includes('--forecast-pdf')?'scripts/qa/forecast-pdf.py':process.argv.includes('--reports-pdf')?'scripts/qa/reports-pdf.py':process.argv.includes('--recovery')?'scripts/qa/recovery-browser.py':process.argv.includes('--delta')?'scripts/qa/delta-browser.py':process.argv.includes('--process')?'scripts/qa/process-browser.py':process.argv.includes('--admin')?'scripts/qa/admin-browser.py':process.argv.includes('--theme')?'scripts/qa/theme-browser.py':'scripts/qa/browser-check.py',dir],{stdio:'inherit'});
 child.on('exit',async code=>{await mf.dispose();rmSync(dir,{recursive:true,force:true});process.exit(code??1)});

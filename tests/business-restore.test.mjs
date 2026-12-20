@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes,randomInt} from 'node:crypto';
-import {Miniflare} from 'miniflare';
+import {createMiniflare} from './helpers/miniflare.mjs';
 import worker,{initDb,pbShiftLocks,pbSnapshot,pbBackupInspect} from '../worker.js';
 import {verifyArchive} from '../backup-archive.js';
 import {newTotpSecret,encryptSecret,totp} from '../security.js';
@@ -23,7 +23,7 @@ test('Only the primary administrator can prepare or execute recovery',async()=>{
 });
 
 test('Local Worker recovers closed shifts and documents after fresh authentication',{timeout:90000},async t=>{
- const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
+ const mf=createMiniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',compatibilityDate:'2026-08-06',d1Databases:['DB'],r2Buckets:['DOCUMENTS','BACKUPS']});
  try{
   const DB=await mf.getD1Database('DB'),BACKUPS=await mf.getR2Bucket('BACKUPS'),DOCUMENTS=await mf.getR2Bucket('DOCUMENTS');
   const pin=String(randomInt(100000,999999)),env={DB,BACKUPS,DOCUMENTS,PB_TEST_MODE:true,LOGIN_PIN:pin,SESSION_SECRET:randomBytes(48).toString('hex'),TEST_OUTBOX:{record:async()=>({ok:true})}};

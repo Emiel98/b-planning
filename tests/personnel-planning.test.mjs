@@ -108,7 +108,7 @@ test('one main task plus configured pause and cleaning, including prefilled zero
 test('default shared hours and qualification checks',()=>{
  const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y'];
  const plan=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
- for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.5);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
+ for(const row of plan.rows){assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,1);assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),8);}
  assert.ok(!plan.warnings.some(w=>w.includes('Pauze: niet iedereen voldoet')));
 });
 test('preserves actual recorded hours and excludes fully absent staff',()=>{
@@ -154,7 +154,7 @@ test('actual and proposed planning use identical activity colors and preserve re
  const out=c.pbPersonnelHoursTable({duration:8,existing:actual,assignments:[]},plan);
  assert.equal((out.match(/class="pb-plan-bar-card"/g)||[]).length,2);
  assert.match(out,/Actuele registratie/);assert.match(out,/Voorgestelde planning/);
- assert.match(out,/Autoclaven 3 u, Opleiding\/Training 2 u, Leiding 2,5 u, Pauze 0,5 u/);
+ assert.match(out,/Leiding 2,5 u, Autoclaven 3 u, Opleiding\/Training 2 u, Pauze 0,5 u/);
  assert.match(out,/flex:3 1 0%;background:#16756b/);
  assert.match(out,/flex:6.5 1 0%;background:#16756b/);
  assert.match(out,/flex:2 1 0%;background:#9361bc/);
@@ -184,8 +184,8 @@ test('confirmed partial hours retain attendance constraints without scheduling t
  assert.equal(row.tasks.reduce((n,t)=>n+t.hours,0),4);
  assert.equal(row.windows,undefined);
 
- assert.equal(row.tasks.find(t=>t.task==='Y').hours,3);
- assert.equal(plan.coverage.find(g=>g.task==='Y').missingHours,8);assert.equal(plan.coverage.find(g=>g.task==='Y').projectedHours,5);
+ assert.equal(row.tasks.find(t=>t.task==='Y').hours,2.5);
+ assert.equal(plan.coverage.find(g=>g.task==='Y').missingHours,8);assert.equal(plan.coverage.find(g=>g.task==='Y').projectedHours,5.5);
 
 });
 test('inconsistent optional attendance information or missing mandatory work blocks adoption',()=>{
@@ -215,7 +215,7 @@ test('trainee hours are capped at independent mentor hours and never counted as 
 
 
  assert.ok(trainee.tasks.some(t=>t.task==='Pauze'));assert.ok(trainee.tasks.some(t=>t.task==='Schoonmaak'));
- assert.equal(plan.coverage[0].missingHours,1);
+ assert.equal(plan.coverage[0].missingHours,1.5);
 });
 test('review-only adoption requires explicit confirmation and rejects stale proposals',()=>{
  assert.ok(block.includes("d.querySelector('#pb-personnel-supervised')?.checked?supervised:[]"));
@@ -449,7 +449,7 @@ test('Vier vastgezette uren blijven staan bij herberekening en zijn geen tijdsch
  for(const strategy of ['optimal','fair','training']){
   const p=c.pbPersonnelPlan('2026-12-01',[],{strategy,pins}),plan=c.pbPersonnelHourPlans(p),row=plan.rows.find(r=>r.name==='A');
   assert.equal(row.tasks.find(t=>t.task==='X').hours,4);
-  assert.equal(row.tasks.find(t=>t.task==='Y').hours,3);
+  assert.equal(row.tasks.find(t=>t.task==='Y').hours,2.5);
   assert.ok(row.why.some(x=>x.includes('vastgezet')));
   assert.equal(plan.errors.length,0);
   assert.equal(row.windows,undefined);
@@ -493,7 +493,7 @@ test('Uitval benut bevestigde vrije capaciteit zonder te schrijven of onzekere i
  assert.equal(JSON.stringify(groups),before);
  assert.equal(result.changes.length,1);assert.equal(result.changes[0].name,'A');
  const updated=c.pbPersonnelOptimizationApply(groups,result.changes);
- assert.equal(updated[0],groups[0]);assert.equal(updated[1].tasks.find(t=>t.task==='X').hours,7);
+ assert.equal(updated[0],groups[0]);assert.equal(updated[1].tasks.find(t=>t.task==='X').hours,6.5);
  groups[1].attendance='';assert.equal(c.pbPersonnelOptimization('2026-12-01',groups).changes.length,0);
 });
 
@@ -612,4 +612,135 @@ test('optimal desired staffing preserves coverage when only one employee can fil
  const p=c.pbPersonnelPlan('2026-12-01');
  assert.equal(p.assignments.find(a=>a.name==='B').task,'X');
  assert.equal(p.assignments.find(a=>a.name==='A').task,'Y');
+});
+
+test('Reserve fills only residual minimum hours, never desired staffing or unqualified work',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,morningDesired:2,operatorLimit:'shortage',planMode:'flex',planHours:3}]});
+ const plan=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ let h=plan();
+ assert.equal(h.coverage[0].creditedHours,3);
+ assert.notEqual(h.status,"Tekort");
+ assert.equal(h.errors.length,0);
+ assert.match(h.rows.flatMap(r=>r.why).join(),/alleen bij tekort/);
+ c.state.people[1].planningRole='second';
+ h=plan();
+ assert.equal(h.rows.find(r=>r.name==='A').tasks.some(x=>x.task==='X'),false);
+ c.state.people[1].active=false;
+ c.state.qualifications[0].level='In opleiding';
+ assert.equal(plan().coverage[0].creditedHours,0);
+ c.state.qualifications[0].level='Zelfstandig';
+ c.state.minimum[0].operatorLimit=1;
+ assert.equal(plan().coverage[0].creditedHours,1);
+ c.state.minimum[0].operatorLimit=0;
+ assert.equal(plan().coverage[0].creditedHours,0);
+});
+
+test('Matrix keeps operational leadership with the shift lead and never adds process credit',()=>{
+ const c=fixture({tasks:['X','Y','Leiding','Pauze','Schoonmaak'],minimum:[{task:'X',morning:2,parallelTasks:['Y','Leiding']},{task:'Y',morning:0}]});
+ c.state.people[0].planningRole='supervisor';
+ c.state.settings.leadership={targetHours:2,minimumHours:1,autoReplace:true};
+ const h=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.equal(h.balance.leadership,2);
+ assert.equal(h.parallelResponsibilities.length,2);
+ assert.ok(h.parallelResponsibilities.every(r=>r.name==='A'));
+ assert.equal(h.coverage.length,1);
+ assert.equal(h.balance.available,16);
+ for(const r of h.rows)assert.equal(r.tasks.reduce((n,x)=>n+x.hours,0),8);
+});
+
+test('Staffing cap counts distinct workers, including pins, existing work and reserves',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,maxStaff:1}]});
+ const plan=(groups=null,pins=[])=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01',groups,{pins}));
+ const assigned=h=>h.rows.filter(r=>r.tasks.some(t=>t.task==='X'));
+ assert.equal(assigned(plan()).length,1);
+ assert.equal(assigned(plan(null,[{name:'B',task:'X',hours:2}]))[0].name,'B');
+ assert.equal(assigned(plan([{name:'B',attendance:8,absenceType:'geen',tasks:[{task:'X',hours:2}]}])).length,0);
+ c.state.minimum=[{task:'X',morning:1,morningDesired:1,limitDesired:true,operatorLimit:'shortage'}];
+ assert.equal(assigned(plan()).length,1);
+ c.state.minimum[0].limitDesired=false;
+ assert.equal(assigned(plan()).length,2);
+});
+test('Window is inclusive, shift specific and preserves source norms and unmet production demand',()=>{
+ const w={start:'2026-12-01',end:'2026-12-02',shift:'morning',off:true,min:0,desired:0,reason:'Fictieve storing'};
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,staffWindow:w}]});
+ const h=d=>c.pbPersonnelHourPlans(c.pbPersonnelPlan(d));
+ assert.equal(h(w.start).coverage.length,0);
+ assert.ok(h(w.end).warnings.some(t=>t.includes(w.reason)));
+ assert.equal(h('2026-12-03').coverage.length,1);
+ w.shift='night';assert.equal(h(w.start).coverage.length,1);
+ w.shift='all';w.off=false;w.min=w.desired=2;
+ assert.equal(h(w.start).coverage[0].requiredHours,16);
+ w.off=true;w.min=w.desired=0;
+ c.state.productionDays={[w.start]:{needs:{X:3},warnings:[]}};
+ assert.equal(h(w.start).coverage[0].missingHours,3);
+ assert.equal(c.state.minimum[0].morning,1);
+});
+
+test('Configured half-hour cleaning still leaves seven hours and is counted once',()=>{
+ const c=fixture({tasks:['X','Y','Pauze','Schoonmaak'],taskDefaults:[{task:'Schoonmaak',hours:.5}]});
+ const h=c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ for(const r of h.rows){
+  assert.equal(r.tasks.filter(x=>x.task==='Schoonmaak').length,1);
+  assert.equal(r.tasks.find(x=>x.task==='Schoonmaak').hours,.5);
+  assert.equal(r.tasks.find(x=>['X','Y'].includes(x.task)).hours,7);
+ }
+});
+test('Range protects per-worker minimum and maximum across pins, orders, shortages and role caps',()=>{
+ const rule={task:'X',morning:1,planMode:'range',planHours:2,planUpper:4};
+ const c=fixture({people:[{name:'A',active:true,role:'X'}],tasks:['X','Pauze','Schoonmaak'],minimum:[rule]});
+ const h=(pins=[])=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01',[],{pins}));
+ const x=()=>h().coverage[0].creditedHours;
+ assert.equal(h().coverage[0].requiredHours,2);
+ assert.equal(x(),4);
+ for(const hours of [1.99,4.01])assert.ok(h([{name:'A',task:'X',hours}]).errors.length);
+ for(const hours of [2,3,4])assert.equal(h([{name:'A',task:'X',hours}]).errors.length,0);
+ rule.operatorLimit=1.5;assert.equal(x(),0);
+ rule.operatorLimit='shortage';assert.equal(x(),2);
+ c.state.productionDays={'2026-12-01':{needs:{X:1},warnings:[]}};
+ assert.equal(x(),0);assert.equal(h().balance.missing,1);
+ c.state.productionDays['2026-12-01'].needs.X=5;
+ assert.equal(x(),4);assert.equal(h().balance.missing,1);
+ delete c.state.productionDays;delete rule.operatorLimit;delete rule.planUpper;
+ rule.planMode='min';assert.equal(x(),6.5);
+ rule.planHours=7;assert.equal(x(),0);
+});
+
+test('Explicit exclusions and trainees never supply independent hours even after the task loses its qualification requirement',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1}],qualifications:[{name:'A',task:'X',level:'In opleiding'},{name:'B',task:'X',level:'Nog niet inzetbaar'}]});
+ c.pqTasks=()=>[];
+ const day=()=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-01'));
+ assert.equal(day().coverage[0].creditedHours,0);
+ c.state.qualifications[1].level='Zelfstandig';
+ const h=day();
+ assert.equal(h.rows.find(r=>r.name==='A').mentor,'B');
+ assert.equal(h.coverage[0].creditedHours,6.5);
+});
+test('Rank and temporary avoidance affect matching only during the inclusive window',()=>{
+ const c=fixture({tasks:['X','Pauze','Schoonmaak'],minimum:[{task:'X',morning:1,maxStaff:1}]});
+ c.state.qualifications[0].preferenceRank=2;
+ c.state.qualifications[2].preferenceRank=1;
+ c.state.qualifications[2].preferenceWindow={start:'2026-12-02',end:'2026-12-03',rank:0};
+ const chosen=d=>c.pbPersonnelHourPlans(c.pbPersonnelPlan('2026-12-0'+d)).rows.find(r=>r.tasks.some(t=>t.task==='X')).name;
+ assert.deepEqual([1,2,3,4].map(chosen),['B','A','A','B']);
+ c.state.qualifications[2].level='In opleiding';
+ assert.equal(chosen(4),'A');
+});
+
+test('Duty role labels and order distinguish responsibility from booked leadership hours',()=>{
+ const c=fixture();c.esc=String;
+ const p={date:'2026-12-01',duration:8,existing:[],people:[{name:'B',planningRole:'second'},{name:'C',planningRole:'operator'},{name:'A',planningRole:'supervisor'}],leadership:{name:'A',replacement:false}};
+ const plan={rows:[{name:'C',tasks:[{task:'X',hours:8}]},{name:'B',tasks:[{task:'X',hours:8}]},{name:'A',tasks:[{task:'X',hours:6},{task:'Leiding',hours:2}]}]};
+ let out=c.pbPersonnelHoursBars(p,plan);
+ assert.ok(out.indexOf('<strong>A</strong>')<out.indexOf('<strong>B</strong>'));
+ assert.ok(out.indexOf('<strong>B</strong>')<out.indexOf('<strong>C</strong>'));
+ assert.match(out,/Supervisor · Verantwoordelijk voor de dienst/);
+ assert.match(out,/2e man/);
+ assert.ok(out.indexOf('<small>Leiding</small>')<out.indexOf('<small>X</small>'));
+ assert.match(out,/8 u \/ 8 u/);
+ p.leadership={name:'B',replacement:true};p.people=p.people.filter(x=>x.name!=='A');plan.rows=plan.rows.filter(x=>x.name!=='A');
+ out=c.pbPersonnelHoursBars(p,plan);
+ assert.ok(out.indexOf('<strong>B</strong>')<out.indexOf('<strong>C</strong>'));
+ assert.match(out,/Waarnemend supervisor · Verantwoordelijk voor de dienst/);
+ assert.equal(p.people[0].planningRole,'second');
+ assert.equal(plan.rows[1].tasks[0].hours,8);
 });

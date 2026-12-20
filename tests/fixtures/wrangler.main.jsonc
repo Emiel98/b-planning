@@ -1,0 +1,61 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ploeg-b-planning",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-24",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ploeg-b-planning",
+      "database_id": "e1eca765-a74e-4e3e-927e-587880cae2a7"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "0 2 * * *",
+      "*/5 * * * *"
+    ]
+  },
+  "r2_buckets": [
+    {
+      "binding": "BACKUPS",
+      "bucket_name": "ploeg-b-backups"
+    },
+    {
+      "binding": "DOCUMENTS",
+      "bucket_name": "ploeg-b-documents"
+    }
+  ],
+  "browser": {
+    "binding": "BROWSER"
+  },
+  "vars": {
+    "APP_VERSION": "2026-12-04-centre"
+  },
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "services": [
+    {
+      "binding": "STAGING_HEALTH",
+      "service": "ploeg-b-planning-test"
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "persist": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": false
+    }
+  }
+}
