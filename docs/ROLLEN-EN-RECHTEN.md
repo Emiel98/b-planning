@@ -8,7 +8,7 @@ Automatisch gegenereerd met `node scripts/rights-doc.mjs` uit de standaardrechte
 - De operationele planningsfunctie (supervisor, 2e man, operator in de planning) is gescheiden van accountrechten. Automatische vervanging van een supervisor geeft geen extra accountrechten.
 - De tabel toont de standaard bij installatie. In een bestaande database kunnen eerder gemaakte keuzes afwijken.
 
-Totaal: 139 rechten.
+Totaal: 140 rechten.
 
 
 ## Audit
@@ -162,6 +162,7 @@ Totaal: 139 rechten.
 | `planning.prognose` | Personeelsprognose bekijken | ja | ja | — |
 | `planning.prognose_afdrukken` | Personeelsprognose afdrukken | ja | ja | — |
 | `planning.prognose_genereren` | Personeelsprognose genereren | ja | ja | — |
+| `planning.roostervrij` | Roostervrije diensten van medewerkers instellen | ja | — | — |
 | `planning.toepassen` | Intelligent planningsvoorstel overnemen | ja | ja | — |
 | `planning.voorkeur_intrekken` | Voorkeursvolgorde en tijdelijke voorkeur verwijderen | — | — | — |
 | `planning.voorkeurbeleid` | Voorkeursvolgorde en tijdelijke voorkeur instellen | — | — | — |

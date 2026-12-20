@@ -99,6 +99,13 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Eenmalige omzetting van bestaande persoonlijke concepten: per dienst wordt alleen het nieuwste concept op de actuele gepubliceerde versie gedeeld. Oudere en verouderde concepten blijven bewaard en zijn via Dienst afsluiten door de hoofdbeheerder te beoordelen.
   - Bewijs: `tests/shared-shift-draft.test.mjs` (2 tests), `node tests/qa-browser.mjs --shared-draft` (twee browsers: A→B, gelijktijdig samenvoegen, typen niet onderbroken, publicatie ruimt concept op).
 
+- 2026-12-20 – Planning genereren strakker opgebouwd (opdracht eigenaar): vaste kop met datum en sluitknop, scrollende inhoud en vaste knoppenbalk; status als label met kerncijfers, keuzes als gelijke knoppen, uren per dienst in één rij met gemarkeerd saldo, procesbezetting als compacte lijst, uitleg ingeklapt. Zelfde berekening en controles. Browsersuites (82 schermen, --planning) geslaagd.
+- 2026-12-20 – Roostervrij per dienst (opdracht eigenaar: medewerker werkt wisselend de laatste nachtdienst niet).
+  - Nieuw recht `planning.roostervrij` ("Roostervrije diensten van medewerkers instellen"). Op uitdrukkelijk verzoek van de eigenaar standaard ook voor supervisors; aan te passen in Rollen & rechten.
+  - Opslag als datums in `people[].rosterFree`, alleen te wijzigen via `POST /api/roster-free` (versiecontrole, afgesloten dienst 423, historisch alleen met `dienst.historisch_wijzigen`, logboek). De algemene opslag van operators weigert wijzigingen aan dit veld.
+  - Geen afwezigheid: planning, prognose (browser en server gelijk), dienstcontrole, dagrapport en persoonlijk maandoverzicht verwachten de medewerker die dienst niet. Wie toch uren heeft, telt gewoon mee.
+  - Bewijs: `tests/roster-free.test.mjs`, nieuwe gevallen in `personnel-planning` en `forecast-server-parity`, `node tests/qa-browser.mjs --roster-free`.
+
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.

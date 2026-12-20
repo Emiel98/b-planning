@@ -744,3 +744,15 @@ test('Duty role labels and order distinguish responsibility from booked leadersh
  assert.equal(p.people[0].planningRole,'second');
  assert.equal(plan.rows[1].tasks[0].hours,8);
 });
+
+test('Roostervrij telt niet als verwacht of afwezig; wie toch uren heeft telt gewoon mee',()=>{
+ const free=fixture({people:[{name:'A',id:'a',active:true,role:'X',rosterFree:['2026-12-01']},{name:'B',id:'b',active:true,role:'Y'}]});
+ const p=free.pbPersonnelPlan('2026-12-01');
+ assert.deepEqual([...p.rosterFree],['A']);
+ assert.ok(!p.people.some(x=>x.name==='A')&&!p.unknown.includes('A')&&!p.unavailable.includes('A')&&!p.partial.includes('A'));
+ assert.ok(!p.assignments.some(a=>a.name==='A'));
+ const other=free.pbPersonnelPlan('2026-12-02');
+ assert.equal(other.rosterFree.length,0);assert.ok(other.unknown.includes('A'),'andere datums blijven normaal');
+ const came=free.pbPersonnelPlan('2026-12-01',[{name:'A',attendance:8,absenceType:'geen',tasks:[]}]);
+ assert.equal(came.rosterFree.length,0);assert.ok(came.people.some(x=>x.name==='A'));
+});

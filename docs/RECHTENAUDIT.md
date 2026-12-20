@@ -2,7 +2,7 @@
 
 > Automatisch gegenereerd door `node scripts/qa/rights-matrix.mjs --doc` (P7.5). Iedere bevoegdheid is afzonderlijk via de echte server getest met fictieve accounts: intrekken bij een rol die haar standaard heeft (supervisor of 2e man) en toekennen aan een operator, telkens in de lopende sessie. `tests/rights-matrix.test.mjs` bewaakt de uitkomst.
 
-Geteste API-routes (GET): 40. Routes waarop een bevoegdheid geen GET-effect heeft, worden bij schrijfacties (POST/PUT) of in een module gecontroleerd; zie de kolom *Server*. 
+Geteste API-routes (GET): 41. Routes waarop een bevoegdheid geen GET-effect heeft, worden bij schrijfacties (POST/PUT) of in een module gecontroleerd; zie de kolom *Server*. 
 
 | Bevoegdheid | Omschrijving | Standaard | Server controleert in | Intrekking/toekenning direct in sessie | Ingetrokken → geweigerd | Toegekend → toegankelijk |
 |---|---|---|---|---|---|---|
@@ -75,6 +75,7 @@ Geteste API-routes (GET): 40. Routes waarop een bevoegdheid geen GET-effect heef
 | `planning.combineerbaarheid` | Combineerbaarheid werkzaamheden wijzigen | alleen hoofdbeheerder | `worker.js` | ja | — | — |
 | `planning.intelligent` | Intelligente planning bekijken | Supervisor, 2e man | `production-plan.js`, `worker.js` | ja | `/api/production-plan` | — |
 | `planning.prognose` | Personeelsprognose bekijken | Supervisor, 2e man | `worker.js` | ja | `/api/personnel-forecast` | — |
+| `planning.roostervrij` | Roostervrije diensten van medewerkers instellen | Supervisor | `worker.js` | ja | — | — |
 | `dienst.historisch_wijzigen` | Historische diensten wijzigen | Supervisor | `staging-worker.js`, `worker.js` | ja | — | — |
 | `uren.corrigeren` | Uren corrigeren | Supervisor | `worker.js` | ja | — | — |
 | `ziekte.registreren` | Ziekmeldingen registreren | Supervisor, 2e man | `worker.js` | ja | — | — |
@@ -146,4 +147,4 @@ Geteste API-routes (GET): 40. Routes waarop een bevoegdheid geen GET-effect heef
 | `rapportages.profiel_afdrukken` | Medewerkeroverzicht afdrukken | Supervisor, 2e man | `worker.js` | ja | — | — |
 | `rapportages.eigen_profiel_afdrukken` | Eigen medewerkeroverzicht afdrukken | Supervisor, 2e man, Operator | `worker.js` | ja | — | — |
 
-Samenvatting: 139 bevoegdheden, waarvan 18 met direct meetbaar effect op een GET-route; 0 zonder directe verwerking in de sessie.
+Samenvatting: 140 bevoegdheden, waarvan 18 met direct meetbaar effect op een GET-route; 0 zonder directe verwerking in de sessie.
