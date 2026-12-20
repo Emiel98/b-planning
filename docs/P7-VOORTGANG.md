@@ -92,6 +92,13 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 
 - 2026-12-17 20:45 – PR #179 (P7.22) samengevoegd (df1b407). Workers Builds geslaagd: versie 94fd879d is actief, bindings in orde, /api/health 200, anonieme toegang geweigerd. CI 619/619. Codex keurde de laatste twee correcties goed. Live werking van de koppelingen: wacht op het openen van het dashboard door de hoofdbeheerder.
 - 2026-12-17 – Onderdeel 5, fase 1 (Claudex Loop, plan door Codex goedgekeurd in 2 rondes): UNEXPECTED-onderzoek (zie KNOWN-ISSUES). Opgelost: rechten worden bij een eerste start atomair gezaaid, ALTER TABLE is bestand tegen gelijktijdige isolates, nieuwe foutcodes PLATFORM_TRANSIENT/CODE_ERROR, koude-start-gelijktijdigheidstest.
+- 2026-12-20 – Gedeeld live dienstconcept (opdracht eigenaar: "als 2 mensen erin werken moet het instant aangepast worden, geen 2 planningen").
+  - Eén concept per dienst (`pb_shift_drafts`, owner `gedeeld`) in plaats van een persoonlijk concept per account. Versiecontrole via revisie blijft; een verouderde revisie geeft 409 en overschrijft niets.
+  - Nieuw `GET /api/shift-draft/:key`: de dienstinvoer vraagt elke 2 s goedkoop of er iets veranderd is (`unchanged` bij gelijke revisie en versie).
+  - Samenvoegen per operator: wat je zelf sinds de laatste synchronisatie wijzigde blijft staan, de rest komt van de collega. Tijdens typen in een invoerveld wordt niets overschreven; bijwerken volgt bij het verlaten van het veld. Statusregel toont wie het laatst wijzigde (zonder account-id).
+  - Eenmalige omzetting van bestaande persoonlijke concepten: per dienst wordt alleen het nieuwste concept op de actuele gepubliceerde versie gedeeld. Oudere en verouderde concepten blijven bewaard en zijn via Dienst afsluiten door de hoofdbeheerder te beoordelen.
+  - Bewijs: `tests/shared-shift-draft.test.mjs` (2 tests), `node tests/qa-browser.mjs --shared-draft` (twee browsers: A→B, gelijktijdig samenvoegen, typen niet onderbroken, publicatie ruimt concept op).
+
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.
