@@ -20,7 +20,7 @@ test('Rapportfuncties werken in een afzonderlijke browsercontext met bundlernaam
 });
 
 test('E-mail-PDF gebruikt dezelfde zelfstandige scriptopbouw en echte regeleinden',()=>{
- const mail=source.slice(source.indexOf('async function pbMailPdf('),source.indexOf('async function pbReportAlert('));
+ const mail=source.slice(source.indexOf('async function pbReportHtml('),source.indexOf('async function pbReportAlert('));
  assert.ok(mail.includes('pbReportBrowserScript([prepareReportTables,renderer.printTable,htmlEsc])'));
  assert.ok(!mail.includes("+'\\\\n'+"));
  function printTable(){return __name(()=>esc('<voorbeeld>'),'escaped')();}

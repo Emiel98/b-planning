@@ -47,7 +47,7 @@ test('Extern overwerk is opgenomen in urenrapportage en automatische managementr
  assert.ok(source.includes("cols=['attendance','process','overtime','externalOvertime','leave'"));
  assert.ok(source.includes("['Extern overwerk',hours(totals[3])+' u']"));
  assert.ok(source.includes("r.work_date,'Extern overwerk',r.employee_name"));
- assert.ok(reportSource.includes("['Extern overwerk',h(externalOvertime.filter"));
+ assert.ok(reportSource.includes("externalSum=externalOvertime.filter(r=>dates.includes(r.work_date))")&&reportSource.includes("fact('Extern overwerk',externalSum)"),'totaal extern overwerk staat in de samenvatting');
  assert.ok(reportSource.includes('externalOvertime.filter(r=>dates.includes(r.work_date))'),'dag-, cyclus- en maandrapportages volgen exact de gekozen datums');
 });
 test('Externe urenberekening ondersteunt korte nachtdiensten en valideert pauzes',()=>{
