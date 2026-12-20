@@ -130,9 +130,23 @@ test('Werkzaamheden per operator toont apart alleen dienst, operator en taken', 
   assert.match(output, /Werkzaamheden en uren/);
   assert.match(output, /Autoclaven: 8 u/);
   assert.match(output, /Operator [0-9]/);
-  assert.doesNotMatch(output, /Robin|Supervisor|Statusuren|Aanwezig \(u\)/);
+  assert.doesNotMatch(output, /Robin|Supervisor|>Status<|>Aanwezig</);
   const combined = managementReportFor(true, [], ['daily','taskdetail','names']);
   assert.equal(combined.split('Autoclaven: 8 u').length,2);
   assert.match(combined, /Robin/);
-  assert.match(combined, /Statusuren/);
+  assert.match(combined, /<th[^>]*>Status<\/th>/);assert.match(combined, /<th[^>]*>Aanwezig<\/th>/);
+});
+
+test('Managementrapport is compact: lege urenkolommen vallen weg, één dag heeft geen kalender en geen vaste pagina-einden', () => {
+  const html = managementReportFor(true);
+  assert.doesNotMatch(html, /Kalenderoverzicht/, 'één dag: status staat in de samenvatting');
+  assert.match(html, /van 1 verwacht aanwezig/);
+  assert.doesNotMatch(html, /<th[^>]*>Opleiding<\/th>/, 'kolom zonder uren is weggelaten');
+  assert.match(html, /Weggelaten \(overal 0\)/);
+  assert.match(html, /Autoclaven: 8 u/);
+  assert.doesNotMatch(html, / \| /, 'werkzaamheden met middenpunt gescheiden');
+  const css = reportPrintCss('portrait', false, false);
+  assert.match(css, /pb-management-report \.report-section\{break-before:auto!important/);
+  assert.match(css, /overflow-wrap:break-word!important/);
+  assert.doesNotMatch(css, /report-table td\{[^}]*overflow-wrap:anywhere/, 'tabelcellen breken niet midden in woorden');
 });

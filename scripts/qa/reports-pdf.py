@@ -69,7 +69,7 @@ with sync_playwright() as pw:
             assert all((p.rect.width>p.rect.height)==(o=='landscape') for p in doc)
             assert len(content)>80 and 'undefined' not in content and 'NaN' not in content
             if t=='anon':assert not any(x in content for x in ['Alpha','Bravo','Charlie','Delta','Echo'])
-            if t=='taskdetail':assert 'Dagelijkse detailregistratie' in content and 'Statusuren' not in content
+            if t=='taskdetail':assert 'Registratie per operator' in content and 'Werkzaamheden en uren' in content and 'Aanwezig' not in content
             if t in ['alles','rooster']:
                 for month in ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december']:
                     assert month in content.lower(),(t,o,month)

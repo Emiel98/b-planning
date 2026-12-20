@@ -107,6 +107,12 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Bewijs: `tests/roster-free.test.mjs`, nieuwe gevallen in `personnel-planning` en `forecast-server-parity`, `node tests/qa-browser.mjs --roster-free`.
   - Vaste roostervrije diensten per medewerker (Operators beheren → Bewerken): regels eerste/laatste/elke ochtend-, middag- of nachtdienst van het blok met periode (`POST /api/roster-free-rules`). De server leidt de datums af (400 dagen terug, 730 vooruit) in `rosterFree`; de nachtelijke taak `roster-free` verlengt. Eén keer toch ingeroosterd = uitzondering (`rosterWork`). Beëindigen van een lopende regel zet een einddatum, zodat de historie gelijk blijft. De algemene opslag van operators laat alle roostervelden ongemoeid.
 
+- 2026-12-20 – Dag-, cyclus- en maandrapport strakker (opdracht eigenaar, n.a.v. dagrapport 20-12: 6 half lege pagina's, woorden midden afgebroken).
+  - Secties lopen door in plaats van elk op een nieuwe pagina; tabelcellen breken niet meer midden in woorden. Dagrapport met fictieve gegevens: 2 pagina's (was 6).
+  - Samenvatting: status van de dienst op één regel, vier kerncijfers, overige uren als regel met afwijkingen gemarkeerd. Kalender alleen bij meerdere dagen, zonder lege vrije dagen, met statuslabels.
+  - Kolommen die overal 0 zijn vallen weg (met vermelding). Afwezigheid één keer, alleen voor wie afwezig was. Werkzaamheden met balkje en percentage met één decimaal. Diensttaken in dezelfde opmaak als genummerde sectie.
+  - Bewijs: `tests/report-renderer.test.mjs` (nieuwe compactheidstest), `node tests/qa-browser.mjs --reports-pdf` (alle rapporttypes staand en liggend), 82 schermen.
+
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.
