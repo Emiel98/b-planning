@@ -1,4 +1,4 @@
-# Ploeg B Planning voor Android — 1.2
+# Ploeg B Planning voor Android — 1.4
 
 Een installeerbare Android-app (Trusted Web Activity) voor de bestaande productieomgeving:
 https://ploeg-b-planning.planningb.workers.dev/
@@ -8,7 +8,7 @@ De app gebruikt de actuele website, bestaande accounts en het bestaande webpushs
 ## Identiteit en ondertekening
 
 - Application ID: `nl.ploegb.planning.android`
-- Versie: `1.2`, versionCode `3`; Android 6.0 en hoger, target SDK 35.
+- Versie: `1.4`, versionCode `5`; Android 6.0 en hoger, target SDK 35. (versionCode 4 is gebruikt door de niet-uitgebrachte branch `android-release-1.3`.)
 - Dit is een afzonderlijke release-identiteit; de eerdere `nl.ploegb.planning`-sleutel was niet beschikbaar en de `.test`-build gebruikt een andere sleutel.
 - Gebruik bij alle volgende updates dezelfde privéondertekeningssleutel en een hogere versionCode.
 - De privéondertekeningssleutel en het wachtwoord zijn afzonderlijk opgeslagen; ze horen nooit in Git of CI-artifacts.
@@ -28,9 +28,18 @@ De GitHub-workflow `Android release APK` doet dezelfde controles. De output is b
 zipalign -P 16 -f -v 4 app-release-unsigned.apk app-aligned.apk
 apksigner sign --ks /private/ploeg-b-android.jks --ks-key-alias ploeg-b-android \
   --ks-pass file:/private/keystore-password.txt \
-  --out Ploeg-B-Planning-1.2.apk app-aligned.apk
-apksigner verify --verbose --print-certs Ploeg-B-Planning-1.2.apk
+  --out Ploeg-B-Planning-1.4.apk app-aligned.apk
+apksigner verify --verbose --print-certs Ploeg-B-Planning-1.4.apk
 ```
+
+## Logo en opstartscherm (1.4)
+
+Alle iconen komen uit het webicoon van de app (`icon-source/app-icon-maskable-512.png`, gelijk aan `/app-icon-maskable-512.png` op productie): achtergrond `#143D40`, letter `#DBEEC2`, stip `#68A58C`. Opnieuw maken: `python3 android/tools/make-icons.py` (Pillow).
+
+- Adaptief icoon (Android 8+), met monochroom icoon voor themaiconen (Android 13+); het stipje valt binnen elk masker.
+- Klassiek en rond icoon voor Android 6 en 7.
+- Meldingsicoon: witte B; snelkoppelingen: het volledige logo.
+- Opstartscherm: logo op `#143D40` tot de webapp geladen is.
 
 ## Gebruik en controle
 

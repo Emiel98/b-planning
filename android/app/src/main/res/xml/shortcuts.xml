@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="dienst" android:icon="@drawable/icon" android:shortcutShortLabel="@string/shortcut_dienst">
+    <shortcut android:shortcutId="dienst" android:icon="@drawable/shortcut_icon" android:shortcutShortLabel="@string/shortcut_dienst">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="nl.ploegb.planning.android" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://ploeg-b-planning.planningb.workers.dev/" />
     </shortcut>
-    <shortcut android:shortcutId="rooster" android:icon="@drawable/icon" android:shortcutShortLabel="@string/shortcut_rooster">
+    <shortcut android:shortcutId="rooster" android:icon="@drawable/shortcut_icon" android:shortcutShortLabel="@string/shortcut_rooster">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="nl.ploegb.planning.android" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://ploeg-b-planning.planningb.workers.dev/?view=rooster" />
     </shortcut>
-    <shortcut android:shortcutId="meldingen" android:icon="@drawable/ic_notification" android:shortcutShortLabel="@string/shortcut_meldingen">
+    <shortcut android:shortcutId="meldingen" android:icon="@drawable/shortcut_icon" android:shortcutShortLabel="@string/shortcut_meldingen">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="nl.ploegb.planning.android" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://ploeg-b-planning.planningb.workers.dev/notifications" />
     </shortcut>
 </shortcuts>
