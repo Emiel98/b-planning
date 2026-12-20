@@ -1205,7 +1205,15 @@ async function pbYearData(db,identity,year,permit){
  return totals;
 }
 const pbSchemaTasks=new WeakMap();
-async function pbOnce(db,key,setup){let tasks=pbSchemaTasks.get(db);if(!tasks){tasks=new Map();pbSchemaTasks.set(db,tasks);}if(!tasks.has(key)){const task=setup().catch(error=>{tasks.delete(key);throw error;});tasks.set(key,task);}return tasks.get(key);}
+// Eén keer per isolate: gelijktijdige aanvragen wachten op dezelfde opstartstap. Mislukt die stap van een
+// andere aanvraag (bijvoorbeeld omdat de Workers-runtime de I/O van die aanvraag afbreekt), dan voert de
+// wachtende aanvraag de stap één keer zelf uit. Alle opstartstappen zijn idempotent (CREATE IF NOT EXISTS,
+// pbAddColumn, atomair zaaien). Aanleiding: UNEXPECTED bij initDb vlak na een publicatie (productie 20-12-2026).
+async function pbOnce(db,key,setup,attempt=0){let tasks=pbSchemaTasks.get(db);if(!tasks){tasks=new Map();pbSchemaTasks.set(db,tasks);}
+ if(!tasks.has(key)){const task=setup().catch(error=>{if(tasks.get(key)===task)tasks.delete(key);throw error;});tasks.set(key,task);return task;}
+ try{return await tasks.get(key);}catch(error){if(attempt>=1)throw error;return pbOnce(db,key,setup,attempt+1);}
+}
+export const pbOnceForTest=pbOnce;
 async function initDb(db){return pbOnce(db,"schema",()=>pbInitDb(db));}
 // Twee isolates kunnen tegelijk een ontbrekende kolom zien; de tweede ALTER faalt dan met 'duplicate column name'.
 // Dat is het gewenste eindresultaat, dus alleen die fout wordt genegeerd.
