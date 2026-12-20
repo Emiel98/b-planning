@@ -31,7 +31,7 @@
     "binding": "BROWSER"
   },
   "vars": {
-    "APP_VERSION": "2026-12-04-centre"
+    "APP_VERSION": "49.8.0"
   },
   "compatibility_flags": [
     "global_fetch_strictly_public"
@@ -57,5 +57,13 @@
     "traces": {
       "enabled": false
     }
+  },
+  "assets": {
+    "directory": "./handboeken/dist",
+    "binding": "HANDBOOKS",
+    "run_worker_first": true
+  },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
   }
 }
