@@ -54,6 +54,40 @@ with sync_playwright() as pw:
         assert reply.value.status == 200
         expect(page.locator('#pb-rosterfree .pb-rf-chip')).to_have_count(0)
         print(width, 'roostervrij melden, zien in planning en weer inroosteren geslaagd')
+        page.goto(origin + '/?view=medewerkers')
+        page.locator('[data-person-edit]').filter(has_text='Bewerken').first.wait_for()
+        page.evaluate("pbOpenPersonEditor(state.people.find(p=>p.name==='Deeltijd').id)")
+        rules = page.locator('#pb-person-editor [data-rf-rules]')
+        expect(rules).to_contain_text('Geen vaste roostervrije diensten')
+        with page.expect_response(lambda r: r.url.endswith('/api/roster-free-rules')) as reply:
+            rules.locator('[data-rf-rule-add]').click()
+        assert reply.value.status == 200, reply.value.text()
+        expect(rules.locator('.pb-rf-rules li')).to_have_count(1)
+        expect(rules).to_contain_text('Elke laatste nachtdienst van het blok')
+        expect(rules).to_contain_text('Komende roostervrije diensten')
+        assert page.evaluate('document.querySelector("#pb-person-editor").scrollWidth<=document.querySelector("#pb-person-editor").clientWidth+1')
+        if shots:
+            rules.scroll_into_view_if_needed()
+            page.screenshot(path=f'{shots}/vaste-dagen-{width}.png')
+        page.locator('#pb-person-edit-form button[type=submit]').click()
+        expect(page.locator('#pb-person-editor')).to_have_count(0)
+        assert page.evaluate("state.people.find(p=>p.name==='Deeltijd').rosterFreeRules.length===1"), 'opslaan medewerker behoudt regel'
+        night = page.evaluate("state.people.find(p=>p.name==='Deeltijd').rosterFree.find(d=>d>today())")
+        page.evaluate('d=>openDate(d)', night)
+        expect(page.locator('#pb-rosterfree .pb-rf-chip')).to_contain_text('Deeltijd · vast')
+        with page.expect_response(lambda r: r.url.endswith('/api/roster-free')) as reply:
+            page.locator('#pb-rosterfree [data-rf-remove]').click()
+        assert reply.value.status == 200
+        expect(page.locator('#pb-rosterfree .pb-rf-chip')).to_have_count(0)
+        assert page.evaluate("d=>state.people.find(p=>p.name==='Deeltijd').rosterWork.includes(d)", night)
+        page.goto(origin + '/?view=medewerkers')
+        page.locator('[data-person-edit]').first.wait_for()
+        page.evaluate("pbOpenPersonEditor(state.people.find(p=>p.name==='Deeltijd').id)")
+        with page.expect_response(lambda r: r.url.endswith('/api/roster-free-rules')) as reply:
+            page.locator('#pb-person-editor [data-rf-rule-end]').click()
+        assert reply.value.status == 200
+        expect(page.locator('#pb-person-editor [data-rf-rules]')).to_contain_text('Geen vaste roostervrije diensten')
+        print(width, 'vaste roostervrije dienst toevoegen, één keer terugzetten en beëindigen geslaagd')
         context.close()
     browser.close()
 

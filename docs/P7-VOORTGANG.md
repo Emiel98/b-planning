@@ -105,6 +105,7 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Opslag als datums in `people[].rosterFree`, alleen te wijzigen via `POST /api/roster-free` (versiecontrole, afgesloten dienst 423, historisch alleen met `dienst.historisch_wijzigen`, logboek). De algemene opslag van operators weigert wijzigingen aan dit veld.
   - Geen afwezigheid: planning, prognose (browser en server gelijk), dienstcontrole, dagrapport en persoonlijk maandoverzicht verwachten de medewerker die dienst niet. Wie toch uren heeft, telt gewoon mee.
   - Bewijs: `tests/roster-free.test.mjs`, nieuwe gevallen in `personnel-planning` en `forecast-server-parity`, `node tests/qa-browser.mjs --roster-free`.
+  - Vaste roostervrije diensten per medewerker (Operators beheren → Bewerken): regels eerste/laatste/elke ochtend-, middag- of nachtdienst van het blok met periode (`POST /api/roster-free-rules`). De server leidt de datums af (400 dagen terug, 730 vooruit) in `rosterFree`; de nachtelijke taak `roster-free` verlengt. Eén keer toch ingeroosterd = uitzondering (`rosterWork`). Beëindigen van een lopende regel zet een einddatum, zodat de historie gelijk blijft. De algemene opslag van operators laat alle roostervelden ongemoeid.
 
 ## Hervatten
 

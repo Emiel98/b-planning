@@ -2,7 +2,7 @@
 
 > Automatisch gegenereerd door `node scripts/qa/rights-matrix.mjs --doc` (P7.5). Iedere bevoegdheid is afzonderlijk via de echte server getest met fictieve accounts: intrekken bij een rol die haar standaard heeft (supervisor of 2e man) en toekennen aan een operator, telkens in de lopende sessie. `tests/rights-matrix.test.mjs` bewaakt de uitkomst.
 
-Geteste API-routes (GET): 41. Routes waarop een bevoegdheid geen GET-effect heeft, worden bij schrijfacties (POST/PUT) of in een module gecontroleerd; zie de kolom *Server*. 
+Geteste API-routes (GET): 42. Routes waarop een bevoegdheid geen GET-effect heeft, worden bij schrijfacties (POST/PUT) of in een module gecontroleerd; zie de kolom *Server*. 
 
 | Bevoegdheid | Omschrijving | Standaard | Server controleert in | Intrekking/toekenning direct in sessie | Ingetrokken → geweigerd | Toegekend → toegankelijk |
 |---|---|---|---|---|---|---|

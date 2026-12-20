@@ -111,6 +111,8 @@ Werkt een medewerker een dienst niet omdat hij die dienst niet is ingeroosterd (
 - Vult iemand toch uren in, dan telt hij gewoon mee; de melding toont dan *heeft uren, telt mee*.
 - Met **×** zet je de medewerker weer in het rooster.
 
+**Vaste roostervrije diensten.** Werkt iemand vast een bepaalde dienst niet, bijvoorbeeld elke laatste nachtdienst van het blok, stel dat dan één keer in bij **Operators beheren → Bewerken → Vaste roostervrije diensten**: kies *Eerste*, *Laatste* of *Elke*, de dienst en de periode, en tik op **Vaste dienst toevoegen**. Je ziet direct de komende roostervrije diensten. In de dienst staat zo iemand met *vast* in het blok Roostervrij; met **×** zet je hem voor die ene keer toch in het rooster. Met **Beëindigen** stopt de regel vanaf vandaag; eerdere diensten blijven zoals ze waren.
+
 Je hebt hiervoor het recht *Roostervrije diensten van medewerkers instellen* nodig (Rollen & rechten, groep Intelligente planning en prognose). Supervisors hebben dit standaard.
 
 ### Als de supervisor afwezig is

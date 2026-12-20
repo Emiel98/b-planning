@@ -13,7 +13,7 @@
 
 Methoden en rechten zijn automatisch uit de omringende code afgeleid en dienen als wegwijzer: de code is leidend. Een leeg veld betekent dat er in de directe omgeving geen controle is gevonden (bijvoorbeeld omdat de controle centraal of in een module gebeurt).
 
-Totaal: **133 routes** (4 alleen op staging).
+Totaal: **134 routes** (4 alleen op staging).
 
 | Route | Functie | Methoden | Rechten | Alleen hoofdbeheerder | CSRF | Bron |
 |---|---|---|---|---|---|---|
@@ -82,6 +82,7 @@ Totaal: **133 routes** (4 alleen op staging).
 | `/api/report-validation` | JSON-API van de planner | POST | `dienst.bekijken`, `rapportages.bekijken`, `rapportages.genereren` |  | ja | `worker.js` |
 | `/api/restore` | Herstelpunten terugzetten | POST | — | ja |  | `worker.js` |
 | `/api/roster-free` | JSON-API van de planner | POST | `dienst.bekijken`, `dienst.historisch_wijzigen`, `planning.roostervrij` |  | ja | `worker.js` |
+| `/api/roster-free-rules` | JSON-API van de planner | POST | `dienst.bekijken`, `dienst.historisch_wijzigen`, `planning.roostervrij` |  | ja | `worker.js` |
 | `/api/session-idle` | JSON-API van de planner | GET | — |  |  | `worker.js` |
 | `/api/shift-draft-review/*` | Beoordeling conceptregistraties | GET | `dienst.definitief_afsluiten` | ja | ja | `worker.js` |
 | `/api/shift-draft/*` | Conceptregistraties per dienst | GET, PUT | `dienst.bekijken`, `dienst.bewerken`, `dienst.historisch_wijzigen` |  |  | `worker.js` |
@@ -867,7 +868,18 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Invoer: —
 - Uitvoer: JSON
 - Wijzigt gegevens: ja
-- Foutmeldingen: `400 Medewerker is op deze datum niet in dienst.`; `400 Ongeldige gegevens.`; `400 Op deze datum heeft ploeg B geen dienst.`; `403 Geen recht om historische diensten te wijzigen.`; `403 Geen recht om roostervrije diensten in te stellen.`; `403 Ongeldige herkomst.`; `409 Medewerkersgegevens zijn intussen gewijzigd. Vernieuw de pagina.`; `423 Dienst definitief afgesloten.`
+- Foutmeldingen: `400 Medewerker is op deze datum niet in dienst.`; `400 Ongeldige gegevens.`; `400 Op deze datum heeft ploeg B geen dienst.`; `400 Te veel roostervrije diensten voor deze medewerker.`; `403 Geen recht om historische diensten te wijzigen.`; `403 Geen recht om roostervrije diensten in te stellen.`; `403 Ongeldige herkomst.`; `409 Medewerkersgegevens zijn intussen gewijzigd. Vernieuw de pagina.`; `423 Dienst definitief afgesloten.`
+- Tests: `roster-free.test.mjs`
+
+### `/api/roster-free-rules`
+
+- Functie: JSON-API van de planner
+- Methoden: POST
+- Bevoegdheid: `dienst.bekijken`, `dienst.historisch_wijzigen`, `planning.roostervrij`
+- Invoer: —
+- Uitvoer: JSON
+- Wijzigt gegevens: nee (niet in de directe code gevonden)
+- Foutmeldingen: `400 Kies een dienst, eerste of laatste, en een geldige periode.`; `400 Maximaal 10 vaste regels per medewerker.`; `400 Medewerker niet gevonden.`; `400 Ongeldige gegevens.`; `403 Geen recht om historische diensten te wijzigen.`; `403 Geen recht om roostervrije diensten in te stellen.`; `403 Ongeldige herkomst.`; `409 Deze vaste regel bestaat al voor deze periode.`; `409 Medewerkersgegevens zijn intussen gewijzigd. Vernieuw de pagina.`; `409 Vaste regel niet gevonden. Vernieuw de pagina.`
 - Tests: `roster-free.test.mjs`
 
 ### `/api/session-idle`
