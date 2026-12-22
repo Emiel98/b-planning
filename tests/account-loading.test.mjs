@@ -6,7 +6,8 @@ test('Eerste HTML bevat geen vooraf ingevulde medewerker en houdt accountmenu ui
  assert(!initial.includes('>Emiel Verhagen<'));assert(!initial.includes('>EV<'));
  assert(h.includes("let committed;let USER_ROLE=null;"));
  assert(h.includes('body.pb-booting>.shell'));assert(h.includes('body.pb-booting>#pbBottomNav'));
- const start=h.indexOf("api('/api/bootstrap').then(data=>");const boot=h.slice(start);
+ const start=h.indexOf("pbBootstrapWithRetry().then(data=>");assert(start>0);const boot=h.slice(start);
+ assert(h.includes("async function pbBootstrapWithRetry(){for(let i=0;;i++){try{return await api('/api/bootstrap');}catch(e){if(i>=2||(e?.status&&e.status<500))throw e;"),'alleen serverfouten worden kort herhaald');
  assert(boot.indexOf('pbApplyIdentity(')<boot.indexOf('pbBootComplete()'));
  assert(boot.indexOf('render();')<boot.indexOf('pbBootComplete()'));
  assert(boot.includes('.catch(pbBootFailed)'));

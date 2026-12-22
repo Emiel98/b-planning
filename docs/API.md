@@ -90,7 +90,7 @@ Totaal: **134 routes** (4 alleen op staging).
 | `/api/system-status` | JSON-API van de planner | — | `systeemstatus.bekijken` |  |  | `worker.js` |
 | `/api/tasks/rename` | JSON-API van de planner | POST | `werkzaamheden.hernoemen` |  |  | `worker.js` |
 | `/api/vacations` | Vakanties en afwezigheid | DELETE, POST | — |  | ja | `worker.js` |
-| `/api/vacations/*` | Vakanties en afwezigheid | DELETE, POST | — |  | ja | `worker.js` |
+| `/api/vacations/*` | Vakanties en afwezigheid | DELETE, POST | `vakantie.intrekken`, `vakantie.toevoegen` |  | ja | `worker.js` |
 | `/app-icon-192.png` | Applicatie (UI-pagina, manifest, iconen, service worker) | — | `dienst.bekijken`, `extern_overwerk.beheren`, `rapportages.afdrukken`, `rapportages.bekijken`, `rapportages.genereren`, `rapportages.overwerk_afdrukken`, `rapportages.rooster_afdrukken`, `rapportages.vakantie_afdrukken`, `rooster.bekijken`, `uren.bekijken`, `vakantie.alle_bekijken` |  |  | `worker.js` |
 | `/app-icon-512.png` | Applicatie (UI-pagina, manifest, iconen, service worker) | — | `dienst.bekijken`, `extern_overwerk.beheren`, `rapportages.afdrukken`, `rapportages.bekijken`, `rapportages.genereren`, `rapportages.overwerk_afdrukken`, `rapportages.rooster_afdrukken`, `rapportages.vakantie_afdrukken`, `rooster.bekijken`, `uren.bekijken`, `vakantie.alle_bekijken` |  |  | `worker.js` |
 | `/app-icon-maskable-512.png` | Applicatie (UI-pagina, manifest, iconen, service worker) | — | `dienst.bekijken`, `extern_overwerk.beheren`, `rapportages.afdrukken`, `rapportages.bekijken`, `rapportages.genereren`, `rapportages.overwerk_afdrukken`, `rapportages.rooster_afdrukken`, `rapportages.vakantie_afdrukken`, `rooster.bekijken`, `uren.bekijken`, `vakantie.alle_bekijken` |  |  | `worker.js` |
@@ -429,7 +429,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON, 303-doorverwijzing, HTML
 - Wijzigt gegevens: ja
 - Foutmeldingen: `400 Dubbele werkzaamheden.`; `400 Een voorkeur vereist een zelfstandige kwalificatie.`; `400 Onbekende werkzaamheid.`; `400 Ongeldige gegevens.`; `400 Ongeldige sleutel.`; `401 Niet ingelogd.`; `403 Alleen supervisor mag gegevens wijzigen.`; `403 Geen bevoegdheid voor deze instellingenwijziging.`; `403 Geen bevoegdheid voor deze wijziging van werkzaamheden.`; `403 Geen bewerkingsrechten voor dit onderdeel.`; `403 Geen recht om kwalificaties te verwijderen.`; `403 Geen recht voor algemene vakantieopslag.`; `403 Geen toegang tot diensten.`; `403 Je hebt geen recht om historische diensten te wijzigen.`; `403 Verzoek afkomstig van andere website.`; `423 Afgesloten checklist kan niet worden gewijzigd.`
-- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-feedback.test.mjs`, `api-integration.test.mjs`, `business-restore.test.mjs`, `concurrency-cold-start.test.mjs`, `cron-d1-usage.test.mjs`, `dashboard-summary.test.mjs`, `delta-sync.test.mjs`, `device-touch.test.mjs`, `external-overtime.test.mjs`, `forecast-api.test.mjs`, `handbooks.test.mjs`, `health-probes.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `mobile-navigation-api.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `process-compat.test.mjs`, `production-plan.test.mjs`, `report-history.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `role-rights-seed.test.mjs`, `roster-free.test.mjs`, `route-access-matrix.test.mjs`, `route-guard.test.mjs`, `security-runtime.test.mjs`, `shared-shift-draft.test.mjs`, `shift-close-report-validation.test.mjs`, `smoke.test.mjs`, `staging-external-status.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `system-status.test.mjs`, `temporary-functions.test.mjs`, `training-task.test.mjs`, `web-push-browser.test.mjs`
+- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-feedback.test.mjs`, `api-integration.test.mjs`, `business-restore.test.mjs`, `concurrency-cold-start.test.mjs`, `cron-d1-usage.test.mjs`, `dashboard-summary.test.mjs`, `delta-sync.test.mjs`, `device-touch.test.mjs`, `external-overtime.test.mjs`, `forecast-api.test.mjs`, `handbooks.test.mjs`, `health-probes.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `mobile-navigation-api.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `process-compat.test.mjs`, `production-plan.test.mjs`, `report-history.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `role-rights-seed.test.mjs`, `roster-free.test.mjs`, `route-access-matrix.test.mjs`, `route-guard.test.mjs`, `security-runtime.test.mjs`, `shared-shift-draft.test.mjs`, `shift-close-report-validation.test.mjs`, `smoke.test.mjs`, `staging-external-status.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `system-status.test.mjs`, `temporary-functions.test.mjs`, `training-task.test.mjs`, `vacation-edit.test.mjs`, `web-push-browser.test.mjs`
 
 ### `/api/access-status`
 
@@ -473,7 +473,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON
 - Wijzigt gegevens: nee (niet in de directe code gevonden)
 - Foutmeldingen: —
-- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-integration.test.mjs`, `concurrency-cold-start.test.mjs`, `cron-d1-usage.test.mjs`, `delta-sync.test.mjs`, `forecast-api.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `production-plan.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `roster-free.test.mjs`, `route-access-matrix.test.mjs`, `security-runtime.test.mjs`, `shared-shift-draft.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `system-status.test.mjs`, `temporary-functions.test.mjs`
+- Tests: `account-detail.test.mjs`, `account-loading.test.mjs`, `account-planning-role.test.mjs`, `admin-settings.test.mjs`, `api-integration.test.mjs`, `concurrency-cold-start.test.mjs`, `cron-d1-usage.test.mjs`, `delta-sync.test.mjs`, `forecast-api.test.mjs`, `leadership-settings-api.test.mjs`, `live-sync-swipe.test.mjs`, `overtime-api.test.mjs`, `planning-policy-api.test.mjs`, `process-api.test.mjs`, `production-plan.test.mjs`, `report-print-access.test.mjs`, `rights-cache.test.mjs`, `rights-lifecycle.test.mjs`, `rights-matrix.test.mjs`, `roster-free.test.mjs`, `route-access-matrix.test.mjs`, `security-runtime.test.mjs`, `shared-shift-draft.test.mjs`, `staging-integration.test.mjs`, `sync-idle.test.mjs`, `sync-revision.test.mjs`, `system-status.test.mjs`, `temporary-functions.test.mjs`, `vacation-edit.test.mjs`
 
 ### `/api/business-restore`
 
@@ -913,7 +913,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON
 - Wijzigt gegevens: ja
 - Foutmeldingen: `400 Ongeldig concept.`; `400 Ongeldige dienst.`; `403 Geen bewerkingsrechten.`; `403 Geen recht om historische diensten te wijzigen.`; `409 Conceptversie ontbreekt. Vernieuw de applicatie.`; `423 Dienst definitief afgesloten.`
-- Tests: `roster-free.test.mjs`, `shared-shift-draft.test.mjs`
+- Tests: `shared-shift-draft.test.mjs`
 
 ### `/api/supervisor-dashboard`
 
@@ -957,18 +957,18 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON
 - Wijzigt gegevens: nee (niet in de directe code gevonden)
 - Foutmeldingen: `400 De verlofperiode valt buiten de dienstverbandperiode.`; `400 Maximaal 180 dagen per vakantieperiode.`; `400 Ongeldige periode of uren.`; `400 Selecteer een actieve operator.`; `403 Geen rechten voor deze vakantieactie.`; `403 Ongeldige herkomst.`; `409 Planning is tussentijds gewijzigd. Vernieuw de pagina en probeer opnieuw.`
-- Tests: `api-integration.test.mjs`, `forecast-api.test.mjs`, `rights-lifecycle.test.mjs`, `route-access-matrix.test.mjs`, `staging-integration.test.mjs`
+- Tests: `api-integration.test.mjs`, `forecast-api.test.mjs`, `rights-lifecycle.test.mjs`, `route-access-matrix.test.mjs`, `staging-integration.test.mjs`, `vacation-edit.test.mjs`
 
 ### `/api/vacations/*`
 
 - Functie: Vakanties en afwezigheid
 - Methoden: DELETE, POST
-- Bevoegdheid: ingelogde gebruiker of publiek (zie code)
-- Invoer: `end`, `hours`, `personId`, `start`, `versions`
+- Bevoegdheid: `vakantie.intrekken`, `vakantie.toevoegen`
+- Invoer: `end`, `exclude`, `hours`, `personId`, `start`, `versions`
 - Uitvoer: JSON
 - Wijzigt gegevens: nee (niet in de directe code gevonden)
-- Foutmeldingen: `400 De verlofperiode valt buiten de dienstverbandperiode.`; `400 Maximaal 180 dagen per vakantieperiode.`; `400 Ongeldige periode of uren.`; `400 Selecteer een actieve operator.`; `403 Geen rechten voor deze vakantieactie.`; `403 Ongeldige herkomst.`; `409 Planning is tussentijds gewijzigd. Vernieuw de pagina en probeer opnieuw.`
-- Tests: `api-integration.test.mjs`, `staging-integration.test.mjs`
+- Foutmeldingen: `400 De verlofperiode valt buiten de dienstverbandperiode.`; `400 Er blijft geen verlofdienst over. Gebruik Intrekken om de hele vakantie te verwijderen.`; `400 Maximaal 180 dagen per vakantieperiode.`; `400 Ongeldige periode of uren.`; `400 Operator niet gevonden.`; `400 Selecteer een actieve operator.`; `403 Geen rechten om vakanties aan te passen.`; `403 Geen rechten voor deze vakantieactie.`; `403 Ongeldige herkomst.`; `404 Vakantie niet gevonden.`; `409 Planning is tussentijds gewijzigd. Vernieuw de pagina en probeer opnieuw.`
+- Tests: `api-integration.test.mjs`, `staging-integration.test.mjs`, `vacation-edit.test.mjs`
 
 ### `/app-icon-192.png`
 

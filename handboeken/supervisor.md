@@ -100,7 +100,13 @@ Onder de kaarten:
 
 Met **Planning genereren (1)** maakt de intelligente planning een voorstel voor deze dienst. Zie het handboek *Intelligente personeelsplanning*. Je neemt een voorstel pas over na jouw controle.
 
+Is er iets veranderd, bijvoorbeeld omdat iemand ziek is geworden? Kies bovenaan in *Planning genereren* **Opnieuw indelen** in plaats van *Aanvullen*. De werkzaamheden van iedereen die volledig aanwezig is, worden dan opnieuw verdeeld. Afwezigheid, gedeeltelijke inzet, hulp uit een andere dienst en overwerk blijven staan. Vink de bevestiging aan en kies **Opnieuw indelen**; publiceer daarna met **Dienst opslaan**.
+
 > **Goed om te weten:** Werken twee mensen tegelijk in dezelfde dienst, dan zie je elkaars wijzigingen binnen enkele seconden. Jullie werken in één gedeeld concept; wat je zelf aan een operator wijzigt, wordt niet door je collega overschreven. Typ je in een veld, dan verschijnt de wijziging van je collega zodra je het veld verlaat.
+
+### Verlof uit de Vakantieplanner
+
+Verlof dat via de **Vakantieplanner** is ingepland, staat in de dienst met de melding *Verlof via Vakantieplanner*. In de dienst kun je dat verlof niet weghalen of wijzigen. Pas het aan in **Vakantie → Ingeplande vakanties → Aanpassen**: wijzig de periode of de uren, of vink diensten uit waarop de medewerker toch werkt. Vink je een dienst midden in de periode uit, dan wordt de vakantie automatisch gesplitst in twee periodes.
 
 ### Roostervrij melden
 

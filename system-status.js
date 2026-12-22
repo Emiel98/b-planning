@@ -41,7 +41,9 @@ export function errorLocation(error){
  if(!error||typeof error!=='object')return {};
  const kind=/^[A-Za-z]{1,40}$/.test(String(error.name||''))?error.name:'Onbekend';
  const at=String(error.stack||'').split('\n').filter(l=>/^\s*at /.test(l)).slice(0,6).map(l=>l.trim().slice(3).replace(/^async /,'').replace(/https?:\/\/[^\s)]*/g,'').replace(/[^A-Za-z0-9_$.<>:/() -]/g,'').slice(0,120)).filter(Boolean);
- return {kind,at};
+ // Alleen de technische foutsoort van de database (bijv. D1_ERROR, SQLITE_BUSY), nooit de melding zelf.
+ const db=String(error.message||'').match(/\b(D1_[A-Z_]{2,40}|SQLITE_[A-Z_]{2,40})\b/g);
+ return db?{kind,at,db:[...new Set(db)].slice(0,3)}:{kind,at};
 }
 export async function recordSystemError(env,source='request',code='UNEXPECTED',reference=crypto.randomUUID(),error){
  // Never persist exception text, URLs, credentials, request bodies or employee data.

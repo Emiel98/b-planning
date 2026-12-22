@@ -31,9 +31,9 @@ test('onderbroken eerste start: na herstel zijn alle standaardrechten aanwezig, 
  assert.equal(after.meta.n,1);
  assert.ok(normal.rights.length>100,'normale start zaait de rechten');
  assert.deepEqual(after.rights,normal.rights,'zelfde rechtenset als een normale eerste start');
- // Precies de aanvraag met de storing faalt (met vaste code PLATFORM_TRANSIENT); de volgende werken normaal.
- assert.equal(after.statuses.filter(s=>s===500).length,1,after.statuses.join(','));assert.ok(after.statuses.slice(-2).every(s=>s===200),'daarna werkt de app normaal: '+after.statuses.join(','));
- assert.equal((await flaky.prepare("SELECT code FROM pb_system_errors").first()).code,'PLATFORM_TRANSIENT');
+ // Sinds 22-12-2026 herhaalt de opstartstap een kortstondige storing één keer: geen enkele aanvraag faalt en er wordt geen fout geregistreerd.
+ assert.ok(after.statuses.every(s=>s===200),after.statuses.join(','));
+ assert.equal(await flaky.prepare("SELECT name FROM sqlite_master WHERE name='pb_system_errors'").first(),null,'geen foutregistratie nodig geweest');
 });
 test('foutcategorieën: platformstoring en programmeerfout krijgen een eigen vaste code',()=>{
  assert.equal(technicalErrorCode(new Error('Network connection lost.')),'PLATFORM_TRANSIENT');
