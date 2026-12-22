@@ -218,9 +218,14 @@
      "hash": "d842c6f783100042"
     },
     {
+     "id": "urenverdeling-per-werkzaamheid",
+     "title": "Urenverdeling per werkzaamheid",
+     "hash": "45ae7d89f3f494e8"
+    },
+    {
      "id": "minimale-bezetting",
      "title": "Minimale bezetting",
-     "hash": "298af9d4d83d2ad8"
+     "hash": "d5e0e8b3e7bcc750"
     },
     {
      "id": "personeelsprognose",
@@ -240,7 +245,7 @@
     {
      "id": "veelgestelde-vragen",
      "title": "Veelgestelde vragen",
-     "hash": "4e57350554e2f6a6"
+     "hash": "70f4e40a94153f8f"
     },
     {
      "id": "foutmeldingen-en-waarschuwingen",
@@ -250,12 +255,12 @@
    ],
    "pdf": {
     "file": "intelligente-planning.pdf",
-    "sha256": "77b9e43b0c9d68e0fd277b2a8b857f9c41e0ea4d081a8a2a111624925380d16a",
-    "size": 1109915
+    "sha256": "a4df68a7f5284a83554c83a27df59c9027d0f6b071d6718c5b9991bf2d8f4f18",
+    "size": 1144482
    },
    "content": {
     "file": "intelligente-planning.json",
-    "sha256": "bb00fda58a5cb154105dbabd0df453693e9aae4801977f426467706c44c5f27a"
+    "sha256": "d64ed97390b29633c48a6f7b4bbb246f2e7e5efdf91f16374a8a3ecc34bba1a8"
    },
    "images": [
     {
@@ -268,7 +273,7 @@
     },
     {
      "file": "ip-minimum-instellen-desktop.jpg",
-     "sha256": "9c3ef13599779df033ab712fef9f7b214d978f675efff0cb939209cdf315bad8"
+     "sha256": "6719530cc694e0158e154dd47b81f006a0bc4c64cb77ae6d6ca8de56b1d25834"
     },
     {
      "file": "ip-planning-desktop.jpg",
@@ -291,8 +296,8 @@
      "sha256": "1825f8a513a6d3d77f83ad9bcf6c4bfc35d8e3c7b0a5ff6d2397f21430074a07"
     }
    ],
-   "sourceHash": "01a2db2fce41c77f0fd083f5",
-   "printHash": "6e53ac84e84aacb83e904432b4b3439a185af4fb0fb2a399302b98583a3ee06d",
+   "sourceHash": "8a27a04501133aa7ebd2f51c",
+   "printHash": "e570663101135c562073336fe5ac63101afb181c812f4a473231ee42dd044231",
    "checks": {
     "errors": [],
     "warnings": []
