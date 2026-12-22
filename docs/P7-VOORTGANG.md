@@ -113,6 +113,11 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Kolommen die overal 0 zijn vallen weg (met vermelding). Afwezigheid één keer, alleen voor wie afwezig was. Werkzaamheden met balkje en percentage met één decimaal. Diensttaken in dezelfde opmaak als genummerde sectie.
   - Bewijs: `tests/report-renderer.test.mjs` (nieuwe compactheidstest), `node tests/qa-browser.mjs --reports-pdf` (alle rapporttypes staand en liggend), 82 schermen.
 
+- 2026-12-22 – Planning genereren: keuze **Aanvullen** / **Opnieuw indelen** (opdracht eigenaar: na een ziekmelding kon de dienst niet opnieuw worden ingedeeld).
+  - Opnieuw indelen geeft de werkzaamheden vrij van wie volledig aanwezig is (geen afwezigheid, geen gedeeltelijke inzet, niet uit een andere dienst) en verdeelt alles opnieuw; overwerk blijft staan. Expliciete bevestiging verplicht; alleen het concept wordt aangepast, publiceren blijft Dienst opslaan.
+  - Verschil met *Vervanging bekijken*: die werkt alleen met bevestigde aanwezigheid en volledige diensten en vond daardoor bij onbevestigde aanwezigheid geen alternatief.
+  - Bewijs: `tests/planning-redo.test.mjs`, `node tests/qa-browser.mjs --redo` (keuze, bevestiging, overnemen; computer en mobiel).
+
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.

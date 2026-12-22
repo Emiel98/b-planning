@@ -913,7 +913,7 @@ Per route: verwachte invoer (formulier-, JSON- en queryvelden die de code leest)
 - Uitvoer: JSON
 - Wijzigt gegevens: ja
 - Foutmeldingen: `400 Ongeldig concept.`; `400 Ongeldige dienst.`; `403 Geen bewerkingsrechten.`; `403 Geen recht om historische diensten te wijzigen.`; `409 Conceptversie ontbreekt. Vernieuw de applicatie.`; `423 Dienst definitief afgesloten.`
-- Tests: `roster-free.test.mjs`, `shared-shift-draft.test.mjs`
+- Tests: `shared-shift-draft.test.mjs`
 
 ### `/api/supervisor-dashboard`
 

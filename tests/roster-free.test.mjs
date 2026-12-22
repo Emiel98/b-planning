@@ -23,7 +23,7 @@ test('Supervisor meldt roostervrij; operator en algemene opslag kunnen dat niet'
   assert.equal(put.status,200,await put.clone().text());await put.text();
   assert.deepEqual((await boot(owner)).state.people.find(p=>p.id==='person-2').rosterFree,[date],'algemene opslag laat roostervrij ongemoeid');
   const k=Object.keys(before.state.shiftLocks||{});assert.equal(k.length,0);
-  const shiftKey=date+'_'+(await (async()=>{for(const s of [0,1,2]){const r=await a.request('/api/shift-draft/'+date+'_'+s,{cookie:owner});await r.text();if(r.status===200)return s;}})());
+  const shiftKey=date+'_'+scheduledServer(date);
   await a.DB.prepare('INSERT INTO pb_shift_locks(key,closed_at,actor) VALUES(?,?,?)').bind('session/'+shiftKey,Date.now(),'test').run();
   assert.equal((await post(owner,{personId:'person-2',date,free:false})).status,423,'afgesloten dienst');
   await a.DB.prepare('DELETE FROM pb_shift_locks WHERE key=?').bind('session/'+shiftKey).run();

@@ -42,7 +42,7 @@ test('permission guards, scoped personal overview and explicit draft confirmatio
  c.USER_ROLE='admin';c.view='dienst';c.busy=false;c.editorContext={date:'2026-12-01',shift:0,active:true};c.state.shiftLocks={'2026-12-01_0':1};
  assert.doesNotThrow(()=>c.pbPersonnelDialog());
  assert.match(block,/attendance:'',absenceType:'geen'/);
- assert.match(block,/e\.tasks=a\.tasks\.map\(t=>\(\{task:t\.task,hours:t\.hours\}\)\)/);
+ assert.match(block,/e\.tasks=\[\.\.\.a\.tasks\.map\(t=>\(\{task:t\.task,hours:t\.hours\}\)\)/);
 });
 
 test('forecast keeps the six-shift cycle and pages calendar ranges by seven days',()=>{
@@ -103,7 +103,7 @@ test('one main task plus configured pause and cleaning, including prefilled zero
  assert.equal(p.existing.length,0);
  const plan=c.pbPersonnelHourPlans(p);assert.equal(plan.rows.length,2);
  for(const row of plan.rows){assert.equal(row.tasks.length,3);assert.equal(row.tasks.filter(t=>!['Pauze','Schoonmaak'].includes(t.task)).reduce((n,t)=>n+t.hours,0),7.25);assert.equal(row.tasks.find(t=>t.task==='Pauze').hours,.5);assert.equal(row.tasks.find(t=>t.task==='Schoonmaak').hours,.25);}
- assert.match(block,/if\(e&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/);
+ assert.match(block,/if\(e&&!replace&&e\.tasks\.some\(t=>num\(t\.hours\)>0\)\)continue/,'ingevulde uren blijven staan, behalve bij uitdrukkelijk opnieuw indelen');
 });
 test('default shared hours and qualification checks',()=>{
  const c=fixture({tasks:['X','Y','Pauze','Schoonmaak']});c.pqTasks=()=>['X','Y'];
