@@ -225,7 +225,7 @@
     {
      "id": "minimale-bezetting",
      "title": "Minimale bezetting",
-     "hash": "298af9d4d83d2ad8"
+     "hash": "d5e0e8b3e7bcc750"
     },
     {
      "id": "personeelsprognose",
@@ -255,12 +255,12 @@
    ],
    "pdf": {
     "file": "intelligente-planning.pdf",
-    "sha256": "064763a1039ff83bd6a1e95d1ec3ce6b767b077ca84387b63dbd2b2ad22b4b3a",
-    "size": 1140737
+    "sha256": "a4df68a7f5284a83554c83a27df59c9027d0f6b071d6718c5b9991bf2d8f4f18",
+    "size": 1144482
    },
    "content": {
     "file": "intelligente-planning.json",
-    "sha256": "9fc2b45ec1c120267f2dd92668ea125db32de739c13aff1c465d0260f45cb4a6"
+    "sha256": "d64ed97390b29633c48a6f7b4bbb246f2e7e5efdf91f16374a8a3ecc34bba1a8"
    },
    "images": [
     {
@@ -273,7 +273,7 @@
     },
     {
      "file": "ip-minimum-instellen-desktop.jpg",
-     "sha256": "9c3ef13599779df033ab712fef9f7b214d978f675efff0cb939209cdf315bad8"
+     "sha256": "6719530cc694e0158e154dd47b81f006a0bc4c64cb77ae6d6ca8de56b1d25834"
     },
     {
      "file": "ip-planning-desktop.jpg",
@@ -296,8 +296,8 @@
      "sha256": "1825f8a513a6d3d77f83ad9bcf6c4bfc35d8e3c7b0a5ff6d2397f21430074a07"
     }
    ],
-   "sourceHash": "4d7180789e39a5d8211fc021",
-   "printHash": "8b72b0c0c42c4ee1835da4ac34139234dcea75ea805064402bf246848ccffddb",
+   "sourceHash": "8a27a04501133aa7ebd2f51c",
+   "printHash": "e570663101135c562073336fe5ac63101afb181c812f4a473231ee42dd044231",
    "checks": {
     "errors": [],
     "warnings": []

@@ -141,7 +141,7 @@ Hoeveel **mensen** er per dienst op een werkzaamheid moeten, stel je apart in bi
 
 ![[ip-minimum-instellen|Bezetting instellen voor een werkzaamheid]]
 
-Per werkzaamheid en dienst stel je het **minimum** en het **gewenste** aantal in, plus de **prioriteit**. Met de juiste rechten stel je ook een **maximum** in en een **tijdelijke afwijking** met een reden en een einddatum. Een afwijking vervalt automatisch na de einddatum.
+Per werkzaamheid en dienst stel je het **minimum** en het **gewenste** aantal in, plus de **prioriteit**. Met de juiste rechten vul je in dezelfde tabel ook de kolom **Maximaal** in: één getal dat voor elke dienst geldt (leeg = onbeperkt). Vink **Gewenst is ook het maximum** aan als de planner niet meer mensen mag inzetten dan het gewenste aantal. Onder **Tijdelijke afwijking** stel je andere normen in voor een periode, met een reden en een einddatum. Een afwijking vervalt automatisch na de einddatum.
 
 Het maximum telt unieke personen in de dienst, ook als zij elkaar aflossen.
 

@@ -128,3 +128,4 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 3. Het eerstvolgende punt met status *Niet gestart* of *In uitvoering* oppakken; status hier bijwerken in dezelfde PR.
 
 - 22-12: Handboek Intelligente planning: nieuw hoofdstuk *Urenverdeling per werkzaamheid* (zeven typen met voorbeelden en vuistregel) en een veelgestelde vraag over het tekort van 1,5 uur bij *Automatisch*. Alleen documentatie; op verzoek eigenaar.
+- 22-12: Minimale bezetting → Instellen: het maximum staat nu als kolom **Maximaal** in de tabel Bezettingsnormen (één waarde voor alle diensten), met daaronder het vinkje *Gewenst is ook het maximum*; *Tijdelijke afwijking* is een eigen blok. Geen wijziging aan gegevens of planner. Browsertest `node tests/qa-browser.mjs --minimum`.
