@@ -639,7 +639,7 @@
     {
      "id": "mijn-dienst-registreren",
      "title": "Mijn dienst: registreren",
-     "hash": "b33339d21eefeb3c"
+     "hash": "5a928972cf8e07c3"
     },
     {
      "id": "dienstcontrole-en-definitief-afsluiten",
@@ -714,12 +714,12 @@
    ],
    "pdf": {
     "file": "supervisor.pdf",
-    "sha256": "7a52ac33644446bc781dc6f4a1ef05f59d10133be858978e5222d54fcfdfd896",
-    "size": 3687867
+    "sha256": "adc2a9a1245eda7051e27524828d8d2a02cf9dc1d3bff050e3347e32cc87d146",
+    "size": 3690850
    },
    "content": {
     "file": "supervisor.json",
-    "sha256": "383c5ac82f11f0896ee2649c2b2dc4707bd1d1fa79052188f5413efeb6e3afed"
+    "sha256": "ef0404f6ef7270410101eed442d5ca85fee5a24d76a502d55d7851363ab16356"
    },
    "images": [
     {
@@ -871,8 +871,8 @@
      "sha256": "5655ecc79dd94169da0df97ea6f3d7045f5445e9c618198f1f9d3cb613f6249c"
     }
    ],
-   "sourceHash": "18e4f79d939be7e0a3c06695",
-   "printHash": "58576a543e9545cfc9adc33f53b7643ca21b92af403d9f24571f4b10762ac1f4",
+   "sourceHash": "3b28f940952e3460581be152",
+   "printHash": "1d09565d90012c15e8937964acfea163653f286b27f01da59d23aabf245a3eaf",
    "checks": {
     "errors": [],
     "warnings": []

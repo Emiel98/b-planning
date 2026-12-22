@@ -118,6 +118,9 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
   - Verschil met *Vervanging bekijken*: die werkt alleen met bevestigde aanwezigheid en volledige diensten en vond daardoor bij onbevestigde aanwezigheid geen alternatief.
   - Bewijs: `tests/planning-redo.test.mjs`, `node tests/qa-browser.mjs --redo` (keuze, bevestiging, overnemen; computer en mobiel).
 
+- 2026-12-22 – Vakantie: verlof uit de Vakantieplanner is vergrendeld in Mijn dienst (server weigert met `VACATION_LOCKED`; de koppeling `vacationId` blijft bij opslaan behouden) en is aan te passen of te splitsen via `POST /api/vacations/:id/edit` (periode, uren, diensten uitvinken; aaneengesloten stukken worden aparte vakanties, eerste stuk houdt het id). Bewijs: `tests/vacation-edit.test.mjs`, `node tests/qa-browser.mjs --vacation`.
+- 2026-12-22 – Opstarten robuuster (staging toonde ~1 minuut 'Verbinding niet gelukt'): vastgelopen gedeelde opstartstap wordt opgeruimd, eerste poging één keer herhaald, app herhaalt laden maximaal twee keer, foutlog noemt databasefoutsoort.
+
 ## Hervatten
 
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.

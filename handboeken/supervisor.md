@@ -104,6 +104,10 @@ Is er iets veranderd, bijvoorbeeld omdat iemand ziek is geworden? Kies bovenaan 
 
 > **Goed om te weten:** Werken twee mensen tegelijk in dezelfde dienst, dan zie je elkaars wijzigingen binnen enkele seconden. Jullie werken in één gedeeld concept; wat je zelf aan een operator wijzigt, wordt niet door je collega overschreven. Typ je in een veld, dan verschijnt de wijziging van je collega zodra je het veld verlaat.
 
+### Verlof uit de Vakantieplanner
+
+Verlof dat via de **Vakantieplanner** is ingepland, staat in de dienst met de melding *Verlof via Vakantieplanner*. In de dienst kun je dat verlof niet weghalen of wijzigen. Pas het aan in **Vakantie → Ingeplande vakanties → Aanpassen**: wijzig de periode of de uren, of vink diensten uit waarop de medewerker toch werkt. Vink je een dienst midden in de periode uit, dan wordt de vakantie automatisch gesplitst in twee periodes.
+
 ### Roostervrij melden
 
 Werkt een medewerker een dienst niet omdat hij die dienst niet is ingeroosterd (bijvoorbeeld de laatste nachtdienst van het blok), meld hem dan **Roostervrij** bovenaan *Bezetting & werkzaamheden*: kies de medewerker en tik op **Roostervrij melden**. Dat geldt alleen voor die ene dienst. Kies voor een andere datum eerst die dienst.
