@@ -109,6 +109,32 @@ De minimale uren mogen niet hoger zijn dan de gewenste uren. De werkzaamheid **L
   - een tijdelijke keuze met begin- en einddatum, inclusief de einddatum.
 - **Kwalificatieplicht** per werkzaamheid: zonder plicht mag iedereen de werkzaamheid doen.
 
+## Urenverdeling per werkzaamheid
+
+**Waar:** [[Werkzaamheden > Werkzaamheden beheren]] → potlood bij een werkzaamheid → **Intelligente planning** → **Type urenverdeling**. Dezelfde keuze staat ook bij [[Personeelsplanning > Minimale bezetting]] → **Instellen** → **Intelligente procesuren**.
+
+Hiermee bepaal je hoeveel uur de planner één medewerker op deze werkzaamheid zet. Vul daarnaast **Procesuren per medewerker** in. Deze instelling staat los van de **standaarduren dagregistratie**: die worden alleen ingevuld als je in de dienst zelf handmatig een werkzaamheid kiest.
+
+Pauze en schoonmaak hebben geen urenverdeling. Hun standaarduren gaan altijd af van de beschikbare tijd. In de voorbeelden hieronder is iemand 8 uur aanwezig en blijft er **6,5 uur** over voor proceswerk.
+
+| Type | Wat de planner doet | Voorbeeld met 6,5 uur |
+|---|---|---|
+| **Automatisch (geen aparte urennorm)** | Geen eigen getal. De werkzaamheid vraagt de hele dienst en krijgt de beschikbare tijd. | Er is 8 uur nodig. Eén persoon haalt maar 6,5 uur, dus er blijft een tekort van 1,5 uur. |
+| **Gewenst aantal uren (flexibel)** | Mikt op het ingevulde getal. Minder mag als iemand minder tijd heeft; meer mag als er tijd overblijft. | Ingevuld 6,5: één persoon dekt de werkzaamheid. |
+| **Vast aantal uren** | Precies het ingevulde getal. Kan iemand dat niet halen, dan wordt hij er niet op gezet en krijg je een waarschuwing. | Ingevuld 4: precies 4 uur, de rest gaat naar ander werk. |
+| **Minimaal aantal uren** | Minstens het ingevulde getal; meer mag. Wie minder tijd heeft, komt er niet op. | Ingevuld 4: tussen 4 en 6,5 uur. |
+| **Urenbereik** | Tussen een ondergrens (procesuren) en een bovengrens. | 4 tot 6 uur: nooit minder dan 4, nooit meer dan 6. |
+| **Maximaal aantal uren** | Nooit meer dan het ingevulde getal; de rest gaat naar ander werk. | Ingevuld 2: hooguit 2 uur, 4,5 uur voor andere werkzaamheden. |
+| **Volledige beschikbare dienst** | De medewerker doet de hele beschikbare tijd alleen deze werkzaamheid. Er is geen getal nodig. | 6,5 uur op deze werkzaamheid en niets anders. |
+
+**Vuistregel:**
+
+- Twijfel je, kies dan **Gewenst aantal uren (flexibel)**.
+- Kies **Vast** of **Volledige beschikbare dienst** alleen als het echt zo moet.
+- Gebruik **Maximaal** of **Urenbereik** om een werkzaamheid te begrenzen.
+
+Hoeveel **mensen** er per dienst op een werkzaamheid moeten, stel je apart in bij [[Personeelsplanning > Minimale bezetting]] (zie het hoofdstuk **Minimale bezetting** hieronder). Zonder minimum of gewenst aantal plant de planner niemand op de werkzaamheid in, ook al is de urenverdeling ingesteld.
+
 ## Minimale bezetting
 
 **Waar:** [[Personeelsplanning > Minimale bezetting]] → **Instellen**.
@@ -161,6 +187,8 @@ Het volledige overzicht beheert de hoofdbeheerder in [[Beheer & beveiliging > Ro
 **De drie varianten geven hetzelfde.** Dat kan, als er weinig keuze is. Kies dan gewoon één variant.
 
 **Mijn vaste keuze is weg.** Vaste keuzes vervallen als je de datum wijzigt of de pagina herlaadt.
+
+**Waarom krijg ik een tekort van 1,5 uur bij een werkzaamheid?** De werkzaamheid staat waarschijnlijk op **Automatisch (geen aparte urennorm)**. Dan vraagt hij de hele dienst van 8 uur, terwijl één persoon na pauze en schoonmaak 6,5 uur heeft. Zet de urenverdeling op **Gewenst aantal uren (flexibel)** met 6,5 uur. Zie het hoofdstuk **Urenverdeling per werkzaamheid**.
 
 **Waarom is er een tekort terwijl iedereen er is?** Controleer de kwalificaties: misschien is niemand zelfstandig gekwalificeerd voor die werkzaamheid.
 

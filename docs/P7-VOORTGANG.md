@@ -126,3 +126,5 @@ Statussen: Niet gestart · In uitvoering · Geïmplementeerd · Automatisch gete
 1. `git fetch origin && git log --oneline -5 origin/staging` en open PR's controleren.
 2. Dit document en `docs/KNOWN-ISSUES.md` lezen.
 3. Het eerstvolgende punt met status *Niet gestart* of *In uitvoering* oppakken; status hier bijwerken in dezelfde PR.
+
+- 22-12: Handboek Intelligente planning: nieuw hoofdstuk *Urenverdeling per werkzaamheid* (zeven typen met voorbeelden en vuistregel) en een veelgestelde vraag over het tekort van 1,5 uur bij *Automatisch*. Alleen documentatie; op verzoek eigenaar.
